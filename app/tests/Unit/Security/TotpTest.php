@@ -45,4 +45,9 @@ final class TotpTest extends TestCase
     {
         $this->assertFalse(\RunnerDeck\Security\Totp::verify(self::RFC_SECRET, '000000', 59));
     }
+
+    public function testAcceptedStepRejectsAnEmptyCode(): void
+    {
+        $this->assertNull(\RunnerDeck\Security\Totp::acceptedStep(self::RFC_SECRET, ''));
+    }
 }

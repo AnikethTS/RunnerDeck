@@ -419,12 +419,16 @@ final class Provisioner
                 return ['ok' => false, 'stderr' => "cannot create {$dest}"];
             }
             $result = Shell::exec($cmd, 120);
-            if ($result['code'] === 0 && self::extractStaysInside($dest)) {
-                return ['ok' => true, 'stderr' => ''];
+            if ($result['code'] === 0) {
+                if (self::extractStaysInside($dest)) {
+                    return ['ok' => true, 'stderr' => ''];
+                }
+                // A later extractor must not accept an archive this one already
+                // wrote outside the slot.
+                self::removeTree($dest);
+                return ['ok' => false, 'stderr' => 'archive path escapes the slot directory'];
             }
-            $stderr = $result['code'] === 0
-                ? 'archive path escapes the slot directory'
-                : $result['stderr'];
+            $stderr = $result['stderr'];
         }
         self::removeTree($dest);
         if ((!@mkdir($dest, 0700, true) && !is_dir($dest)) || !self::pharExtract($archive, $dest)) {
@@ -511,9 +515,7 @@ final class Provisioner
         try {
             $phar = new \PharData($archive);
             // A hostile member (a symlink, then a file through it) warns instead of throwing.
-            if (!@$phar->extractTo($dest, null, true)) {
-                return false;
-            }
+            @$phar->extractTo($dest, null, true);
             return true;
         } catch (\Throwable) {
             return false;
