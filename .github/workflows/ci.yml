@@ -401,7 +401,7 @@ jobs:
 
       - name: Windows unit tests
         working-directory: app
-        run: vendor/bin/phpunit tests/Unit/System/WindowsSupportTest.php
+        run: vendor/bin/phpunit tests/Unit/System/WindowsSupportTest.php tests/Unit/Pool/HostileZipTest.php
 
       - name: Real process control smoke (PowerShell, CIM, taskkill)
         shell: pwsh
