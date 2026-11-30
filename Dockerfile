@@ -11,6 +11,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         linux-libc-dev \
         libpam0g libpam-modules libpam-modules-bin libpam-runtime \
+        libzstd1 \
     && apt-get install -y --no-install-recommends \
         bash ca-certificates curl tar git \
         libicu72 libkrb5-3 libssl3 zlib1g libsqlite3-0 \
