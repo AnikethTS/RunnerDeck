@@ -64,6 +64,10 @@ function invalidTotp() {
   throw new Error('Could not find a TOTP code outside the accepted time window');
 }
 
+function phpStringLiteral(value) {
+  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+}
+
 async function availablePort() {
   const listener = createServer();
   await new Promise((resolve, reject) => {
@@ -114,6 +118,15 @@ test.beforeAll(async () => {
   await Promise.all([mkdir(sessionsDir), mkdir(poolDir)]);
 
   const settingsPath = path.join(tempDir, 'settings.json');
+  const emptyEnvPath = path.join(tempDir, 'empty.env');
+  const prependPath = path.join(tempDir, 'e2e-prepend.php');
+  await writeFile(emptyEnvPath, '');
+  await writeFile(prependPath, [
+    '<?php',
+    `require ${phpStringLiteral(path.resolve('app/src/Configuration/Config.php'))};`,
+    `\\RunnerDeck\\Configuration\\Config::fakeEnvFile(${phpStringLiteral(emptyEnvPath)});`,
+    '',
+  ].join('\\n'));
   await writeFile(settingsPath, JSON.stringify({
     RUNNERDECK_SCOPE: 'repo',
     RUNNERDECK_REPO: 'example/runnerdeck-e2e',
@@ -122,16 +135,22 @@ test.beforeAll(async () => {
 
   const port = await availablePort();
   serverUrl = `http://127.0.0.1:${port}`;
-  const env = {
-    ...process.env,
+  const env = { ...process.env };
+  // Keep shell-provided settings from overriding the isolated settings file.
+  for (const key of Object.keys(env)) {
+    if (key.startsWith('RUNNERDECK_')) {
+      delete env[key];
+    }
+  }
+  Object.assign(env, {
     RUNNERDECK_SETTINGS_FILE: settingsPath,
     RUNNERDECK_HISTORY_FILE: path.join(tempDir, 'history.sqlite'),
     RUNNERDECK_POOL_DIR: poolDir,
-  };
-  // The fixed secret must come from the temporary settings file, not the shell.
-  delete env.RUNNERDECK_AUTH_TOTP_SECRET;
+  });
 
   phpServer = spawn('php', [
+    '-d',
+    `auto_prepend_file=${prependPath}`,
     '-d',
     `session.save_path=${sessionsDir}`,
     '-S',
