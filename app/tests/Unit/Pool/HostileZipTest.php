@@ -87,6 +87,75 @@ final class HostileZipTest extends TestCase
         $this->assertFileExists($slot . '/.runnerdeck-extract/bin/Runner.Listener');
     }
 
+    public function testADriveLetterEntryIsRefusedOnItsOwn(): void
+    {
+        $outside = $this->layout();
+        $slot = $this->root . '/slot';
+        mkdir($slot, 0700, true);
+        $zip = $slot . '/actions-runner-win-x64.zip';
+        $this->writeZip($zip, ['C:/escape.txt' => 'drive']);
+
+        $result = $this->extract($zip);
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame([], glob($outside . '/*') ?: []);
+        $this->assertFileDoesNotExist('C:/escape.txt');
+    }
+
+    public function testAnUnreadableZipIsLeftToTheExtractor(): void
+    {
+        $this->layout();
+        $slot = $this->root . '/slot';
+        mkdir($slot, 0700, true);
+        file_put_contents($slot . '/keep-me.txt', 'kept');
+        $zip = $slot . '/actions-runner-win-x64.zip';
+        file_put_contents($zip, "PK" . str_repeat("\0", 30));
+
+        $result = $this->extract($zip);
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('kept', file_get_contents($slot . '/keep-me.txt'));
+        $this->assertDirectoryDoesNotExist($slot . '/.runnerdeck-extract');
+    }
+
+    public function testAZip64MarkerIsLeftToTheExtractor(): void
+    {
+        $this->layout();
+        $slot = $this->root . '/slot';
+        mkdir($slot, 0700, true);
+        $zip = $slot . '/actions-runner-win-x64.zip';
+        $this->writeZip($zip, ['run.sh' => '#!/bin/sh']);
+        $raw = (string) file_get_contents($zip);
+        $eocd = (int) strrpos($raw, "PK\x05\x06");
+        $raw = substr_replace($raw, pack('V', 0xFFFFFFFF), $eocd + 12, 4);
+        file_put_contents($zip, $raw);
+
+        $result = $this->extract($zip);
+
+        $this->assertTrue($result['ok']);
+        $this->assertFileExists($slot . '/.runnerdeck-extract/run.sh');
+    }
+
+    public function testABrokenCentralDirectoryIsLeftToTheExtractor(): void
+    {
+        $this->layout();
+        $slot = $this->root . '/slot';
+        mkdir($slot, 0700, true);
+        file_put_contents($slot . '/keep-me.txt', 'kept');
+        $zip = $slot . '/actions-runner-win-x64.zip';
+        $this->writeZip($zip, ['run.sh' => '#!/bin/sh']);
+        $raw = (string) file_get_contents($zip);
+        $central = (int) strpos($raw, "PK\x01\x02");
+        $raw[$central] = 'X';
+        file_put_contents($zip, $raw);
+
+        $result = $this->extract($zip);
+
+        $this->assertNotSame('archive path escapes the slot directory', $result['stderr']);
+        $this->assertSame('kept', file_get_contents($slot . '/keep-me.txt'));
+        $this->assertFileDoesNotExist($slot . '/run.sh');
+    }
+
     public function testATruncatedZipRemovesTheStage(): void
     {
         $this->layout();

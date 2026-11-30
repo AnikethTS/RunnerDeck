@@ -615,11 +615,8 @@ final class Provisioner
         }
         $cdSize = unpack('V', substr($raw, $eocd + 12, 4));
         $cdOffset = unpack('V', substr($raw, $eocd + 16, 4));
-        if ($cdSize === false || $cdOffset === false) {
-            return null;
-        }
-        $size = $cdSize[1];
-        $offset = $cdOffset[1];
+        $size = is_array($cdSize) ? (int) $cdSize[1] : 0;
+        $offset = is_array($cdOffset) ? (int) $cdOffset[1] : 0;
         // Zip64 stores the real offsets elsewhere. Leave those archives to the extractor.
         if ($size === 0xFFFFFFFF || $offset === 0xFFFFFFFF || $offset + $size > strlen($raw)) {
             return null;
@@ -634,11 +631,11 @@ final class Provisioner
             $nameLen = unpack('v', substr($raw, $cursor + 28, 2));
             $extraLen = unpack('v', substr($raw, $cursor + 30, 2));
             $commentLen = unpack('v', substr($raw, $cursor + 32, 2));
-            if ($nameLen === false || $extraLen === false || $commentLen === false) {
-                return null;
-            }
-            $names[] = substr($raw, $cursor + 46, $nameLen[1]);
-            $cursor += 46 + $nameLen[1] + $extraLen[1] + $commentLen[1];
+            $nameLength = is_array($nameLen) ? (int) $nameLen[1] : 0;
+            $extraLength = is_array($extraLen) ? (int) $extraLen[1] : 0;
+            $commentLength = is_array($commentLen) ? (int) $commentLen[1] : 0;
+            $names[] = substr($raw, $cursor + 46, $nameLength);
+            $cursor += 46 + $nameLength + $extraLength + $commentLength;
         }
         return $names;
     }
