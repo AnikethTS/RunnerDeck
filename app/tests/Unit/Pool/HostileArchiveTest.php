@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace RunnerDeck\Tests\Unit\Pool;
 
+require_once __DIR__ . '/ProvisionerPathDouble.php';
+
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use RunnerDeck\Pool\Provisioner;
@@ -15,6 +17,9 @@ final class HostileArchiveTest extends TestCase
 
     protected function tearDown(): void
     {
+        Shell::fake(null);
+        putenv('RD_COV_REALPATH');
+        putenv('RD_COV_READLINK');
         if ($this->root !== '' && is_dir($this->root)) {
             $this->wipe($this->root);
         }
@@ -60,6 +65,73 @@ final class HostileArchiveTest extends TestCase
         } else {
             $this->assertFalse($result['ok']);
         }
+    }
+
+    public function testASuccessfulExtractorThatEscapesIsRejectedImmediately(): void
+    {
+        $outside = $this->layout();
+        $dest = $this->root . '/stage';
+        $archive = $this->archive([['name' => 'inside.txt', 'data' => 'ok']]);
+        Shell::fake(function (array $cmd) use ($dest, $outside): array {
+            if (($cmd[0] ?? '') === 'tar') {
+                symlink($outside, $dest . '/out');
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            return ['code' => 1, 'stdout' => '', 'stderr' => 'not used'];
+        });
+
+        $result = $this->extract($archive);
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('archive path escapes the slot directory', $result['stderr']);
+        $this->assertDirectoryDoesNotExist($dest);
+        $this->assertFileDoesNotExist($outside . '/pwned.txt');
+    }
+
+    public function testAMissingDestinationIsAnEscape(): void
+    {
+        $this->layout();
+        $link = $this->root . '/missing-dest';
+        symlink($this->root . '/does-not-exist', $link);
+        $this->assertFalse($this->staysInside($link));
+    }
+
+    public function testARelativeSymlinkOutsideTheSlotIsAnEscape(): void
+    {
+        $outside = $this->layout();
+        $dest = $this->root . '/stage';
+        mkdir($dest . '/sub', 0700, true);
+        file_put_contents($dest . '/inside.txt', 'ok');
+        symlink('./inside.txt', $dest . '/kept');
+        symlink('../../' . basename($outside), $dest . '/sub/out');
+
+        $this->assertFalse($this->staysInside($dest));
+        $this->assertFileDoesNotExist($outside . '/pwned.txt');
+    }
+
+    public function testAnUnreadableSymlinkTargetIsAnEscape(): void
+    {
+        $this->layout();
+        $dest = $this->root . '/stage';
+        mkdir($dest, 0700, true);
+        symlink('/usr', $dest . '/out');
+        putenv('RD_COV_READLINK=fail');
+
+        $this->assertFalse($this->staysInside($dest));
+    }
+
+    public function testAPharExtractThatResolvesOutsideTheSlotIsRemoved(): void
+    {
+        $this->layout();
+        $archive = $this->archive([['name' => 'inside.txt', 'data' => 'ok']]);
+        Shell::fake(static fn (): array => ['code' => 1, 'stdout' => '', 'stderr' => 'failed']);
+        putenv('RD_COV_REALPATH=child-outside');
+
+        $result = $this->extract($archive);
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('archive path escapes the slot directory', $result['stderr']);
+        $this->assertDirectoryDoesNotExist($this->root . '/stage');
     }
 
     public function testATruncatedArchiveRemovesTheStage(): void
@@ -192,6 +264,12 @@ final class HostileArchiveTest extends TestCase
             $sum += ord($header[$i]);
         }
         return $write($header, 148, sprintf('%06o', $sum) . "\0 ");
+    }
+
+    private function staysInside(string $dest): bool
+    {
+        $method = new \ReflectionMethod(Provisioner::class, 'extractStaysInside');
+        return (bool) $method->invoke(null, $dest);
     }
 
     /** @return array{ok: bool, stderr: string} */

@@ -355,4 +355,17 @@ final class AuthTest extends TestCase
         $this->assertTrue(\RunnerDeck\Security\Auth::attempt($next));
         $this->assertTrue(\RunnerDeck\Security\Auth::isLoggedIn());
     }
+
+    #[RunInSeparateProcess]
+    public function testSuccessfulRecoveryClearsFailuresWhenNoTotpStepIsStored(): void
+    {
+        $this->setSecret();
+        $this->assertFalse(\RunnerDeck\Security\Auth::attempt('000000'));
+        $this->assertFileExists($this->lockoutFile);
+
+        $codes = \RunnerDeck\Security\Auth::issueRecoveryCodes();
+        $this->assertTrue(\RunnerDeck\Security\Auth::attemptRecovery($codes[0]));
+        $this->assertFileDoesNotExist($this->lockoutFile);
+        $this->assertTrue(\RunnerDeck\Security\Auth::isLoggedIn());
+    }
 }
