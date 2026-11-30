@@ -20,12 +20,13 @@ nothing is public until a fix is out and you're both ready to disclose it.
 
 ## Supported versions
 
-The version in `VERSION` is the current release line. Security fixes are
-provided for that minor line; older minor lines are not routinely supported.
+The current release is `2.3.0` (from `VERSION`). Security fixes are
+provided for the current minor line; older minor lines are not routinely
+supported.
 
 | Version line | Support |
 | --- | --- |
-| 2.3.x (current; see `VERSION`) | Supported |
+| 2.3.x (current; `VERSION` is 2.3.0) | Supported |
 | 2.2.x and earlier | Not routinely supported; backports are made only when explicitly announced |
 
 Confirmed security fixes are released in a patch release and noted in
