@@ -126,7 +126,7 @@ test.beforeAll(async () => {
     `require ${phpStringLiteral(path.resolve('app/src/Configuration/Config.php'))};`,
     `\\RunnerDeck\\Configuration\\Config::fakeEnvFile(${phpStringLiteral(emptyEnvPath)});`,
     '',
-  ].join('\\n'));
+  ].join('\n'));
   await writeFile(settingsPath, JSON.stringify({
     RUNNERDECK_SCOPE: 'repo',
     RUNNERDECK_REPO: 'example/runnerdeck-e2e',
