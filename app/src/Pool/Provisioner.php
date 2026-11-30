@@ -599,32 +599,74 @@ final class Provisioner
         return false;
     }
 
-    /** @return list<string>|null null when the file is not a zip this parser understands */
+    /**
+     * Names from the central directory only. The runner zip is larger than
+     * Fedora's 128MB memory_limit, so the whole archive is never loaded.
+     *
+     * @return list<string>|null null when the file is not a zip this parser understands
+     */
     private static function zipEntryNames(string $archive): ?array
     {
         if (!is_file($archive)) {
             return null;
         }
-        $raw = file_get_contents($archive);
-        if (!is_string($raw) || strlen($raw) < 22 || !str_starts_with($raw, "PK")) {
+        $fh = @fopen($archive, 'rb');
+        if ($fh === false) {
             return null;
         }
-        $eocd = strrpos($raw, "PK\x05\x06");
-        if ($eocd === false || $eocd + 22 > strlen($raw)) {
+        $size = filesize($archive);
+        if (!is_int($size) || $size < 22) {
+            fclose($fh);
             return null;
         }
-        $cdSize = unpack('V', substr($raw, $eocd + 12, 4));
-        $cdOffset = unpack('V', substr($raw, $eocd + 16, 4));
-        $size = is_array($cdSize) ? (int) $cdSize[1] : 0;
+        $magic = fread($fh, 2);
+        $tailLen = min($size, 22 + 65535);
+        if ($magic !== 'PK' || fseek($fh, $size - $tailLen) !== 0) {
+            fclose($fh);
+            return null;
+        }
+        $tail = fread($fh, $tailLen);
+        if (!is_string($tail) || strlen($tail) < 22) {
+            fclose($fh);
+            return null;
+        }
+        $eocd = strrpos($tail, "PK\x05\x06");
+        if ($eocd === false || $eocd + 22 > strlen($tail)) {
+            fclose($fh);
+            return null;
+        }
+        $cdSize = unpack('V', substr($tail, $eocd + 12, 4));
+        $cdOffset = unpack('V', substr($tail, $eocd + 16, 4));
+        $cdLength = is_array($cdSize) ? (int) $cdSize[1] : 0;
         $offset = is_array($cdOffset) ? (int) $cdOffset[1] : 0;
-        // Zip64 stores the real offsets elsewhere. Leave those archives to the extractor.
-        if ($size === 0xFFFFFFFF || $offset === 0xFFFFFFFF || $offset + $size > strlen($raw)) {
+        // Zip64 stores the real offsets elsewhere. A huge directory is left to the extractor too.
+        if (
+            $cdLength < 0
+            || $offset < 0
+            || $cdLength === 0xFFFFFFFF
+            || $offset === 0xFFFFFFFF
+            || $cdLength > 8 * 1024 * 1024
+            || $offset + $cdLength > $size
+        ) {
+            fclose($fh);
+            return null;
+        }
+        if ($cdLength === 0) {
+            fclose($fh);
+            return [];
+        }
+        if (fseek($fh, $offset) !== 0) {
+            fclose($fh);
+            return null;
+        }
+        $raw = fread($fh, $cdLength);
+        fclose($fh);
+        if (!is_string($raw) || strlen($raw) !== $cdLength) {
             return null;
         }
         $names = [];
-        $cursor = $offset;
-        $end = $offset + $size;
-        while ($cursor + 46 <= $end) {
+        $cursor = 0;
+        while ($cursor + 46 <= $cdLength) {
             if (substr($raw, $cursor, 4) !== "PK\x01\x02") {
                 return null;
             }

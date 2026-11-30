@@ -27,6 +27,16 @@ final class DashboardViewTest extends TestCase
         $this->assertStringContainsString('bsdtar shim', $banner['text']);
     }
 
+    public function testHealthBannerShowsTheNextMaintenanceWindow(): void
+    {
+        $banner = \RunnerDeck\Presentation\DashboardView::healthBanner([
+            'maintenance_window' => 'Next maintenance window Sun 02:00 UTC for 90 min',
+            'health' => ['logged_in' => true, 'org_access_ok' => true, 'message' => 'OK'],
+        ]);
+        $this->assertFalse($banner['hidden']);
+        $this->assertStringContainsString('Next maintenance window', $banner['text']);
+    }
+
     public function testHealthBannerWhenMaintenance(): void
     {
         $banner = \RunnerDeck\Presentation\DashboardView::healthBanner([

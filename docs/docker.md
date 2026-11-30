@@ -80,3 +80,11 @@ mounts carry a `:z` SELinux relabel option for this, needed on
 SELinux-enforcing distros (e.g. Fedora) for a rootless Podman container to
 actually be able to read/write them; Docker just ignores it where SELinux
 isn't in play.
+
+`docker-compose.yml` drops every capability, sets
+`no-new-privileges`, and mounts the root filesystem read-only. `/tmp` is a
+tmpfs because PHP keeps session files there, and `/data` stays a normal
+volume because that is where settings and runner slots live. If one of
+those breaks a feature you need, comment that one line out and leave the
+others. For example, drop the `read_only: true` line if a tool inside the
+container has to write outside `/data` and `/tmp`.

@@ -21,6 +21,7 @@ final class CrashWebhookTest extends TestCase
     {
         \RunnerDeck\System\Shell::fake(null);
         putenv('RUNNERDECK_CRASH_WEBHOOK_URL');
+        putenv('RUNNERDECK_CRASH_WEBHOOK_NTFY');
         putenv('RUNNERDECK_SYSLOG');
         putenv('RUNNERDECK_SETTINGS_FILE');
         \RunnerDeck\Alerting\SyslogSink::fakeSend(null);
@@ -91,6 +92,44 @@ final class CrashWebhookTest extends TestCase
         $this->assertSame('crash_loop', $decoded['event']);
         $this->assertSame('runner-1', $decoded['runner']);
         $this->assertSame('acme-1', $decoded['agent_name']);
+    }
+
+    #[RunInSeparateProcess]
+    public function testNtfyGetsATextBodyAndHeaders(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://ntfy.sh/runnerdeck');
+        $cmd = null;
+        \RunnerDeck\System\Shell::fake(function (array $command) use (&$cmd): array {
+            $cmd = $command;
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $this->assertIsArray($cmd);
+        $this->assertContains('Title: RunnerDeck', $cmd);
+        $this->assertContains('Priority: high', $cmd);
+        $body = $cmd[array_search('-d', $cmd, true) + 1];
+        $this->assertStringContainsString('crashed and needs attention', $body);
+        $this->assertStringNotContainsString('application/json', implode(' ', $cmd));
+    }
+
+    #[RunInSeparateProcess]
+    public function testAMarkedNtfyHostGetsTheSameShape(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_NTFY=1');
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://alerts.example/runnerdeck');
+        $cmd = null;
+        \RunnerDeck\System\Shell::fake(function (array $command) use (&$cmd): array {
+            $cmd = $command;
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notifyEvent('maintenance', 'host entered maintenance');
+
+        $this->assertIsArray($cmd);
+        $this->assertContains('Priority: default', $cmd);
+        $this->assertContains('host entered maintenance', $cmd);
     }
 
     #[RunInSeparateProcess]

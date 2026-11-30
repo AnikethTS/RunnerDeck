@@ -87,6 +87,23 @@ final class HostileZipTest extends TestCase
         $this->assertFileExists($slot . '/.runnerdeck-extract/bin/Runner.Listener');
     }
 
+    #[RunInSeparateProcess]
+    public function testAZipLargerThanTheMemoryLimitIsStillRefused(): void
+    {
+        $outside = $this->layout();
+        $slot = $this->root . '/slot';
+        mkdir($slot, 0700, true);
+        $zip = $slot . '/actions-runner-win-x64.zip';
+        $this->writeLargeZip($zip, '../escape.txt', 16 * 1024 * 1024);
+        ini_set('memory_limit', '24M');
+
+        $result = $this->extract($zip);
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('archive path escapes the slot directory', $result['stderr']);
+        $this->assertSame([], glob($outside . '/*') ?: []);
+    }
+
     public function testADriveLetterEntryIsRefusedOnItsOwn(): void
     {
         $outside = $this->layout();
@@ -100,6 +117,55 @@ final class HostileZipTest extends TestCase
         $this->assertFalse($result['ok']);
         $this->assertSame([], glob($outside . '/*') ?: []);
         $this->assertFileDoesNotExist('C:/escape.txt');
+    }
+
+    public function testTheParserSkipsFilesItCannotReadAsAZip(): void
+    {
+        $this->layout();
+        $short = $this->root . '/short';
+        $foreign = $this->root . '/foreign';
+        $plain = $this->root . '/noeocd';
+        $empty = $this->root . '/empty-cd';
+        $past = $this->root . '/past-end';
+        file_put_contents($short, 'PK');
+        file_put_contents($foreign, str_repeat('Z', 30));
+        file_put_contents($plain, "PK" . str_repeat("\0", 40));
+        file_put_contents($empty, pack('VvvvvVVv', 0x06054b50, 0, 0, 0, 0, 0, 0, 0));
+        file_put_contents($past, "PK" . str_repeat("\0", 20) . pack('VvvvvVVv', 0x06054b50, 0, 0, 1, 1, 100, 1000, 0));
+
+        $this->assertNull($this->names($this->root . '/missing.zip'));
+        $this->assertNull($this->names($short));
+        $this->assertNull($this->names($foreign));
+        $this->assertNull($this->names($plain));
+        $this->assertNull($this->names($past));
+        $this->assertSame([], $this->names($empty));
+        stream_wrapper_register('rdzip', ZipFailStream::class);
+        try {
+            ZipFailStream::$body = 'PK' . str_repeat("\0", 30);
+            ZipFailStream::$fail = 'open';
+            $this->assertNull($this->names('rdzip://archive'));
+            ZipFailStream::$fail = 'tail';
+            $this->assertNull($this->names('rdzip://archive'));
+            $real = $this->root . '/real.zip';
+            $this->writeZip($real, ['inside.txt' => 'ok']);
+            ZipFailStream::$body = (string) file_get_contents($real);
+            ZipFailStream::$fail = 'seek';
+            $this->assertNull($this->names('rdzip://archive'));
+            ZipFailStream::$fail = 'central';
+            $this->assertNull($this->names('rdzip://archive'));
+        } finally {
+            stream_wrapper_unregister('rdzip');
+            ZipFailStream::$fail = '';
+        }
+    }
+
+    /** @return list<string>|null */
+    private function names(string $path): ?array
+    {
+        $method = new \ReflectionMethod(Provisioner::class, 'zipEntryNames');
+        /** @var list<string>|null $names */
+        $names = $method->invoke(null, $path);
+        return $names;
     }
 
     public function testAnUnreadableZipIsLeftToTheExtractor(): void
@@ -211,6 +277,62 @@ final class HostileZipTest extends TestCase
         }
     }
 
+    private function writeLargeZip(string $path, string $name, int $size): void
+    {
+        $fh = fopen($path, 'wb');
+        $this->assertIsResource($fh);
+        $chunk = str_repeat("\0", 65536);
+        $hash = hash_init('crc32b');
+        $written = 0;
+        $nameLen = strlen($name);
+        $header = pack('VvvvvvVVVvv', 0x04034b50, 20, 0, 0, 0, 0, 0, $size, $size, $nameLen, 0) . $name;
+        fwrite($fh, $header);
+        while ($written < $size) {
+            $piece = substr($chunk, 0, min(65536, $size - $written));
+            hash_update($hash, $piece);
+            fwrite($fh, $piece);
+            $written += strlen($piece);
+        }
+        $crc = (int) hexdec(hash_final($hash));
+        $header = pack('VvvvvvVVVvv', 0x04034b50, 20, 0, 0, 0, 0, $crc, $size, $size, $nameLen, 0) . $name;
+        fseek($fh, 0);
+        fwrite($fh, $header);
+        $central = pack(
+            'VvvvvvvVVVvvvvvVV',
+            0x02014b50,
+            20,
+            20,
+            0,
+            0,
+            0,
+            0,
+            $crc,
+            $size,
+            $size,
+            $nameLen,
+            0,
+            0,
+            0,
+            0,
+            0,
+            strlen($header)
+        ) . $name;
+        $eocd = pack(
+            'VvvvvVVv',
+            0x06054b50,
+            0,
+            0,
+            1,
+            1,
+            strlen($central),
+            strlen($header) + $size,
+            0
+        );
+        fseek($fh, 0, SEEK_END);
+        fwrite($fh, $central . $eocd);
+        fclose($fh);
+    }
+
     /** @param array<string, string> $entries */
     private function writeZip(string $path, array $entries): void
     {
@@ -307,3 +429,97 @@ final class HostileZipTest extends TestCase
         rmdir($dir);
     }
 }
+
+// Stream-wrapper methods keep the names PHP calls.
+// phpcs:disable PSR1.Methods.CamelCapsMethodName.NotCamelCaps
+
+final class ZipFailStream
+{
+    public static string $body = '';
+
+    public static string $fail = '';
+
+    /** @var resource|null */
+    public $context;
+
+    private int $pos = 0;
+
+    private int $seeks = 0;
+
+    /** @param resource|null $opened */
+    public function stream_open(string $path, string $mode, int $options, &$opened): bool
+    {
+        $this->pos = 0;
+        $this->seeks = 0;
+        return self::$fail !== 'open';
+    }
+
+    public function stream_read(int $count): string
+    {
+        if (self::$fail === 'tail' && $this->seeks > 0) {
+            return '';
+        }
+        if (self::$fail === 'central' && $this->seeks > 1) {
+            return '';
+        }
+        $chunk = substr(self::$body, $this->pos, $count);
+        $this->pos += strlen($chunk);
+        return $chunk;
+    }
+
+    public function stream_eof(): bool
+    {
+        return $this->pos >= strlen(self::$body);
+    }
+
+    public function stream_seek(int $offset, int $whence): bool
+    {
+        $this->seeks++;
+        if (self::$fail === 'seek' && $this->seeks > 1) {
+            return false;
+        }
+        if ($whence === SEEK_SET) {
+            $this->pos = $offset;
+        }
+        return true;
+    }
+
+    public function stream_tell(): int
+    {
+        return $this->pos;
+    }
+
+    /** @return array<string, int> */
+    public function stream_stat(): array
+    {
+        return $this->stat();
+    }
+
+    /** @return array<string, int> */
+    public function url_stat(string $path, int $flags): array
+    {
+        return $this->stat();
+    }
+
+    /** @return array<string, int> */
+    private function stat(): array
+    {
+        return [
+            'dev' => 0,
+            'ino' => 0,
+            'mode' => 0100644,
+            'nlink' => 1,
+            'uid' => 0,
+            'gid' => 0,
+            'rdev' => 0,
+            'size' => strlen(self::$body),
+            'atime' => 0,
+            'mtime' => 0,
+            'ctime' => 0,
+            'blksize' => 0,
+            'blocks' => 0,
+        ];
+    }
+}
+
+// phpcs:enable PSR1.Methods.CamelCapsMethodName.NotCamelCaps

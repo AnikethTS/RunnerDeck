@@ -17,6 +17,9 @@
 /app/vendor/
 .phpunit.result.cache
 .phpunit.cache/
+/app/infection.log
+/app/infection-summary.log
+/app/.infection/
 
 # Dev tooling (npm install regenerates this; see README)
 /node_modules/

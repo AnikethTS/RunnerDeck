@@ -123,6 +123,13 @@ final class CliCommandsTest extends CliTestCase
         $this->githubBusy();
         [, $out] = $this->cli(['maintenance']);
         $this->assertStringContainsString('Maintenance is off', $out);
+        putenv('RUNNERDECK_MAINTENANCE_WINDOW=sun 02:00 90 UTC');
+        try {
+            [, $out] = $this->cli(['maintenance', 'status']);
+        } finally {
+            putenv('RUNNERDECK_MAINTENANCE_WINDOW');
+        }
+        $this->assertStringContainsString('maintenance window', $out);
 
         [$code, $out] = $this->cli(['maintenance', 'on']);
         $this->assertSame(0, $code);

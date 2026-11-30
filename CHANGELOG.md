@@ -8,14 +8,18 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- `RUNNERDECK_MAINTENANCE_WINDOW` drains running runners for one weekly window and starts only those runners when the window ends. The dashboard and `runnerdeck maintenance status` show the next window.
+- Crash webhooks to ntfy (`ntfy.sh`, or any URL with `RUNNERDECK_CRASH_WEBHOOK_NTFY=1`) are sent as plain text with a title and priority. Slack, Discord, and generic JSON payloads are unchanged.
+- A weekly mutation-test workflow runs Infection on `app/src/Security`. The current score is 73% MSI, and the job requires 70%.
 - Each release includes a CycloneDX SBOM for the zip's PHP and JavaScript dependencies (`runnerdeck-<version>.cdx.json`) and one for the container image (`runnerdeck-<version>-image.cdx.json`), with checksums and build-provenance attestations.
 
 ### Security
 
+- The Compose file and the Docker smoke job run with a read-only root filesystem, every capability dropped, and `no-new-privileges`.
 - A TOTP code is refused for the rest of its time step, with the same failure as a wrong code. A wrong code does not move the remembered step, and recovery codes still work.
 - `runnerdeck update` runs `gh attestation verify` after the checksum and stops when that check fails. If `gh` is missing, the update continues and says the attestation was not checked. `--require-attestation` fails in that case.
 - Runner tarball extraction refuses an archive whose entries, absolute paths, or symlinks leave the slot, and a truncated or checksum-mismatched archive does not leave the slot half-installed. An extractor that leaves the slot is rejected before the next extractor runs.
-- A Windows runner zip whose entry names use a parent directory, an absolute path, or a drive letter is refused before it is extracted.
+- A Windows runner zip whose entry names use a parent directory, an absolute path, or a drive letter is refused before it is extracted. The check reads the central directory, so a runner archive larger than PHP's memory limit still installs.
 - The Docker image upgrades Debian `libpam0g`, `libpam-modules`, `libpam-modules-bin`, and `libpam-runtime` to 1.5.2-6+deb12u3 so the image scan is not blocked by CVE-2025-6020.
 - The Docker image upgrades Debian `libzstd1` to 1.5.4+dfsg2-5+deb12u1 so the image scan is not blocked by CVE-2026-124851.
 

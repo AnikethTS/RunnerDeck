@@ -52,7 +52,7 @@ runnerdeck --help          # also: -h, or `runnerdeck help`
 | `runnerdeck rename <runner> <name>` | Re-register a runner under a new name. Refuses while it has a job. |
 | `runnerdeck force-idle <runner>` | Clear a stuck "busy" state on GitHub for a runner that is stopped on this machine. |
 | `runnerdeck resize <count>` | Make the pool `<count>` runners in total, including `runner-base` (1 to 30). Starts the missing ones and stops any slot above that count. |
-| `runnerdeck maintenance on\|off\|status` | `on` drains and stops every runner and refuses starts until `off`. |
+| `runnerdeck maintenance on\|off\|status` | `on` drains and stops every runner and refuses starts until `off`. `status` also prints the next `RUNNERDECK_MAINTENANCE_WINDOW` when one is set. |
 | `runnerdeck logs <runner> [-n N] [-f]` | Print the last N lines (default 50, up to 2000). `-f` follows; Ctrl+C stops. `--json` prints `{ok, runner, lines}` and does not combine with `-f`. |
 
 Runners are named by id, as `runnerdeck list` shows them (`runner-base`,

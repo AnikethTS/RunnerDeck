@@ -1,0 +1,42 @@
+name: Mutation
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  infection:
+    name: Security mutation score
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.3.36"
+          extensions: posix, pcntl, json, pdo_sqlite
+          tools: composer:v2
+          coverage: pcov
+
+      - name: Install dependencies
+        working-directory: app
+        run: composer install --no-interaction --no-progress --no-scripts
+
+      - name: Mutation tests
+        working-directory: app
+        run: vendor/bin/infection --threads=4 --only-covered --only-covering-test-cases
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: infection-report
+          path: |
+            app/infection.log
+            app/infection-summary.log
+          if-no-files-found: warn

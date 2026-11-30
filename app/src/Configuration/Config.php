@@ -342,6 +342,16 @@ final class Config
         return (int) $raw;
     }
 
+    /**
+     * Weekly window: "sun 02:00 90 America/New_York" (day, start, minutes, timezone).
+     * Day is sun–sat or 0–6. The timezone defaults to UTC.
+     */
+    public static function maintenanceWindow(): ?string
+    {
+        $raw = getenv('RUNNERDECK_MAINTENANCE_WINDOW');
+        return $raw !== false && trim($raw) !== '' ? trim($raw) : null;
+    }
+
     /** @return string|null a URL to POST a crash-loop notification to, or null if unset */
     public static function crashWebhookUrl(): ?string
     {

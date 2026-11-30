@@ -1,0 +1,14 @@
+{
+    "source": {
+        "directories": ["src/Security"]
+    },
+    "logs": {
+        "text": "infection.log",
+        "summary": "infection-summary.log"
+    },
+    "tmpDir": ".infection",
+    "initialTestsPhpOptions": "-d pcov.enabled=1",
+    "testFrameworkOptions": "--filter=Tests\\\\Unit\\\\Security",
+    "minMsi": 70,
+    "minCoveredMsi": 70
+}
