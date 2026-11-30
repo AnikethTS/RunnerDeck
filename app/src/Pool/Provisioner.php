@@ -409,6 +409,10 @@ final class Provisioner
      */
     private static function extractWithFallback(string $archive, string $dest, array $commands): array
     {
+        if (self::zipNamesEscape($archive)) {
+            self::removeTree($dest);
+            return ['ok' => false, 'stderr' => 'archive path escapes the slot directory'];
+        }
         $stderr = '';
         foreach ($commands as $i => $cmd) {
             if ($i > 0 && !self::commandOnPath((string) $cmd[0])) {
@@ -578,6 +582,76 @@ final class Provisioner
     public static function isZipArchive(string $filename): bool
     {
         return str_ends_with($filename, '.zip');
+    }
+
+    /** A zip whose entry names leave the destination is refused before any extractor runs. */
+    private static function zipNamesEscape(string $archive): bool
+    {
+        $names = self::zipEntryNames($archive);
+        if ($names === null) {
+            return false;
+        }
+        foreach ($names as $name) {
+            if (self::zipEntryEscapes($name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return list<string>|null null when the file is not a zip this parser understands */
+    private static function zipEntryNames(string $archive): ?array
+    {
+        if (!is_file($archive)) {
+            return null;
+        }
+        $raw = file_get_contents($archive);
+        if (!is_string($raw) || strlen($raw) < 22 || !str_starts_with($raw, "PK")) {
+            return null;
+        }
+        $eocd = strrpos($raw, "PK\x05\x06");
+        if ($eocd === false || $eocd + 22 > strlen($raw)) {
+            return null;
+        }
+        $cdSize = unpack('V', substr($raw, $eocd + 12, 4));
+        $cdOffset = unpack('V', substr($raw, $eocd + 16, 4));
+        $size = is_array($cdSize) ? (int) $cdSize[1] : 0;
+        $offset = is_array($cdOffset) ? (int) $cdOffset[1] : 0;
+        // Zip64 stores the real offsets elsewhere. Leave those archives to the extractor.
+        if ($size === 0xFFFFFFFF || $offset === 0xFFFFFFFF || $offset + $size > strlen($raw)) {
+            return null;
+        }
+        $names = [];
+        $cursor = $offset;
+        $end = $offset + $size;
+        while ($cursor + 46 <= $end) {
+            if (substr($raw, $cursor, 4) !== "PK\x01\x02") {
+                return null;
+            }
+            $nameLen = unpack('v', substr($raw, $cursor + 28, 2));
+            $extraLen = unpack('v', substr($raw, $cursor + 30, 2));
+            $commentLen = unpack('v', substr($raw, $cursor + 32, 2));
+            $nameLength = is_array($nameLen) ? (int) $nameLen[1] : 0;
+            $extraLength = is_array($extraLen) ? (int) $extraLen[1] : 0;
+            $commentLength = is_array($commentLen) ? (int) $commentLen[1] : 0;
+            $names[] = substr($raw, $cursor + 46, $nameLength);
+            $cursor += 46 + $nameLength + $extraLength + $commentLength;
+        }
+        return $names;
+    }
+
+    private static function zipEntryEscapes(string $name): bool
+    {
+        $normalized = str_replace('\\', '/', $name);
+        if (str_starts_with($normalized, '/') || preg_match('/^[A-Za-z]:/', $normalized) === 1) {
+            return true;
+        }
+        foreach (explode('/', $normalized) as $part) {
+            if ($part === '..') {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
