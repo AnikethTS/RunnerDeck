@@ -87,6 +87,10 @@ final class DashboardView
                         . $latest . ' is current). Use Upgrade agents.',
                 ];
             }
+            $window = (string) ($snapshot['maintenance_window'] ?? '');
+            if ($window !== '') {
+                return ['hidden' => false, 'text' => $window];
+            }
             return ['hidden' => true, 'text' => ''];
         }
         $text = !$loggedIn

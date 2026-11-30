@@ -1166,11 +1166,19 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           docker run -d --name runnerdeck-ci \
+            --read-only \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --tmpfs /tmp \
+            -v "${RUNNER_TEMP}/runnerdeck-data:/data" \
             -p 127.0.0.1:8090:8090 \
             -e RUNNERDECK_ORG=smoke-test-org \
             -e RUNNERDECK_AUTH_TOTP_SECRET=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ \
             -e GITHUB_TOKEN="${GITHUB_TOKEN}" \
             runnerdeck:ci
+          docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' runnerdeck-ci | grep -qx true
+          docker inspect --format '{{json .HostConfig.CapDrop}}' runnerdeck-ci | grep -q ALL
+          docker inspect --format '{{json .HostConfig.SecurityOpt}}' runnerdeck-ci | grep -q no-new-privileges
           trap 'docker rm -f runnerdeck-ci >/dev/null 2>&1 || true' EXIT
           RUNNERDECK_SMOKE_TOTP_SECRET=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ \
             bash tools/ci/ci-smoke-status.sh

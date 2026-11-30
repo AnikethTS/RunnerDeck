@@ -10,6 +10,7 @@ use RunnerDeck\Configuration\Config;
 use RunnerDeck\GitHub\GithubClient;
 use RunnerDeck\GitHub\QueuedJobs;
 use RunnerDeck\Host\HostMode;
+use RunnerDeck\Host\MaintenanceWindow;
 use RunnerDeck\Host\HostPressure;
 use RunnerDeck\Pool\LogRetention;
 use RunnerDeck\Pool\ProcessControl;
@@ -38,6 +39,7 @@ final class AutoRestart
         HostBundleSnapshot::tick();
         LogRetention::tick();
         CrashWebhook::flushOutbox();
+        MaintenanceWindow::tick();
         if (HostMode::isMaintenance()) {
             return [];
         }

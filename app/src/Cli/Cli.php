@@ -738,10 +738,15 @@ TXT;
         $mode = $args[0] ?? 'status';
         if ($mode === 'status') {
             $on = \RunnerDeck\Host\HostMode::isMaintenance();
+            $message = 'Maintenance is ' . ($on ? 'on' : 'off');
+            $window = \RunnerDeck\Host\MaintenanceWindow::summary();
+            if ($window !== null) {
+                $message .= '. ' . $window;
+            }
             return $this->report([
                 'ok' => true,
                 'maintenance' => $on,
-                'message' => 'Maintenance is ' . ($on ? 'on' : 'off'),
+                'message' => $message,
             ]);
         }
         if ($mode !== 'on' && $mode !== 'off') {

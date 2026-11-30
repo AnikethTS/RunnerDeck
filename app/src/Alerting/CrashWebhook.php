@@ -108,16 +108,30 @@ final class CrashWebhook
      */
     private static function post(string $url, array $payload): array
     {
-        $body = json_encode($payload);
-        if ($body === false) {
-            return [false, 'failed to encode payload'];
+        if (!empty($payload['_ntfy'])) {
+            $body = (string) ($payload['body'] ?? '');
+            $headers = [
+                'Title: RunnerDeck',
+                'Priority: ' . (string) ($payload['priority'] ?? 'default'),
+            ];
+        } else {
+            $encoded = json_encode($payload);
+            if ($encoded === false) {
+                return [false, 'failed to encode payload'];
+            }
+            $body = $encoded;
+            $headers = ['Content-Type: application/json'];
         }
 
-        $result = Shell::exec(
-            ['curl', '-fsS', '-m', (string) self::TIMEOUT_SECONDS,
-                '-H', 'Content-Type: application/json', '-d', $body, $url],
-            self::TIMEOUT_SECONDS + 2
-        );
+        $cmd = ['curl', '-fsS', '-m', (string) self::TIMEOUT_SECONDS];
+        foreach ($headers as $header) {
+            $cmd[] = '-H';
+            $cmd[] = $header;
+        }
+        $cmd[] = '-d';
+        $cmd[] = $body;
+        $cmd[] = $url;
+        $result = Shell::exec($cmd, self::TIMEOUT_SECONDS + 2);
 
         return [$result['code'] === 0, $result['stderr']];
     }
@@ -161,6 +175,13 @@ final class CrashWebhook
         if (str_contains($url, 'discord.com/api/webhooks') || str_contains($url, 'discordapp.com/api/webhooks')) {
             return ['content' => $message];
         }
+        if (self::isNtfy($url)) {
+            return [
+                '_ntfy' => true,
+                'body' => $message,
+                'priority' => self::ntfyPriority($event),
+            ];
+        }
 
         $payload = ['event' => $event, 'message' => $message, 'time' => gmdate('c')];
         if ($runnerId !== null) {
@@ -178,5 +199,22 @@ final class CrashWebhook
             $payload['threshold_gb'] = $threshold;
         }
         return $payload;
+    }
+
+    private static function isNtfy(string $url): bool
+    {
+        if (getenv('RUNNERDECK_CRASH_WEBHOOK_NTFY') === '1') {
+            return true;
+        }
+        $host = parse_url($url, PHP_URL_HOST);
+        return is_string($host) && ($host === 'ntfy.sh' || str_ends_with($host, '.ntfy.sh'));
+    }
+
+    private static function ntfyPriority(string $event): string
+    {
+        if (str_contains($event, 'crash') || str_contains($event, 'disk')) {
+            return 'high';
+        }
+        return 'default';
     }
 }
