@@ -18,17 +18,6 @@ Use GitHub's private vulnerability reporting for this repo:
 This opens a private advisory visible only to you and the maintainer —
 nothing is public until a fix is out and you're both ready to disclose it.
 
-## Supported versions
-
-| Version | Supported |
-| --- | --- |
-| 2.3.x | Yes. This is the current minor (`VERSION` is 2.3.0). |
-| Older minors | Only when a release note says so. |
-
-A fix ships as a patch release, with a note in `CHANGELOG.md`. There is no
-formal disclosure SLA. Reports are read promptly, as described under
-Response below.
-
 ## What's in scope
 
 - `app/src/Security/Auth.php` / `app/src/Security/Totp.php` / `app/src/Security/Csrf.php` — the login/lockout/CSRF layer.

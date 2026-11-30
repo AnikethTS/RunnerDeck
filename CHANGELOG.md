@@ -10,7 +10,6 @@ follows [SemVer](https://semver.org/).
 
 - `RUNNERDECK_MAINTENANCE_WINDOW` drains running runners for one weekly window and starts only those runners when the window ends. The dashboard and `runnerdeck maintenance status` show the next window.
 - Crash webhooks to ntfy (`ntfy.sh`, or any URL with `RUNNERDECK_CRASH_WEBHOOK_NTFY=1`) are sent as plain text with a title and priority. Slack, Discord, and generic JSON payloads are unchanged.
-- `SECURITY.md` lists which versions get fixes. 2.3.x is the supported minor.
 - A weekly mutation-test workflow runs Infection on `app/src/Security`. The current score is 73% MSI, and the job requires 70%.
 - Each release includes a CycloneDX SBOM for the zip's PHP and JavaScript dependencies (`runnerdeck-<version>.cdx.json`) and one for the container image (`runnerdeck-<version>-image.cdx.json`), with checksums and build-provenance attestations.
 
