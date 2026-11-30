@@ -179,34 +179,30 @@ final class MaintenanceWindow
     private static function currentEnd(int $unix, array $schedule): DateTimeImmutable
     {
         $now = (new DateTimeImmutable('@' . $unix))->setTimezone($schedule['tz']);
+        $end = $now;
         foreach ([0, -1] as $shift) {
             $start = self::windowStart($now, $shift, $schedule);
             if ($start === null) {
                 continue;
             }
-            $end = $start->modify('+' . $schedule['minutes'] . ' minutes');
-            if ($now >= $start && $now < $end) {
-                return $end;
+            $candidate = $start->modify('+' . $schedule['minutes'] . ' minutes');
+            if ($now >= $start && $now < $candidate) {
+                $end = $candidate;
             }
         }
-        return $now;
+        return $end;
     }
 
     /** @param array{dow: int, hour: int, minute: int, minutes: int, tz: DateTimeZone} $schedule */
     private static function nextStart(int $unix, array $schedule): DateTimeImmutable
     {
         $now = (new DateTimeImmutable('@' . $unix))->setTimezone($schedule['tz']);
-        for ($i = 0; $i < 8; $i++) {
-            $day = $now->setTime(0, 0)->modify('+' . $i . ' day');
-            if ((int) $day->format('w') !== $schedule['dow']) {
-                continue;
-            }
-            $start = $day->setTime($schedule['hour'], $schedule['minute']);
-            if ($start > $now) {
-                return $start;
-            }
+        $delta = ($schedule['dow'] - (int) $now->format('w') + 7) % 7;
+        $start = $now->setTime(0, 0)->modify('+' . $delta . ' day')->setTime($schedule['hour'], $schedule['minute']);
+        if ($start <= $now) {
+            $start = $start->modify('+7 day');
         }
-        return $now;
+        return $start;
     }
 
     /** @return list<string> */

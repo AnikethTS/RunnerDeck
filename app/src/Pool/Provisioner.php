@@ -610,7 +610,7 @@ final class Provisioner
         if (!is_file($archive)) {
             return null;
         }
-        $fh = fopen($archive, 'rb');
+        $fh = @fopen($archive, 'rb');
         if ($fh === false) {
             return null;
         }

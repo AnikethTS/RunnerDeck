@@ -119,6 +119,55 @@ final class HostileZipTest extends TestCase
         $this->assertFileDoesNotExist('C:/escape.txt');
     }
 
+    public function testTheParserSkipsFilesItCannotReadAsAZip(): void
+    {
+        $this->layout();
+        $short = $this->root . '/short';
+        $foreign = $this->root . '/foreign';
+        $plain = $this->root . '/noeocd';
+        $empty = $this->root . '/empty-cd';
+        $past = $this->root . '/past-end';
+        file_put_contents($short, 'PK');
+        file_put_contents($foreign, str_repeat('Z', 30));
+        file_put_contents($plain, "PK" . str_repeat("\0", 40));
+        file_put_contents($empty, pack('VvvvvVVv', 0x06054b50, 0, 0, 0, 0, 0, 0, 0));
+        file_put_contents($past, "PK" . str_repeat("\0", 20) . pack('VvvvvVVv', 0x06054b50, 0, 0, 1, 1, 100, 1000, 0));
+
+        $this->assertNull($this->names($this->root . '/missing.zip'));
+        $this->assertNull($this->names($short));
+        $this->assertNull($this->names($foreign));
+        $this->assertNull($this->names($plain));
+        $this->assertNull($this->names($past));
+        $this->assertSame([], $this->names($empty));
+        stream_wrapper_register('rdzip', ZipFailStream::class);
+        try {
+            ZipFailStream::$body = 'PK' . str_repeat("\0", 30);
+            ZipFailStream::$fail = 'open';
+            $this->assertNull($this->names('rdzip://archive'));
+            ZipFailStream::$fail = 'tail';
+            $this->assertNull($this->names('rdzip://archive'));
+            $real = $this->root . '/real.zip';
+            $this->writeZip($real, ['inside.txt' => 'ok']);
+            ZipFailStream::$body = (string) file_get_contents($real);
+            ZipFailStream::$fail = 'seek';
+            $this->assertNull($this->names('rdzip://archive'));
+            ZipFailStream::$fail = 'central';
+            $this->assertNull($this->names('rdzip://archive'));
+        } finally {
+            stream_wrapper_unregister('rdzip');
+            ZipFailStream::$fail = '';
+        }
+    }
+
+    /** @return list<string>|null */
+    private function names(string $path): ?array
+    {
+        $method = new \ReflectionMethod(Provisioner::class, 'zipEntryNames');
+        /** @var list<string>|null $names */
+        $names = $method->invoke(null, $path);
+        return $names;
+    }
+
     public function testAnUnreadableZipIsLeftToTheExtractor(): void
     {
         $this->layout();
@@ -380,3 +429,97 @@ final class HostileZipTest extends TestCase
         rmdir($dir);
     }
 }
+
+// Stream-wrapper methods keep the names PHP calls.
+// phpcs:disable PSR1.Methods.CamelCapsMethodName.NotCamelCaps
+
+final class ZipFailStream
+{
+    public static string $body = '';
+
+    public static string $fail = '';
+
+    /** @var resource|null */
+    public $context;
+
+    private int $pos = 0;
+
+    private int $seeks = 0;
+
+    /** @param resource|null $opened */
+    public function stream_open(string $path, string $mode, int $options, &$opened): bool
+    {
+        $this->pos = 0;
+        $this->seeks = 0;
+        return self::$fail !== 'open';
+    }
+
+    public function stream_read(int $count): string
+    {
+        if (self::$fail === 'tail' && $this->seeks > 0) {
+            return '';
+        }
+        if (self::$fail === 'central' && $this->seeks > 1) {
+            return '';
+        }
+        $chunk = substr(self::$body, $this->pos, $count);
+        $this->pos += strlen($chunk);
+        return $chunk;
+    }
+
+    public function stream_eof(): bool
+    {
+        return $this->pos >= strlen(self::$body);
+    }
+
+    public function stream_seek(int $offset, int $whence): bool
+    {
+        $this->seeks++;
+        if (self::$fail === 'seek' && $this->seeks > 1) {
+            return false;
+        }
+        if ($whence === SEEK_SET) {
+            $this->pos = $offset;
+        }
+        return true;
+    }
+
+    public function stream_tell(): int
+    {
+        return $this->pos;
+    }
+
+    /** @return array<string, int> */
+    public function stream_stat(): array
+    {
+        return $this->stat();
+    }
+
+    /** @return array<string, int> */
+    public function url_stat(string $path, int $flags): array
+    {
+        return $this->stat();
+    }
+
+    /** @return array<string, int> */
+    private function stat(): array
+    {
+        return [
+            'dev' => 0,
+            'ino' => 0,
+            'mode' => 0100644,
+            'nlink' => 1,
+            'uid' => 0,
+            'gid' => 0,
+            'rdev' => 0,
+            'size' => strlen(self::$body),
+            'atime' => 0,
+            'mtime' => 0,
+            'ctime' => 0,
+            'blksize' => 0,
+            'blocks' => 0,
+        ];
+    }
+}
+
+// phpcs:enable PSR1.Methods.CamelCapsMethodName.NotCamelCaps
