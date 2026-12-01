@@ -352,6 +352,13 @@ final class Config
         return $raw !== false && trim($raw) !== '' ? trim($raw) : null;
     }
 
+    /** Shared secret for generic webhook HMAC signatures, or null when signing is off. */
+    public static function crashWebhookSecret(): ?string
+    {
+        $secret = getenv('RUNNERDECK_CRASH_WEBHOOK_SECRET');
+        return $secret !== false && $secret !== '' ? $secret : null;
+    }
+
     /** @return string|null a URL to POST a crash-loop notification to, or null if unset */
     public static function crashWebhookUrl(): ?string
     {

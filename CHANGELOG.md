@@ -15,6 +15,7 @@ follows [SemVer](https://semver.org/).
 
 ### Security
 
+- Generic crash webhooks can be signed with `RUNNERDECK_CRASH_WEBHOOK_SECRET`. The signature is an HMAC-SHA256 of the timestamp and the raw body. Slack, Discord, and ntfy are unchanged.
 - The Compose file and the Docker smoke job run with a read-only root filesystem, every capability dropped, and `no-new-privileges`.
 - A TOTP code is refused for the rest of its time step, with the same failure as a wrong code. A wrong code does not move the remembered step, and recovery codes still work.
 - `runnerdeck update` runs `gh attestation verify` after the checksum and stops when that check fails. If `gh` is missing, the update continues and says the attestation was not checked. `--require-attestation` fails in that case.

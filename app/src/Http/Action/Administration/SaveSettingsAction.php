@@ -207,6 +207,9 @@ final class SaveSettingsAction
             'RUNNERDECK_MIN_FREE_DISK_GIB' => $minDisk,
             'RUNNERDECK_MIN_FREE_RAM_MIB' => $minRam,
             'RUNNERDECK_CRASH_WEBHOOK_URL' => $webhookUrl,
+            'RUNNERDECK_CRASH_WEBHOOK_SECRET' => array_key_exists('crash_webhook_secret', $post)
+                ? (string) $post['crash_webhook_secret']
+                : (Config::crashWebhookSecret() ?? ''),
             'RUNNERDECK_CRASH_WEBHOOK_THRESHOLD' => $webhookThreshold,
             'RUNNERDECK_DRAIN_TIMEOUT' => $drainTimeout,
             'RUNNERDECK_DISK_WEBHOOK_THRESHOLD' => $diskThreshold,

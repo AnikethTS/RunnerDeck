@@ -12,6 +12,15 @@ final class CrashWebhook
 {
     private const TIMEOUT_SECONDS = 5;
 
+    /** @var (callable(): int)|null */
+    private static $nowFake = null;
+
+    /** @param (callable(): int)|null $fn */
+    public static function fakeNow(?callable $fn): void
+    {
+        self::$nowFake = $fn;
+    }
+
     public static function isValidUrl(string $url): bool
     {
         return str_starts_with($url, 'https://') || str_starts_with($url, 'http://');
@@ -121,6 +130,13 @@ final class CrashWebhook
             }
             $body = $encoded;
             $headers = ['Content-Type: application/json'];
+            $secret = Config::crashWebhookSecret();
+            if ($secret !== null && self::signs($url)) {
+                $timestamp = (string) (self::$nowFake !== null ? (self::$nowFake)() : time());
+                $headers[] = 'X-RunnerDeck-Timestamp: ' . $timestamp;
+                $headers[] = 'X-RunnerDeck-Signature: sha256='
+                    . hash_hmac('sha256', $timestamp . '.' . $body, $secret);
+            }
         }
 
         $cmd = ['curl', '-fsS', '-m', (string) self::TIMEOUT_SECONDS];
@@ -199,6 +215,18 @@ final class CrashWebhook
             $payload['threshold_gb'] = $threshold;
         }
         return $payload;
+    }
+
+    /** Slack, Discord, and ntfy keep their own body and are not signed. */
+    private static function signs(string $url): bool
+    {
+        if (str_contains($url, 'hooks.slack.com')) {
+            return false;
+        }
+        if (str_contains($url, 'discord.com/api/webhooks') || str_contains($url, 'discordapp.com/api/webhooks')) {
+            return false;
+        }
+        return !self::isNtfy($url);
     }
 
     private static function isNtfy(string $url): bool

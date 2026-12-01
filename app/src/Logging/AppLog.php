@@ -87,9 +87,10 @@ final class AppLog
 
     public static function redact(string $text): string
     {
-        $secret = Config::authTotpSecret();
-        if ($secret !== null && $secret !== '') {
-            $text = str_replace($secret, '[redacted]', $text);
+        foreach ([Config::authTotpSecret(), Config::crashWebhookSecret()] as $secret) {
+            if ($secret !== null && $secret !== '') {
+                $text = str_replace($secret, '[redacted]', $text);
+            }
         }
 
         $text = preg_replace('/--token\s+\S+/', '--token [redacted]', $text) ?? $text;

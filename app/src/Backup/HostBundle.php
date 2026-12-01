@@ -32,6 +32,11 @@ final class HostBundle
             if ($url !== '') {
                 $secrets['RUNNERDECK_CRASH_WEBHOOK_URL'] = $url;
             }
+            $webhookSecret = Config::crashWebhookSecret()
+                ?? (string) (Settings::load()['RUNNERDECK_CRASH_WEBHOOK_SECRET'] ?? '');
+            if ($webhookSecret !== '') {
+                $secrets['RUNNERDECK_CRASH_WEBHOOK_SECRET'] = $webhookSecret;
+            }
         }
 
         $bundle = [
@@ -79,6 +84,10 @@ final class HostBundle
         $webhook = $secrets['RUNNERDECK_CRASH_WEBHOOK_URL'] ?? null;
         if (is_string($webhook) && $webhook !== '') {
             $settings['RUNNERDECK_CRASH_WEBHOOK_URL'] = $webhook;
+        }
+        $webhookSecret = $secrets['RUNNERDECK_CRASH_WEBHOOK_SECRET'] ?? null;
+        if (is_string($webhookSecret) && $webhookSecret !== '') {
+            $settings['RUNNERDECK_CRASH_WEBHOOK_SECRET'] = $webhookSecret;
         }
         if ($settings !== []) {
             $saved = SettingsPortable::import($settings);
