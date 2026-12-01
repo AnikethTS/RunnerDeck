@@ -143,6 +143,20 @@ final class SettingsTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testSaveSettingsActionStoresTheWebhookSecretFromTheForm(): void
+    {
+        $result = \RunnerDeck\Http\Action\Administration\SaveSettingsAction::save([
+            'scope' => 'org',
+            'org' => 'acme',
+            'crash_webhook_secret' => 'hook-secret',
+        ]);
+        $this->assertTrue($result['ok']);
+        $loaded = \RunnerDeck\Configuration\Settings::load();
+        $this->assertSame('hook-secret', $loaded['RUNNERDECK_CRASH_WEBHOOK_SECRET']);
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET');
+    }
+
+    #[RunInSeparateProcess]
     public function testSaveSettingsActionRejectsInvalidExtraLabels(): void
     {
         $result = \RunnerDeck\Http\Action\Administration\SaveSettingsAction::save([

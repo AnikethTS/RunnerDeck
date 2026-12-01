@@ -44,7 +44,7 @@ final class ConfigCommand
         $out = [];
         foreach (Settings::load() as $key => $value) {
             if (!in_array($key, self::HIDDEN, true) && str_starts_with($key, self::PREFIX)) {
-                $out[self::friendly($key)] = $value;
+                $out[self::friendly($key)] = $key === 'RUNNERDECK_CRASH_WEBHOOK_SECRET' ? 'set' : $value;
             }
         }
         $pool = LauncherPaths::readPoolDir();

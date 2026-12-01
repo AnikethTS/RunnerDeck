@@ -10,6 +10,7 @@ final class SettingsPortable
 {
     private const SKIP = [
         'RUNNERDECK_AUTH_TOTP_SECRET',
+        'RUNNERDECK_CRASH_WEBHOOK_SECRET',
         'RUNNERDECK_CRASH_WEBHOOK_URL',
     ];
 

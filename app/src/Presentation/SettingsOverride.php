@@ -29,6 +29,8 @@ final class SettingsOverride
 
     private static function hidesValue(string $key): bool
     {
-        return $key === 'RUNNERDECK_AUTH_TOTP_SECRET' || $key === 'RUNNERDECK_CRASH_WEBHOOK_URL';
+        return $key === 'RUNNERDECK_AUTH_TOTP_SECRET'
+            || $key === 'RUNNERDECK_CRASH_WEBHOOK_SECRET'
+            || $key === 'RUNNERDECK_CRASH_WEBHOOK_URL';
     }
 }

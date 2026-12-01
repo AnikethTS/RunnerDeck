@@ -21,7 +21,9 @@ final class CrashWebhookTest extends TestCase
     {
         \RunnerDeck\System\Shell::fake(null);
         putenv('RUNNERDECK_CRASH_WEBHOOK_URL');
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET');
         putenv('RUNNERDECK_CRASH_WEBHOOK_NTFY');
+        \RunnerDeck\Alerting\CrashWebhook::fakeNow(null);
         putenv('RUNNERDECK_SYSLOG');
         putenv('RUNNERDECK_SETTINGS_FILE');
         \RunnerDeck\Alerting\SyslogSink::fakeSend(null);
@@ -92,6 +94,115 @@ final class CrashWebhookTest extends TestCase
         $this->assertSame('crash_loop', $decoded['event']);
         $this->assertSame('runner-1', $decoded['runner']);
         $this->assertSame('acme-1', $decoded['agent_name']);
+    }
+
+    #[RunInSeparateProcess]
+    public function testAGenericWebhookIsSignedWhenASecretIsSet(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://example.com/hook');
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET=test-secret');
+        \RunnerDeck\Alerting\CrashWebhook::fakeNow(static fn (): int => 1700000000);
+        $cmd = null;
+        \RunnerDeck\System\Shell::fake(function (array $command) use (&$cmd): array {
+            $cmd = $command;
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $this->assertIsArray($cmd);
+        $body = $cmd[array_search('-d', $cmd, true) + 1];
+        $expected = 'sha256=' . hash_hmac('sha256', '1700000000.' . $body, 'test-secret');
+        $this->assertContains('X-RunnerDeck-Signature: ' . $expected, $cmd);
+        $this->assertContains('X-RunnerDeck-Timestamp: 1700000000', $cmd);
+        $decoded = json_decode($body, true);
+        $this->assertSame('crash_loop', $decoded['event']);
+    }
+
+    #[RunInSeparateProcess]
+    public function testNoSecretSendsNoSignatureHeaders(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://example.com/hook');
+        $cmd = null;
+        \RunnerDeck\System\Shell::fake(function (array $command) use (&$cmd): array {
+            $cmd = $command;
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $this->assertIsArray($cmd);
+        $flat = implode("\n", $cmd);
+        $this->assertStringNotContainsString('X-RunnerDeck-Signature', $flat);
+        $this->assertStringNotContainsString('X-RunnerDeck-Timestamp', $flat);
+    }
+
+    #[RunInSeparateProcess]
+    public function testDiscordStaysUnsignedWhenASecretIsSet(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://discord.com/api/webhooks/1/token');
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET=test-secret');
+        $cmd = null;
+        \RunnerDeck\System\Shell::fake(function (array $command) use (&$cmd): array {
+            $cmd = $command;
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $this->assertIsArray($cmd);
+        $this->assertStringNotContainsString('X-RunnerDeck-Signature', implode("\n", $cmd));
+        $body = $cmd[array_search('-d', $cmd, true) + 1];
+        $this->assertSame('content', array_key_first(json_decode($body, true)));
+    }
+
+    #[RunInSeparateProcess]
+    public function testSlackStaysUnsignedWhenASecretIsSet(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://hooks.slack.com/services/T/B/X');
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET=test-secret');
+        $cmd = null;
+        \RunnerDeck\System\Shell::fake(function (array $command) use (&$cmd): array {
+            $cmd = $command;
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $this->assertIsArray($cmd);
+        $this->assertStringNotContainsString('X-RunnerDeck-Signature', implode("\n", $cmd));
+        $body = $cmd[array_search('-d', $cmd, true) + 1];
+        $this->assertSame('text', array_key_first(json_decode($body, true)));
+    }
+
+    #[RunInSeparateProcess]
+    public function testARetriedWebhookIsSignedWithAFreshTimestamp(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://example.com/hook');
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET=test-secret');
+        mkdir($this->tmpDir, 0700, true);
+        $timestamps = [];
+        $calls = 0;
+        \RunnerDeck\System\Shell::fake(function (array $command) use (&$timestamps, &$calls): array {
+            $calls++;
+            foreach ($command as $part) {
+                if (str_starts_with($part, 'X-RunnerDeck-Timestamp: ')) {
+                    $timestamps[] = substr($part, strlen('X-RunnerDeck-Timestamp: '));
+                }
+            }
+            return $calls === 1
+                ? ['code' => 6, 'stdout' => '', 'stderr' => 'down']
+                : ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+        \RunnerDeck\Alerting\WebhookOutbox::fakeNow(1000);
+        \RunnerDeck\Alerting\CrashWebhook::fakeNow(static fn (): int => 1700000000);
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        \RunnerDeck\Alerting\WebhookOutbox::fakeNow(1100);
+        \RunnerDeck\Alerting\CrashWebhook::fakeNow(static fn (): int => 1700000090);
+        \RunnerDeck\Alerting\CrashWebhook::flushOutbox();
+
+        $this->assertSame(['1700000000', '1700000090'], $timestamps);
     }
 
     #[RunInSeparateProcess]

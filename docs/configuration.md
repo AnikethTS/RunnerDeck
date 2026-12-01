@@ -36,6 +36,7 @@ one of these — most people will just use the in-app setup screen:
 | `RUNNERDECK_SLOT_MEMORY_MAX_MIB` | no | off | Whole number 64–1048576. cgroup v2 `memory.max` on start. Settings → Automation |
 | `RUNNERDECK_MAINTENANCE_WINDOW` | no | off | One weekly window: `sun 02:00 90 America/New_York` (day `sun`–`sat` or `0`–`6`, start `HH:MM`, length in minutes, timezone). When it opens, RunnerDeck drains runners that are running and turns maintenance on. When it closes, it turns maintenance off and starts only those runners. Runners that were already stopped stay stopped. Maintenance turned on by hand is left alone. The dashboard banner and `runnerdeck maintenance status` show the next window. |
 | `RUNNERDECK_CRASH_WEBHOOK_URL` | no | off | POSTed once per crash-loop onset, when a runner's 7-day crash count first reaches `RUNNERDECK_CRASH_WEBHOOK_THRESHOLD` if that is set, when disk first reaches `RUNNERDECK_DISK_WEBHOOK_THRESHOLD` GiB, when host pressure starts refusing starts, when a queued job first exceeds `RUNNERDECK_QUEUE_WAIT_MINUTES`, when an in-progress job first exceeds `RUNNERDECK_LONG_JOB_MINUTES`, and once when this host first enters maintenance or `reboot_ready`. Slack/Discord incoming webhook URLs are detected and get their native payload shape. An `ntfy.sh` host (or any URL when `RUNNERDECK_CRASH_WEBHOOK_NTFY=1`) is sent as plain text with `Title: RunnerDeck` and `Priority: high` for crash and disk events. Anything else gets a plain JSON payload. Failed posts retry with backoff. Pending retries are on Outbox. Set from Settings |
+| `RUNNERDECK_CRASH_WEBHOOK_SECRET` | no | off | When set, a generic JSON webhook also sends `X-RunnerDeck-Timestamp` and `X-RunnerDeck-Signature: sha256=<hex>`. The hex is HMAC-SHA256 of `timestamp + "." + raw body` using this secret. A retry signs again with a new timestamp. Slack, Discord, and ntfy are not signed. Saved in `settings.json` (mode 0600). `runnerdeck config` prints `set`, never the secret, and the app log redacts it. |
 | `RUNNERDECK_CRASH_WEBHOOK_THRESHOLD` | no | off | Whole number ≥ 1. When set, the crash webhook also fires once as a runner's 7-day crash count first reaches this value. Set from Settings |
 | `RUNNERDECK_DRAIN_TIMEOUT` | no | `600` | Seconds to wait for GitHub `busy=false` before drain-stop or rolling restart gives up (1–3600). Settings → Automation, `drain_stop` / `rolling_restart` API actions, and `php app/bin/drain-stop.php` |
 | `RUNNERDECK_DISK_WEBHOOK_THRESHOLD` | no | off | Whole number ≥ 1 (GiB). When set, the crash webhook also fires once as a slot or the pool total first reaches this size. Set from Settings |
@@ -46,9 +47,28 @@ one of these — most people will just use the in-app setup screen:
 | `RUNNERDECK_GITHUB_APP_INSTALLATION_ID` | no | off | Installation ID for that app on this org or repo |
 | `RUNNERDECK_GITHUB_APP_KEY_FILE` | no | `storage/github_app.pem` | PEM private key path. Never stored in `settings.json` |
 | `RUNNERDECK_BUNDLE_SNAPSHOT` | no | off | `1` to write a daily host-bundle JSON under `storage/bundles/` (UTC day, keep 7). TOTP never included. Settings → Automation |
-| `RUNNERDECK_BUNDLE_SNAPSHOT_SECRETS` | no | off | `1` to include the crash webhook URL in that daily snapshot (ignored unless snapshot is on) |
+| `RUNNERDECK_BUNDLE_SNAPSHOT_SECRETS` | no | off | `1` to include the crash webhook URL and signing secret in that daily snapshot (ignored unless snapshot is on) |
 | `RUNNERDECK_LOG_RETENTION_DAYS` | no | off | Whole number 1–365. On watch ticks (including maintenance), delete idle-slot `runner.log`, `runner.log.1`, and `_diag` files older than this. Never while the process is running. Never `_work`. Settings → Automation |
 | `RUNNERDECK_AGENT_SHA` | no | off | 64 hex SHA-256 of the runner package add/upgrade may install. GitHub checksum mismatch refuses. If GitHub omits checksum, the downloaded file is still checked. Settings → Automation |
+
+To check a signed webhook, read the raw body before parsing it, and reject a timestamp more than a few minutes off. PHP:
+
+```php
+$timestamp = $_SERVER['HTTP_X_RUNNERDECK_TIMESTAMP'] ?? '';
+$body = file_get_contents('php://input');
+$expected = 'sha256=' . hash_hmac('sha256', $timestamp . '.' . $body, $secret);
+$got = $_SERVER['HTTP_X_RUNNERDECK_SIGNATURE'] ?? '';
+$ok = hash_equals($expected, $got);
+```
+
+Node:
+
+```js
+const crypto = require('crypto');
+const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + body).digest('hex');
+const ok = expected.length === signature.length
+  && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+```
 
 The header uses `app/public/assets/logo.png` (shipped with the repo, same art as
 `.github/logo.png`). Replace that file if you want your own mark.
