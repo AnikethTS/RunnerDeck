@@ -37,6 +37,7 @@ final class HostBundleTest extends TestCase
         putenv('RUNNERDECK_ORG');
         putenv('RUNNERDECK_SCOPE');
         putenv('RUNNERDECK_CRASH_WEBHOOK_URL');
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET');
         exec('rm -rf ' . escapeshellarg($this->root));
     }
 
@@ -88,6 +89,34 @@ final class HostBundleTest extends TestCase
         $json = json_encode($bundle);
         $this->assertIsString($json);
         $this->assertStringNotContainsString('GEZDGNBVGY3TQOJQ', $json);
+    }
+
+    #[RunInSeparateProcess]
+    public function testExportAndImportCarryTheWebhookSecret(): void
+    {
+        \RunnerDeck\Configuration\Settings::save([
+            'RUNNERDECK_SCOPE' => 'org',
+            'RUNNERDECK_ORG' => 'acme',
+            'RUNNERDECK_CRASH_WEBHOOK_SECRET' => 'hook-secret',
+        ]);
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET');
+
+        $bundle = \RunnerDeck\Backup\HostBundle::export(true);
+        $this->assertSame('hook-secret', $bundle['secrets']['RUNNERDECK_CRASH_WEBHOOK_SECRET']);
+        $this->assertArrayNotHasKey('RUNNERDECK_CRASH_WEBHOOK_SECRET', $bundle['settings']);
+
+        \RunnerDeck\Configuration\Settings::save([
+            'RUNNERDECK_SCOPE' => 'org',
+            'RUNNERDECK_ORG' => 'acme',
+            'RUNNERDECK_CRASH_WEBHOOK_SECRET' => '',
+        ]);
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET');
+        $result = \RunnerDeck\Backup\HostBundle::import($bundle);
+        $this->assertTrue($result['ok']);
+        $this->assertSame(
+            'hook-secret',
+            \RunnerDeck\Configuration\Settings::load()['RUNNERDECK_CRASH_WEBHOOK_SECRET']
+        );
     }
 
     #[RunInSeparateProcess]

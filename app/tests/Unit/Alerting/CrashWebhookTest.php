@@ -138,6 +138,25 @@ final class CrashWebhookTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testDiscordStaysUnsignedWhenASecretIsSet(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://discord.com/api/webhooks/1/token');
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET=test-secret');
+        $cmd = null;
+        \RunnerDeck\System\Shell::fake(function (array $command) use (&$cmd): array {
+            $cmd = $command;
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $this->assertIsArray($cmd);
+        $this->assertStringNotContainsString('X-RunnerDeck-Signature', implode("\n", $cmd));
+        $body = $cmd[array_search('-d', $cmd, true) + 1];
+        $this->assertSame('content', array_key_first(json_decode($body, true)));
+    }
+
+    #[RunInSeparateProcess]
     public function testSlackStaysUnsignedWhenASecretIsSet(): void
     {
         putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://hooks.slack.com/services/T/B/X');
