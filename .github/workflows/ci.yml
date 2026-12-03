@@ -1192,9 +1192,32 @@ jobs:
             bash tools/ci/ci-smoke-status.sh
           docker logs runnerdeck-ci
 
+  terraform:
+    name: Terraform · Validate
+    needs: plan
+    if: needs.plan.outputs.fast == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Terraform
+        run: |
+          curl -fsSL -o /tmp/terraform.zip \
+            https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip
+          echo "c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510  /tmp/terraform.zip" | sha256sum -c -
+          unzip -q /tmp/terraform.zip -d /tmp
+          sudo mv /tmp/terraform /usr/local/bin/terraform
+          terraform version
+
+      - name: Check formatting and validate each module
+        run: bash tools/ci/terraform-validate.sh
+
   gate:
     name: CI · Merge gate
-    needs: [plan, lint-php, lint-js, actionlint, shellcheck, gitleaks, coverage, test, windows-test, apt-php-test, dnf-php-test, random-order, smoke-test, alpine-smoke-test, docker-smoke-test, e2e-test, cli-smoke, update-smoke, e2e-cli, e2e-real-runner, e2e-live, e2e-live-fedora, e2e-live-extended, package-windows, package-linux]
+    needs: [plan, lint-php, lint-js, actionlint, shellcheck, gitleaks, coverage, test, windows-test, apt-php-test, dnf-php-test, random-order, smoke-test, alpine-smoke-test, docker-smoke-test, e2e-test, cli-smoke, update-smoke, e2e-cli, e2e-real-runner, e2e-live, e2e-live-fedora, e2e-live-extended, package-windows, package-linux, terraform]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
