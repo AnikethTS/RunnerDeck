@@ -1,0 +1,90 @@
+# Self-hosted GitHub Actions runners on AWS EC2 and Google Cloud
+
+RunnerDeck is the dashboard for an on-demand self-hosted runner pool on an
+Amazon EC2 instance or a Google Compute Engine VM (GCP). The runners it
+starts live on that VM, so a job can reach private resources in the same
+VPC, and you pick the instance size. Idle runner processes can be stopped
+from the dashboard. The VM stays yours: RunnerDeck does not call the EC2
+or Compute Engine APIs and does not store cloud credentials.
+
+Leave port 8090 closed on the cloud firewall. The dashboard binds to
+`127.0.0.1`. Open it through an SSH tunnel, or follow
+[Hosting](hosting.md) if you publish it on a hostname (TOTP, TLS, and an
+IP allowlist or mTLS).
+
+The commands below are for Ubuntu. Any Linux image with PHP 8.1+, `bash`,
+`curl`, and `unzip` works the same way. See
+[Getting started](getting-started.md).
+
+## AWS EC2
+
+Launch an Ubuntu instance. In the security group, allow SSH (port 22) from
+your IP. Do not allow port 8090 from the internet. The instance needs
+outbound HTTPS so it can reach GitHub and download the runner package.
+
+On the instance:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y php-cli unzip curl
+curl -fsSL https://github.com/AnikethTS/RunnerDeck/releases/latest/download/install.sh | sh
+gh auth login
+runnerdeck setup --org YOUR_ORG
+runnerdeck add --label ec2
+```
+
+From your computer, tunnel the dashboard and open `http://127.0.0.1:8090/`:
+
+```bash
+ssh -i key.pem -L 8090:127.0.0.1:8090 ubuntu@EC2_DNS
+```
+
+Send jobs to that pool:
+
+```yaml
+runs-on: [self-hosted, linux, ec2]
+```
+
+## Google Cloud (GCP)
+
+Create an Ubuntu Compute Engine VM. In the VPC firewall, allow SSH (tcp/22)
+from your IP. Do not allow tcp/8090 from the internet. The VM needs
+outbound HTTPS to GitHub.
+
+The install on the VM is the same as EC2. Use the label `gcp`:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y php-cli unzip curl
+curl -fsSL https://github.com/AnikethTS/RunnerDeck/releases/latest/download/install.sh | sh
+gh auth login
+runnerdeck setup --org YOUR_ORG
+runnerdeck add --label gcp
+```
+
+From your computer:
+
+```bash
+gcloud compute ssh INSTANCE --zone ZONE -- -L 8090:127.0.0.1:8090
+```
+
+Open `http://127.0.0.1:8090/`. Send jobs with:
+
+```yaml
+runs-on: [self-hosted, linux, gcp]
+```
+
+## When the queue is empty
+
+These settings are in the dashboard under Automation, or `runnerdeck config`:
+
+| Setting | What it does on the VM |
+|---|---|
+| `runnerdeck add --ephemeral` | GitHub removes the runner after one job |
+| `RUNNERDECK_IDLE_STOP_MINUTES` | Stops a runner that has been idle that long |
+| `RUNNERDECK_SCALE_TO_QUEUE` | Starts a stopped slot when a job is waiting on this label |
+| `RUNNERDECK_POOL_CAP` | Caps how many runners on this VM can run at once |
+
+Stopping the runner processes does not stop the VM. Stop or delete the
+instance in the EC2 or Compute Engine console when you no longer want to
+pay for it.

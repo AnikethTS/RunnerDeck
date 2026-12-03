@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- AWS EC2 and Google Cloud are documented as a place to run the runner pool: install on the VM, keep port 8090 closed, and open the dashboard through an SSH tunnel. Idle-stop, ephemeral runners, and scale-to-queue cover an empty queue.
 - Getting started documents the installed version, a host-bundle backup, and how to roll back to an older release (zip, Debian package, Homebrew, Windows installer, Docker tag, or git tag) while settings and runner slots stay.
 - `RUNNERDECK_MAINTENANCE_WINDOW` drains running runners for one weekly window and starts only those runners when the window ends. The dashboard and `runnerdeck maintenance status` show the next window.
 - Crash webhooks to ntfy (`ntfy.sh`, or any URL with `RUNNERDECK_CRASH_WEBHOOK_NTFY=1`) are sent as plain text with a title and priority. Slack, Discord, and generic JSON payloads are unchanged.

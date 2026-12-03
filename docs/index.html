@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>RunnerDeck</title>
-<meta name="description" content="A small, local-only web UI for managing a pool of self-hosted GitHub Actions runners on a single machine. Plain PHP, no framework, no build step." />
+<meta name="description" content="Dashboard for self-hosted GitHub Actions runners on your machine, AWS EC2, or Google Cloud (GCP). Start, stop, and watch an on-demand runner pool. Plain PHP." />
 <link rel="icon" href="logo.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -267,13 +267,13 @@
 
 <section class="hero">
   <div class="wrap">
-    <span class="lede-eyebrow"><span class="status-dot"></span> local-only &middot; single machine &middot; zero setup</span>
-    <h1>A local dashboard for your<br />self-hosted GitHub Actions runners</h1>
+    <span class="lede-eyebrow"><span class="status-dot"></span> your machine &middot; AWS EC2 &middot; Google Cloud</span>
+    <h1>A dashboard for your<br />self-hosted GitHub Actions runners</h1>
     <p class="lede">
       See their real GitHub-reported status, see whether the local process is
       actually running, tail logs live, and start/stop/restart a whole pool,
-      one at a time or all at once. No hand-editing pidfiles, no SSHing in
-      to run <code>ps aux | grep</code>.
+      one at a time or all at once. The same dashboard on your computer, an
+      AWS EC2 instance, or a Google Cloud VM.
     </p>
     <div class="ctas">
       <a class="btn btn-brand" href="https://github.com/AnikethTS/RunnerDeck/blob/main/docs/getting-started.md#first-time-setup" target="_blank" rel="noopener noreferrer">Get started</a>
@@ -369,6 +369,16 @@
           <td>Docker</td>
           <td class="support">docker compose up</td>
           <td>Alternative to installing PHP at all — <code>docker compose up --build</code>. CI builds the image and boots it on every push.</td>
+        </tr>
+        <tr>
+          <td>AWS EC2</td>
+          <td class="support">On the instance</td>
+          <td>Install on Ubuntu, keep port 8090 closed, and open the dashboard with an SSH tunnel. Jobs on that pool can reach the VPC. <a href="cloud.md">AWS EC2 and Google Cloud</a>.</td>
+        </tr>
+        <tr>
+          <td>Google Cloud</td>
+          <td class="support">Compute Engine</td>
+          <td>Same install on a GCP VM. Firewall allows SSH from you and leaves 8090 closed. <a href="cloud.md">AWS EC2 and Google Cloud</a>.</td>
         </tr>
       </tbody>
     </table>

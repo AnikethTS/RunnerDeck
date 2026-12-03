@@ -4,7 +4,7 @@
 
 # RunnerDeck
 
-**One dashboard for every self-hosted GitHub Actions runner on your machine.**
+**One dashboard for every self-hosted GitHub Actions runner on your machine, AWS EC2, or Google Cloud.**
 
 [![CI](https://github.com/AnikethTS/RunnerDeck/actions/workflows/ci.yml/badge.svg)](https://github.com/AnikethTS/RunnerDeck/actions/workflows/ci.yml)
 [![Packaging](https://img.shields.io/github/actions/workflow/status/AnikethTS/RunnerDeck/release.yml?label=Packaging)](https://github.com/AnikethTS/RunnerDeck/actions/workflows/release.yml)
@@ -19,6 +19,8 @@
 [![SQLite](https://img.shields.io/badge/SQLite-optional-003B57?logo=sqlite&logoColor=white)](docs/how-it-works.md)
 [![Docker](https://img.shields.io/badge/Docker-optional-2496ED?logo=docker&logoColor=white)](docs/docker.md)
 
+[![AWS](https://img.shields.io/badge/AWS-EC2-FF9900?logo=amazonwebservices&logoColor=white)](docs/cloud.md)
+[![Google Cloud](https://img.shields.io/badge/Google_Cloud-GCP-4285F4?logo=googlecloud&logoColor=white)](docs/cloud.md)
 [![Linux](https://img.shields.io/badge/Linux-native-FCC624?logo=linux&logoColor=black)](docs/getting-started.md#platform-support)
 [![Windows](https://img.shields.io/badge/Windows-native-0078D6)](docs/getting-started.md#platform-support)
 [![macOS](https://img.shields.io/badge/macOS-native-000000?logo=apple&logoColor=white)](docs/getting-started.md#platform-support)
@@ -47,6 +49,15 @@ built-in server handles one request at a time there, so a slow request can
 briefly hold up the next click; see
 [Platform support](docs/getting-started.md#platform-support). WSL2 is only
 needed to manage Linux runners from a Windows PC (`.\run.ps1 -Wsl`).
+
+## AWS EC2 and Google Cloud
+
+Install RunnerDeck on an Ubuntu EC2 instance or a Google Compute Engine VM
+and it runs the self-hosted runner pool there. Jobs can reach private
+resources in that VPC, the instance size is whatever you launched, and idle
+runners can be stopped from the dashboard. Port 8090 stays closed; you open
+the dashboard through an SSH tunnel. Full steps:
+[AWS EC2 and Google Cloud](docs/cloud.md).
 
 ## Quick start
 
@@ -173,6 +184,7 @@ Curious exactly how any of that works under the hood? See
 - [Command line](docs/cli.md) — every `runnerdeck` command, flags, updating and scripting
 - [How it works](docs/how-it-works.md) — the full behavior reference
 - [Docker](docs/docker.md) — running RunnerDeck in a container (or Podman)
+- [AWS EC2 and Google Cloud](docs/cloud.md) — on-demand self-hosted runners on EC2 or a GCP Compute Engine VM
 - [Hosting](docs/hosting.md) — php-fpm, TLS, IP allowlist / mTLS
 - [Configuration](docs/configuration.md) — every environment variable
 - [Security & safety](docs/security-and-safety.md) — hosting remotely,
