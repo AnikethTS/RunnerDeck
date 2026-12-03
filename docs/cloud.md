@@ -135,6 +135,13 @@ Send jobs with:
 runs-on: [self-hosted, linux, azure]
 ```
 
+## Terraform
+
+[terraform/](../terraform/README.md) creates the Ubuntu VM on EC2, Google
+Cloud, or Azure with SSH limited to your IP and port 8090 closed. After
+`terraform apply`, sign in to GitHub and add a runner over the SSH tunnel.
+An EC2 Mac instance is not part of these modules.
+
 ## When the queue is empty
 
 These settings are in the dashboard under Automation, or `runnerdeck config`:

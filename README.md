@@ -22,6 +22,7 @@
 [![AWS](https://img.shields.io/badge/AWS-EC2-FF9900?logo=amazonwebservices&logoColor=white)](docs/cloud.md)
 [![Google Cloud](https://img.shields.io/badge/Google_Cloud-GCP-4285F4?logo=googlecloud&logoColor=white)](docs/cloud.md)
 [![Azure](https://img.shields.io/badge/Azure-VM-0078D4?logo=microsoftazure&logoColor=white)](docs/cloud.md)
+[![Terraform](https://img.shields.io/badge/Terraform-modules-844FBA?logo=terraform&logoColor=white)](terraform/README.md)
 [![Linux](https://img.shields.io/badge/Linux-native-FCC624?logo=linux&logoColor=black)](docs/getting-started.md#platform-support)
 [![Windows](https://img.shields.io/badge/Windows-native-0078D6)](docs/getting-started.md#platform-support)
 [![macOS](https://img.shields.io/badge/macOS-native-000000?logo=apple&logoColor=white)](docs/getting-started.md#platform-support)
@@ -187,6 +188,7 @@ Curious exactly how any of that works under the hood? See
 - [How it works](docs/how-it-works.md) — the full behavior reference
 - [Docker](docs/docker.md) — running RunnerDeck in a container (or Podman)
 - [AWS EC2, Google Cloud, and Azure](docs/cloud.md) — Linux and Windows VMs on EC2, GCP, and Azure, plus macOS on a Mac or an EC2 Mac instance
+- [Terraform](terraform/README.md) — create that Ubuntu VM on EC2, Google Cloud, or Azure
 - [Hosting](docs/hosting.md) — php-fpm, TLS, IP allowlist / mTLS
 - [Configuration](docs/configuration.md) — every environment variable
 - [Security & safety](docs/security-and-safety.md) — hosting remotely,
