@@ -18,6 +18,11 @@ shipped." Be specific about what that means before assuming an old box works:
 > runner supports OpenSSL 4 or a libssl 3 compatibility package is installed. CI runs
 > the live dashboard suite on Fedora 44.
 
+The same Linux install runs on an Amazon EC2 instance, a Google Compute
+Engine VM, or an Azure VM. macOS runners run on a Mac or an EC2 Mac
+instance. Jobs on those runners can use the instance's network. See
+[AWS EC2, Google Cloud, and Azure](cloud.md).
+
 ## Prerequisites
 
 - **PHP CLI 8.1+** with the `posix` extension (process liveness checks) and
