@@ -30,3 +30,9 @@
 /desktop/cmd/runnerdeck/payload.zip
 /test-results-live/
 __pycache__/
+
+# Terraform local state. Lock files under terraform/ are committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
