@@ -169,7 +169,7 @@ Curious exactly how any of that works under the hood? See
 ## Docs
 
 - [Getting started](docs/getting-started.md) — prerequisites, platform
-  support, first-time setup, Add to Home Screen
+  support, first-time setup, [upgrading and rolling back](docs/getting-started.md#upgrading-and-rolling-back), Add to Home Screen
 - [Command line](docs/cli.md) — every `runnerdeck` command, flags, updating and scripting
 - [How it works](docs/how-it-works.md) — the full behavior reference
 - [Docker](docs/docker.md) — running RunnerDeck in a container (or Podman)

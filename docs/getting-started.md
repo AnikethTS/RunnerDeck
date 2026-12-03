@@ -115,6 +115,99 @@ Copy `.env.example` to `.env` and fill it in instead — real environment
 variables win over `.env`, which wins over anything saved through the UI,
 so this is always available as an override.
 
+## Upgrading and rolling back
+
+`runnerdeck update` only moves to the latest release. To go back, install that older release yourself. The example below returns to `v2.3.0`. Settings, runner slots, and backups stay in the data directory; the program files are what change.
+
+See the installed version:
+
+```bash
+runnerdeck --version
+```
+
+`runnerdeck version` prints the same line. Take a host bundle first: Settings → **Download host bundle**. That JSON is settings, slot flags, Pause AR, the agent roster, host mode, and 7-day crash events. It leaves out TOTP, `~/.config/gh`, runner binaries, and `_work`. With daily snapshots on, the same file is already under `storage/bundles/`. Import it later from Settings. See [What lives on the host](security-and-safety.md#what-lives-on-the-host) and [Updating](cli.md#updating).
+
+### Linux zip (`install.sh`)
+
+`install.sh` always installs the latest release, including the copy published on an older release. For `v2.3.0`, download that release's zip, check it, and copy it over the install folder:
+
+```bash
+tag=v2.3.0
+tmp=$(mktemp -d)
+base="https://github.com/AnikethTS/RunnerDeck/releases/download/${tag}"
+curl -fsSL -o "$tmp/runnerdeck-${tag}.zip" "${base}/runnerdeck-${tag}.zip"
+curl -fsSL -o "$tmp/runnerdeck-${tag}.zip.sha256" "${base}/runnerdeck-${tag}.zip.sha256"
+(cd "$tmp" && sha256sum -c "runnerdeck-${tag}.zip.sha256")
+gh attestation verify "$tmp/runnerdeck-${tag}.zip" --repo AnikethTS/RunnerDeck
+unzip -q "$tmp/runnerdeck-${tag}.zip" -d "$tmp/unpacked"
+dest="${RUNNERDECK_DIR:-$HOME/.local/share/runnerdeck}"
+cp -R "$tmp/unpacked/runnerdeck-${tag}/." "$dest/"
+chmod +x "$dest/runnerdeck"
+(cd "$dest" && ./runnerdeck install --force)
+runnerdeck version
+```
+
+`cp -R` replaces program files and leaves `.env`, `storage/`, and `runners/` in that folder. On macOS the checksum command is `shasum -a 256 -c` when `sha256sum` is absent.
+
+### Debian package
+
+```bash
+gh release download v2.3.0 --repo AnikethTS/RunnerDeck \
+  --pattern 'RunnerDeck-2.3.0-linux-all.deb' \
+  --pattern 'SHA256SUMS-linux-all'
+sha256sum -c SHA256SUMS-linux-all
+sudo apt-get install -y --allow-downgrades ./RunnerDeck-2.3.0-linux-all.deb
+```
+
+Settings and runners stay in `~/.local/share/runnerdeck`.
+
+### Homebrew
+
+The `v2.3.0` release attaches `runnerdeck.rb`, and that formula's `url` is the same zip as above.
+
+```bash
+curl -fsSL -o runnerdeck.rb \
+  https://github.com/AnikethTS/RunnerDeck/releases/download/v2.3.0/runnerdeck.rb
+brew uninstall --formula runnerdeck
+brew install --formula ./runnerdeck.rb
+```
+
+The formula installs into the Homebrew cellar. Settings and runners stay in `~/.runnerdeck`.
+
+### Windows installer
+
+```powershell
+gh release download v2.3.0 --repo AnikethTS/RunnerDeck `
+  --pattern RunnerDeck-2.3.0-windows-x64-setup.exe `
+  --pattern SHA256SUMS-windows-x64
+```
+
+Check the SHA-256 against `SHA256SUMS-windows-x64`, then run `RunnerDeck-2.3.0-windows-x64-setup.exe`. Settings, history, and runners stay in `%LOCALAPPDATA%\RunnerDeck`. Uninstall asks before it deletes that folder; installing the older wizard does not.
+
+### Docker
+
+Pin the image tag, then pull it. `v2.3.0` is published as `ghcr.io/anikethts/runnerdeck:v2.3.0` (`2.3.0` without the `v` is not a tag). In `docker-compose.yml`:
+
+```yaml
+image: ghcr.io/anikethts/runnerdeck:v2.3.0
+```
+
+```bash
+docker pull ghcr.io/anikethts/runnerdeck:v2.3.0
+docker compose up -d
+```
+
+The pool, settings, and history stay in `../runnerdeck-data` (or `RUNNERDECK_DATA_DIR`). See [Docker](docker.md).
+
+### Source checkout
+
+```bash
+git fetch origin tag v2.3.0
+git checkout v2.3.0
+```
+
+`storage/` is gitignored, so this checkout does not remove it.
+
 ## Add to Home Screen
 
 RunnerDeck includes a web app manifest and bundled icons derived from
