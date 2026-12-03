@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- Getting started documents the installed version, a host-bundle backup, and how to roll back to an older release (zip, Debian package, Homebrew, Windows installer, Docker tag, or git tag) while settings and runner slots stay.
 - `RUNNERDECK_MAINTENANCE_WINDOW` drains running runners for one weekly window and starts only those runners when the window ends. The dashboard and `runnerdeck maintenance status` show the next window.
 - Crash webhooks to ntfy (`ntfy.sh`, or any URL with `RUNNERDECK_CRASH_WEBHOOK_NTFY=1`) are sent as plain text with a title and priority. Slack, Discord, and generic JSON payloads are unchanged.
 - A weekly mutation-test workflow runs Infection on `app/src/Security`. The current score is 73% MSI, and the job requires 70%.

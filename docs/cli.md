@@ -135,6 +135,9 @@ runnerdeck update            # asks, then upgrades
 runnerdeck update --yes      # no prompt
 ```
 
+`update` only installs the latest release. To install an older one, see
+[Upgrading and rolling back](getting-started.md#upgrading-and-rolling-back).
+
 `update` reads the latest release from GitHub (through `gh`), works out how
 this copy was installed, and upgrades that way:
 

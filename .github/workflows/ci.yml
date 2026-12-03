@@ -935,9 +935,17 @@ jobs:
 
       - name: Install the shells whose completion scripts are checked
         shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
           case "$RUNNER_OS" in
-            Linux) sudo apt-get update -qq && sudo apt-get install -y -qq zsh fish groff ;;
+            Linux)
+              # A full apt-get update on ubuntu-latest prints nothing for about
+              # 14 minutes and consumes this job's 15-minute limit. The runner
+              # image already has package lists. groff's recommends pull in
+              # Ghostscript and ImageMagick, which this man-page check does not run.
+              sudo apt-get install -y --no-install-recommends zsh fish groff
+              ;;
             macOS) brew install fish ;;
           esac
 
