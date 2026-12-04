@@ -956,6 +956,7 @@ jobs:
         run: ./tools/ci/cli-smoke.sh
 
       - name: Check install.sh against a fake release
+        if: runner.os != 'Windows'
         shell: bash
         run: ./tools/ci/install-smoke.sh
 
