@@ -17,7 +17,11 @@ supported, but it's opt-in and has two parts, both required together:
    manual/text entry, and ask for a code back to confirm before saving.
    You also get **one-time recovery codes** (store them offline). Once
    set, every page and API call needs a valid 6-digit code or a recovery
-   code. Five wrong tries lock login out for 5 minutes. Replace the
+   code. Five wrong tries lock login out for 5 minutes. The app log
+   records a failed sign-in with the client address and the failure
+   count, never the code, and at most one of those lines a minute. It
+   also records when a lockout starts, a successful sign-in, and a
+   sign-out. Replace the
    secret from Settings; the old one and unused recovery codes stop
    working. Optional idle timeout (`RUNNERDECK_SESSION_IDLE_MINUTES`,
    1–1440) ends the session after that many minutes with no requests.

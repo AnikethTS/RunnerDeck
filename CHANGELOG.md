@@ -18,6 +18,7 @@ follows [SemVer](https://semver.org/).
 
 ### Security
 
+- Sign-in, sign-out, a failed code, and the start of a lockout are written to the app log with the client address. The submitted code is never logged, and failed sign-ins are limited to one line a minute.
 - The dev-only `cross-spawn` dependency is pinned to 7.1.0 so `npm audit` is not blocked by GHSA-ghv9-86vm-4v8m.
 - Generic crash webhooks can be signed with `RUNNERDECK_CRASH_WEBHOOK_SECRET`. The signature is an HMAC-SHA256 of the timestamp and the raw body. Slack, Discord, and ntfy are unchanged.
 - The Compose file and the Docker smoke job run with a read-only root filesystem, every capability dropped, and `no-new-privileges`.
