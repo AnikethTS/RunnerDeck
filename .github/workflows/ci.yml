@@ -1217,8 +1217,18 @@ jobs:
           sudo mv /tmp/terraform /usr/local/bin/terraform
           terraform version
 
-      - name: Check formatting and validate each module
+      - name: Check formatting, validation, and CIDR tests
         run: bash tools/ci/terraform-validate.sh
+
+      - name: Scan Terraform configuration
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: config
+          scan-ref: terraform/
+          format: table
+          exit-code: "1"
+          severity: CRITICAL,HIGH
 
   gate:
     name: CI · Merge gate

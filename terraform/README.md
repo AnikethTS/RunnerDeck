@@ -16,7 +16,12 @@ terraform apply
 ```
 
 AWS needs an existing key pair name. GCP and Azure need your SSH public key.
-`ssh_cidr` is required on all three and cannot be `0.0.0.0/0`.
+`ssh_cidr` is required on all three. It accepts IPv4 ranges no broader than
+`/16` and IPv6 ranges no broader than `/48`.
+IPv6 SSH on AWS requires the default VPC and subnet to already have IPv6
+configured. The GCP and Azure modules create VMs with IPv4-only public
+addresses, so use a source range that can reach that IPv4 endpoint (normally
+an IPv4 CIDR).
 
 `terraform output ssh_tunnel` prints the tunnel. Open
 `http://127.0.0.1:8090/` after:

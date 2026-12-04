@@ -25,6 +25,8 @@ resource "google_compute_instance" "runnerdeck" {
 
   network_interface {
     network = "default"
+    # The public IP is required for operator SSH; private networking is tracked separately.
+    #trivy:ignore:AVD-GCP-0031
     access_config {}
   }
 
