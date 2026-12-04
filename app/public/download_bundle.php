@@ -29,6 +29,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if ($problem !== null) {
             http_response_code(400);
             header('Content-Type: text/plain; charset=utf-8');
+            // $problem is one of BundleCrypto's fixed messages, not request input, and
+            // this is text/plain. htmlentities() would only turn the apostrophe in
+            // "PHP's" into &#039;.
+            // nosemgrep: php.lang.security.injection.echoed-request.echoed-request
             echo $problem . "\nGo back and try again; nothing was downloaded.";
             exit;
         }
