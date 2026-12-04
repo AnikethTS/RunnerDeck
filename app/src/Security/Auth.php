@@ -261,13 +261,18 @@ final class Auth
         $_SESSION[self::LAST_ACTIVITY_KEY] = time();
         $_SESSION[self::SESSION_EPOCH_KEY] = self::sessionEpoch();
         $_SESSION[self::UA_HASH_KEY] = hash('sha256', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+        AppLog::info('auth.login', 'signed in from ' . self::clientAddress());
     }
 
     public static function logout(): void
     {
         self::ensureSession();
+        $wasIn = ($_SESSION[self::SESSION_KEY] ?? false) === true;
         $_SESSION = [];
         session_destroy();
+        if ($wasIn) {
+            AppLog::info('auth.logout', 'signed out from ' . self::clientAddress());
+        }
     }
 
     public static function saveTotpSecret(string $secret): void
@@ -430,9 +435,26 @@ final class Auth
         if (array_key_exists('totpStep', $data)) {
             $write['totpStep'] = (int) $data['totpStep'];
         }
-        if ($failures >= self::MAX_FAILURES) {
+        $locked = $failures >= self::MAX_FAILURES;
+        if ($locked) {
             $write['lockedUntil'] = time() + self::LOCKOUT_SECONDS;
         }
         self::writeLockoutFile($write);
+        AppLog::errorThrottled(
+            'auth.failure',
+            'sign-in failed from ' . self::clientAddress() . ' (' . $failures . ' of ' . self::MAX_FAILURES . ')'
+        );
+        if ($locked) {
+            AppLog::error(
+                'auth.lockout',
+                'sign-in locked for 5 minutes from ' . self::clientAddress() . ' after ' . $failures . ' failures'
+            );
+        }
+    }
+
+    private static function clientAddress(): string
+    {
+        $addr = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+        return $addr !== '' ? $addr : 'unknown';
     }
 }
