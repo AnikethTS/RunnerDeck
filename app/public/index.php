@@ -353,7 +353,9 @@ Layout::topbarEnd(!$needsSetup);
       <table class="runner-table">
         <thead>
           <tr>
-            <th class="select-col"><input type="checkbox" id="select-all-runners" /></th>
+            <th class="select-col">
+              <input type="checkbox" id="select-all-runners" aria-label="Select all runners" />
+            </th>
             <th class="sortable" data-sort="id">Runner<span class="sort-caret"></span></th>
             <th class="sortable" data-sort="status">GitHub<span class="sort-caret"></span></th>
             <th>Local

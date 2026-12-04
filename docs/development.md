@@ -50,6 +50,14 @@ itself is never contacted; runner data for the richer UI tests is supplied
 by mocking `action=status` responses, and `action=queue` is mocked so
 tests never walk live workflow runs).
 
+`tests/e2e/wcag-axe.spec.js` and the last tests in `tests/e2e/login.spec.js` run
+[axe](https://github.com/dequelabs/axe-core) (WCAG 2.0/2.1 A and AA) on the dashboard, a runner
+page, every Settings tab and the sign-in page, in the light and dark theme, through
+`tests/e2e/axe.js`. A new page or tab should get a check there. A known gap can be
+passed to `expectNoViolations` as `{ allow: ['rule-id'] }`, with a comment that links
+the issue tracking the fix. The spec's file name keeps it after `dashboard.spec.js`,
+whose first test does the first-run setup.
+
 CI (`.github/workflows/ci.yml`) also runs **Shellcheck** on `run.sh`,
 `tools/ci/*.sh`, and any `bin/*.sh`, and **gitleaks** on the git history
 (placeholders in tests and the Settings PEM hint are allowlisted in

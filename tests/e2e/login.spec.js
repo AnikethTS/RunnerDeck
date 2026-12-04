@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
+import { THEMES, expectNoViolations, useTheme } from './axe.js';
 
 // https://github.com/AnikethTS/RunnerDeck/issues/314
 // Keep auth state separate from dashboard.spec.js, whose tests share settings.
@@ -223,3 +224,13 @@ test('five incorrect TOTP codes trigger the lockout message', async ({ page }) =
   await page.reload();
   await expect(page.locator('.setup-error')).toContainText('Too many attempts');
 });
+
+// https://github.com/AnikethTS/RunnerDeck/issues/313
+for (const theme of THEMES) {
+  test(`sign-in page has no axe violations in the ${theme} theme`, async ({ page }) => {
+    await useTheme(page.context(), serverUrl, theme);
+    await page.goto(`${serverUrl}/login.php`);
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+    await expectNoViolations(page);
+  });
+}
