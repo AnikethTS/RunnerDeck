@@ -76,7 +76,10 @@ release zip, unpacks it to `~/.local/share/runnerdeck`, and links `runnerdeck`
 into `~/.local/bin`. Run the same command again to upgrade. Open
 `http://127.0.0.1:8090/`, pick org or repo scope, click **Start All**.
 See [Getting started](docs/getting-started.md) for prerequisites and platform
-notes (Linux, macOS and Windows, all native).
+notes (Linux, macOS and Windows, all native). Only attach self-hosted runners
+to private repositories or a trusted organisation, never to public repositories
+that accept fork pull requests — see
+[Which repositories are safe](docs/security-and-safety.md#which-repositories-are-safe).
 
 **On macOS with Homebrew:**
 

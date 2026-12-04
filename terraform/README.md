@@ -28,4 +28,6 @@ runnerdeck add --label ec2
 ```
 
 Use the label `gcp` or `azure` on those clouds. The rest of the setup is
-[AWS EC2, Google Cloud, and Azure](../docs/cloud.md).
+[AWS EC2, Google Cloud, and Azure](../docs/cloud.md). Only attach this VM to
+private repositories or a trusted organisation — see
+[Which repositories are safe](../docs/security-and-safety.md#which-repositories-are-safe).

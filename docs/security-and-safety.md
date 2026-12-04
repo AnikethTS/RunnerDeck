@@ -80,6 +80,23 @@ is omitted unless you opt in. It does not include `~/.config/gh`, runner
 binaries, or `_work`. The optional daily snapshot in `storage/bundles/`
 follows the same rules.
 
+## Which repositories are safe
+
+Use a self-hosted runner pool only for private repositories or an organisation
+you trust — never for a public repository that accepts pull requests from
+forks. A runner executes arbitrary workflow code on the host, and on a cloud VM
+that includes access to the instance metadata service, the VM's network, and
+any tokens or job state on the machine. Enabling GitHub's "Require approval for
+all outside collaborators" setting reduces the risk of unreviewed fork PRs
+running automatically, but it does not remove the risk of running untrusted
+code on a machine you own.
+
+See GitHub's
+[self-hosted runner security guidance](https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners/about-self-hosted-runners#self-hosted-runner-security).
+If you still have to run jobs from less-trusted repositories, use ephemeral
+runners (`runnerdeck add --ephemeral`) so GitHub deregisters each runner
+after a single job, paired with a fresh, isolated host or VM per job.
+
 ## PHP runtime (CVE-2026-109618 / CVE-2026-109619)
 
 RunnerDeck is a PHP web SAPI (`php -S` or php-fpm). Those CVEs sit in
