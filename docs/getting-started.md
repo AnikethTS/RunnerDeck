@@ -134,6 +134,13 @@ runnerdeck --version
 
 ### Linux zip (`install.sh`)
 
+`install.sh` checks the zip's SHA-256, then runs `gh attestation verify` on it
+when `gh` is installed and signed in, and stops without installing if that fails.
+When `gh` is missing or signed out it prints one line saying the attestation was
+not checked and carries on. Set `RUNNERDECK_REQUIRE_ATTESTATION=1` to make that
+case a failure instead. `RUNNERDECK_GH_BIN` points the script at a `gh` that is
+not on `PATH`.
+
 `install.sh` always installs the latest release, including the copy published on an older release. For `v2.3.0`, download that release's zip, check it, and copy it over the install folder:
 
 ```bash

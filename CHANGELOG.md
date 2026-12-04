@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- `install.sh` runs `gh attestation verify` on the release zip when `gh` is installed and signed in, and installs nothing if it fails. With `gh` missing or signed out it says the attestation was not checked; `RUNNERDECK_REQUIRE_ATTESTATION=1` makes that a failure. A CI step runs the script against a fake release.
 - Terraform modules create the Ubuntu VM on AWS, Google Cloud, or Azure with SSH limited to your IP and port 8090 closed. GitHub login still happens after you connect. A separate CI job checks formatting and `terraform validate` for each module and does not apply them.
 - AWS EC2, Google Cloud, and Azure are documented as a place to run the runner pool, including macOS on a Mac or an EC2 Mac instance. Port 8090 stays closed and the dashboard opens through an SSH tunnel. Idle-stop, ephemeral runners, and scale-to-queue cover an empty queue.
 - Getting started documents the installed version, a host-bundle backup, and how to roll back to an older release (zip, Debian package, Homebrew, Windows installer, Docker tag, or git tag) while settings and runner slots stay.

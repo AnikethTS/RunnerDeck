@@ -955,6 +955,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./tools/ci/cli-smoke.sh
 
+      - name: Check install.sh against a fake release
+        if: runner.os != 'Windows'
+        shell: bash
+        run: ./tools/ci/install-smoke.sh
+
   update-smoke:
     name: Smoke · Update · ${{ matrix.platform }}
     needs: plan
