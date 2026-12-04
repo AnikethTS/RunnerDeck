@@ -5,12 +5,17 @@
 #
 # The script itself is the install.sh asset on the latest release, not a file
 # from the main branch. It downloads that same release's zip, checks its
-# SHA-256, unpacks it into ~/.local/share/runnerdeck and runs
+# SHA-256, checks its build attestation when `gh` is installed and signed in,
+# unpacks it into ~/.local/share/runnerdeck and runs
 # `./runnerdeck install`, which links the command into ~/.local/bin and sets
 # up tab completion. Run it again to upgrade; your data, runners and .env in
 # that folder are kept.
 #
-# RUNNERDECK_DIR   install folder (default ~/.local/share/runnerdeck)
+# RUNNERDECK_DIR                 install folder (default ~/.local/share/runnerdeck)
+# RUNNERDECK_REQUIRE_ATTESTATION set to 1 to refuse to install when the build
+#                                attestation cannot be checked (gh missing or
+#                                not signed in)
+# RUNNERDECK_GH_BIN              path to the gh binary (default: gh)
 set -eu
 
 REPO="AnikethTS/RunnerDeck"
@@ -86,6 +91,33 @@ curl -fsSL -o "$tmp/$zip.sha256" "${base}/${zip}.sha256"
   echo "runnerdeck install: checksum mismatch; nothing was installed" >&2
   exit 1
 }
+
+# The checksum above comes from the same release as the zip, so it only proves
+# the download is intact. The attestation proves this repository's release
+# workflow built it. gh needs to be signed in to look the attestation up.
+gh_bin="${RUNNERDECK_GH_BIN:-gh}"
+if ! command -v "$gh_bin" >/dev/null 2>&1; then
+  skipped="gh is not installed"
+elif ! "$gh_bin" auth status >/dev/null 2>&1; then
+  skipped="gh is not signed in (run: gh auth login)"
+else
+  skipped=""
+fi
+if [ -n "$skipped" ]; then
+  if [ "${RUNNERDECK_REQUIRE_ATTESTATION:-}" = 1 ]; then
+    echo "runnerdeck install: attestation was not checked: ${skipped}; nothing was installed" >&2
+    exit 1
+  fi
+  echo "Attestation was not checked because ${skipped}."
+else
+  echo "Verifying the build attestation..."
+  "$gh_bin" attestation verify "$tmp/$zip" --repo "$REPO" >"$tmp/attestation.out" 2>&1 || {
+    cat "$tmp/attestation.out" >&2
+    echo "runnerdeck install: attestation check failed; nothing was installed" >&2
+    exit 1
+  }
+  echo "Build attestation verified for ${REPO}."
+fi
 
 unzip -q "$tmp/$zip" -d "$tmp/unpacked"
 src="$tmp/unpacked/runnerdeck-${tag}"

@@ -72,7 +72,9 @@ runnerdeck --open
 ```
 
 That script is the `install.sh` file on the latest release. It checks the
-release zip, unpacks it to `~/.local/share/runnerdeck`, and links `runnerdeck`
+release zip's checksum and, when `gh` is installed and signed in, its build
+attestation (set `RUNNERDECK_REQUIRE_ATTESTATION=1` to refuse to install when
+that check cannot run), unpacks it to `~/.local/share/runnerdeck`, and links `runnerdeck`
 into `~/.local/bin`. Run the same command again to upgrade. Open
 `http://127.0.0.1:8090/`, pick org or repo scope, click **Start All**.
 See [Getting started](docs/getting-started.md) for prerequisites and platform
