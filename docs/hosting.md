@@ -125,8 +125,10 @@ so you can recover over SSH at `http://127.0.0.1:8090/`. Tailscale
 `100.64.0.0/10` and IPv6 `fd00::/8` skip it too. A same-machine reverse
 proxy does not: PHP takes the last address in `X-Forwarded-For` (the hop
 the proxy added) and 403s unless that IP is on the allowlist or mTLS
-verifies. Set the header to the connecting client
-(`proxy_set_header X-Forwarded-For $remote_addr` in nginx). A `Host:
+verifies. Set the header to the connecting client by overwriting it — never append
+(`$proxy_add_x_forwarded_for`) or pass through a client-supplied header —
+(`proxy_set_header X-Forwarded-For $remote_addr` in nginx, or
+`fastcgi_param HTTP_X_FORWARDED_FOR $remote_addr` with php-fpm). A `Host:
 localhost` request from a public IP is also refused. LAN Wi-Fi that
 uses the machine's own address is not skipped — add `192.168.0.0/16`
 (or your prefix) to the allowlist. `RUNNERDECK_TRUST_PROXY` still uses
