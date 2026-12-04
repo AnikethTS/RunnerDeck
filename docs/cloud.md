@@ -17,7 +17,9 @@ cloud credentials.
 Leave port 8090 closed on the cloud firewall. The dashboard binds to
 `127.0.0.1`. Open it through an SSH tunnel, or follow
 [Hosting](hosting.md) if you publish it on a hostname (TOTP, TLS, and an
-IP allowlist or mTLS).
+IP allowlist or mTLS). Attach the pool only to private repositories or a
+trusted organisation, never to public repositories accepting fork pull requests
+— see [Which repositories are safe](security-and-safety.md#which-repositories-are-safe).
 
 The commands below are for Ubuntu. Any Linux image with PHP 8.1+, `bash`,
 `curl`, and `unzip` works the same way. See
