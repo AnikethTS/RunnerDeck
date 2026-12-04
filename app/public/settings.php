@@ -14,6 +14,7 @@ use RunnerDeck\Presentation\Layout;
 use RunnerDeck\Presentation\SettingsOverride;
 use RunnerDeck\Security\SecurityHeaders;
 use RunnerDeck\GitHub\GithubApp;
+use RunnerDeck\Backup\BundleCrypto;
 use RunnerDeck\Backup\HostBundle;
 use RunnerDeck\Configuration\SettingsPortable;
 
@@ -61,8 +62,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $decoded = json_decode($raw, true);
             if (!is_array($decoded)) {
                 $error = 'import file is not JSON.';
-            } elseif (HostBundle::isBundle($decoded)) {
-                $result = HostBundle::import($decoded);
+            } elseif (HostBundle::isBundle($decoded) || BundleCrypto::isEncrypted($decoded)) {
+                $result = HostBundle::importUpload($decoded, (string) ($_POST['import_passphrase'] ?? ''));
                 if ($result['ok']) {
                     header('Location: settings.php');
                     exit;
@@ -221,7 +222,7 @@ $help = [
         'Settings plus slot flags, Pause AR, roster, host mode, and 7-day crashes. No TOTP.'
     ),
     'dlSecrets' => Layout::hoverHelp(
-        'Same host bundle, including the crash webhook URL if you tick the box.'
+        'Same host bundle, with the crash webhook URL if you tick the box and a passphrase if you set one.'
     ),
     'import' => Layout::hoverHelp(
         'Merge a settings or host-bundle JSON onto this box. Does not replace login or binaries.'
@@ -889,6 +890,9 @@ Layout::stickyHeadEnd();
         already saved unless the bundle was downloaded with secrets included.
         Restore does not copy runner binaries, <code>_work</code>, or
         <code>gh</code> credentials — Start re-registers empty slots.
+        A passphrase on the download encrypts the whole file (AES-256-GCM).
+        Importing it asks for the same passphrase. RunnerDeck does not store
+        it, so a lost passphrase cannot be recovered.
       </p>
       <div class="settings-actions-row">
         <a href="download_settings.php" class="btn btn-sm help-hover"<?= $help['dlSettings'] ?>
@@ -899,14 +903,29 @@ Layout::stickyHeadEnd();
           download="runnerdeck-host-bundle.json">
           Download host bundle
         </a>
-        <form method="post" action="download_bundle.php">
+        <form method="post" action="download_bundle.php" autocomplete="off">
           <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>" />
           <label class="checkbox-label">
             <input type="checkbox" name="include_secrets" value="1" />
             Include crash webhook URL
           </label>
+          <input
+            type="password"
+            name="passphrase"
+            minlength="<?= BundleCrypto::MIN_PASSPHRASE_BYTES ?>"
+            autocomplete="new-password"
+            placeholder="Passphrase (optional, encrypts the file)"
+            aria-label="Passphrase to encrypt the bundle (optional)"
+          />
+          <input
+            type="password"
+            name="passphrase_confirm"
+            autocomplete="new-password"
+            placeholder="Repeat passphrase"
+            aria-label="Repeat the passphrase"
+          />
           <button type="submit" class="btn btn-sm help-hover"<?= $help['dlSecrets'] ?>>
-            Download bundle with webhook
+            Download bundle with options
           </button>
         </form>
         <form
@@ -922,6 +941,13 @@ Layout::stickyHeadEnd();
             accept="application/json,.json"
             required
             aria-label="Settings file to import"
+          />
+          <input
+            type="password"
+            name="import_passphrase"
+            autocomplete="off"
+            placeholder="Passphrase (encrypted bundles only)"
+            aria-label="Passphrase for an encrypted bundle"
           />
           <button type="submit" name="import_settings" value="1" class="btn btn-sm help-hover"<?= $help['import'] ?>>
             Import

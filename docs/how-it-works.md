@@ -247,6 +247,20 @@
   optional daily snapshot writes that JSON under `storage/bundles/`
   (7 UTC days) from watch or an open dashboard tab. Log prune is watch
   only, never dashboard GET.
+- **Encrypted bundles.** Setting a passphrase when you download a host
+  bundle (Settings → Host) encrypts the whole file, not just the webhook:
+  AES-256-GCM, with the key derived from the passphrase by PBKDF2-SHA256
+  (600,000 iterations) and a random salt and nonce, in a small JSON
+  envelope that records the format version. The tag covers the header too,
+  so a changed file fails to open. Importing it asks for the same
+  passphrase, and a wrong passphrase, a truncated file or a changed file
+  is refused before anything is written. RunnerDeck never stores or logs the
+  passphrase, so **a lost passphrase cannot be recovered** and the bundle
+  cannot be opened without it. Encryption needs PHP's `openssl` extension on
+  both the host that makes the file and the one that opens it. Not
+  encrypted: the plain **Download settings** file and the optional daily
+  snapshot in `storage/bundles/`, which stay readable JSON (the snapshot
+  and the downloads still leave out TOTP, and the webhook unless you opt in).
 - The UI is just a client of its own API — see **[API.md](../API.md)** for
   every `api.php` action, the two standalone log endpoints, and how to
   get a CSRF token from a script instead of a browser session.

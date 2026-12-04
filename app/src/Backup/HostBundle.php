@@ -59,6 +59,45 @@ final class HostBundle
         return $bundle;
     }
 
+    /**
+     * The file to send as a download: the bundle as JSON, or, with a passphrase,
+     * that JSON encrypted into a BundleCrypto envelope.
+     *
+     * @throws \RuntimeException when it cannot be encoded or encrypted
+     */
+    public static function exportJson(bool $includeSecrets = false, string $passphrase = ''): string
+    {
+        $json = json_encode(self::export($includeSecrets), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        if ($json === false) { // @codeCoverageIgnore
+            throw new \RuntimeException('failed to encode host bundle'); // @codeCoverageIgnore
+        }
+        return $passphrase === '' ? $json : BundleCrypto::encrypt($json, $passphrase);
+    }
+
+    /**
+     * Imports a decoded upload: a plain bundle, or an encrypted one that is
+     * opened with $passphrase first. A wrong passphrase, a damaged file or a
+     * changed file stops here, before anything is written.
+     *
+     * @param array<mixed, mixed> $decoded
+     * @return array{ok: bool, message: string}
+     */
+    public static function importUpload(array $decoded, string $passphrase = ''): array
+    {
+        if (BundleCrypto::isEncrypted($decoded)) {
+            $opened = BundleCrypto::decrypt($decoded, $passphrase);
+            if (!$opened['ok']) {
+                return ['ok' => false, 'message' => $opened['message']];
+            }
+            $inner = json_decode($opened['plaintext'], true);
+            if (!is_array($inner) || !self::isBundle($inner)) {
+                return ['ok' => false, 'message' => 'the decrypted file is not a RunnerDeck host bundle'];
+            }
+            $decoded = $inner;
+        }
+        return self::import($decoded);
+    }
+
     public static function isBundle(array $decoded): bool
     {
         return ($decoded['kind'] ?? '') === self::KIND;

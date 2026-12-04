@@ -192,4 +192,132 @@ final class HostBundleTest extends TestCase
         ]);
         $this->assertFalse($result['ok']);
     }
+
+    /** @return array<mixed, mixed> */
+    private function decodedUpload(string $json): array
+    {
+        $decoded = json_decode($json, true);
+        $this->assertIsArray($decoded);
+        return $decoded;
+    }
+
+    private function savedOrg(): string
+    {
+        return (string) (\RunnerDeck\Configuration\Settings::load()['RUNNERDECK_ORG'] ?? '');
+    }
+
+    private function saveHost(string $org, string $webhook = ''): void
+    {
+        \RunnerDeck\Configuration\Settings::save([
+            'RUNNERDECK_SCOPE' => 'org',
+            'RUNNERDECK_ORG' => $org,
+            'RUNNERDECK_CRASH_WEBHOOK_URL' => $webhook,
+        ]);
+        putenv('RUNNERDECK_ORG');
+    }
+
+    #[RunInSeparateProcess]
+    public function testExportJsonIsPlainWithoutAPassphrase(): void
+    {
+        $this->saveHost('acme');
+        $decoded = $this->decodedUpload(\RunnerDeck\Backup\HostBundle::exportJson());
+
+        $this->assertTrue(\RunnerDeck\Backup\HostBundle::isBundle($decoded));
+        $this->assertFalse(\RunnerDeck\Backup\BundleCrypto::isEncrypted($decoded));
+    }
+
+    #[RunInSeparateProcess]
+    public function testAnEncryptedBundleRoundTripsAndKeepsThePlainTextOut(): void
+    {
+        if (!\RunnerDeck\Backup\BundleCrypto::available()) {
+            $this->markTestSkipped('openssl aes-256-gcm is not available');
+        }
+        $this->saveHost('acme', 'https://example.com/private-hook');
+        $file = \RunnerDeck\Backup\HostBundle::exportJson(true, 'a long passphrase');
+
+        $this->assertStringNotContainsString('acme', $file);
+        $this->assertStringNotContainsString('private-hook', $file);
+        $this->assertTrue(\RunnerDeck\Backup\BundleCrypto::isEncrypted($this->decodedUpload($file)));
+
+        $this->saveHost('changed');
+        $result = \RunnerDeck\Backup\HostBundle::importUpload($this->decodedUpload($file), 'a long passphrase');
+
+        $this->assertTrue($result['ok'], $result['message']);
+        $this->assertSame('acme', $this->savedOrg());
+        $this->assertSame(
+            'https://example.com/private-hook',
+            \RunnerDeck\Configuration\Settings::load()['RUNNERDECK_CRASH_WEBHOOK_URL']
+        );
+    }
+
+    #[RunInSeparateProcess]
+    public function testAnEncryptedBundleThatCannotBeOpenedWritesNothing(): void
+    {
+        if (!\RunnerDeck\Backup\BundleCrypto::available()) {
+            $this->markTestSkipped('openssl aes-256-gcm is not available');
+        }
+        $this->saveHost('acme');
+        $file = \RunnerDeck\Backup\HostBundle::exportJson(false, 'a long passphrase');
+        $this->saveHost('changed');
+        $envelope = $this->decodedUpload($file);
+
+        $tampered = $envelope;
+        $raw = (string) base64_decode((string) $tampered['ciphertext'], true);
+        $raw[0] = chr(ord($raw[0]) ^ 0x01);
+        $tampered['ciphertext'] = base64_encode($raw);
+
+        $truncated = $envelope;
+        $truncated['ciphertext'] = base64_encode(
+            substr((string) base64_decode((string) $envelope['ciphertext'], true), 0, 20)
+        );
+
+        $cases = [
+            'wrong passphrase' => [$envelope, 'not the passphrase', 'wrong passphrase'],
+            'no passphrase' => [$envelope, '', 'enter its passphrase'],
+            'tampered' => [$tampered, 'a long passphrase', 'wrong passphrase, or the file was changed'],
+            'truncated' => [$truncated, 'a long passphrase', 'wrong passphrase, or the file was changed'],
+            'missing tag' => [array_diff_key($envelope, ['tag' => 1]), 'a long passphrase', 'damaged or incomplete'],
+        ];
+        foreach ($cases as $name => [$upload, $passphrase, $expected]) {
+            $result = \RunnerDeck\Backup\HostBundle::importUpload($upload, $passphrase);
+            $this->assertFalse($result['ok'], $name);
+            $this->assertStringContainsString($expected, $result['message'], $name);
+            $this->assertSame('changed', $this->savedOrg(), $name);
+        }
+    }
+
+    #[RunInSeparateProcess]
+    public function testAnEncryptedFileThatIsNotAHostBundleIsRefused(): void
+    {
+        if (!\RunnerDeck\Backup\BundleCrypto::available()) {
+            $this->markTestSkipped('openssl aes-256-gcm is not available');
+        }
+        $this->saveHost('changed');
+        $envelope = $this->decodedUpload(
+            \RunnerDeck\Backup\BundleCrypto::encrypt('{"kind":"something-else"}', 'a long passphrase', 100_000)
+        );
+        $notJson = $this->decodedUpload(
+            \RunnerDeck\Backup\BundleCrypto::encrypt('not json at all', 'a long passphrase', 100_000)
+        );
+
+        foreach ([$envelope, $notJson] as $upload) {
+            $result = \RunnerDeck\Backup\HostBundle::importUpload($upload, 'a long passphrase');
+            $this->assertFalse($result['ok']);
+            $this->assertSame('the decrypted file is not a RunnerDeck host bundle', $result['message']);
+            $this->assertSame('changed', $this->savedOrg());
+        }
+    }
+
+    #[RunInSeparateProcess]
+    public function testAPlainBundleStillImportsThroughImportUpload(): void
+    {
+        $this->saveHost('acme');
+        $plain = $this->decodedUpload(\RunnerDeck\Backup\HostBundle::exportJson());
+        $this->saveHost('changed');
+
+        $result = \RunnerDeck\Backup\HostBundle::importUpload($plain);
+
+        $this->assertTrue($result['ok'], $result['message']);
+        $this->assertSame('acme', $this->savedOrg());
+    }
 }
