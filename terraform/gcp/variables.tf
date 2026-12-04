@@ -31,7 +31,10 @@ variable "ssh_cidr" {
   type        = string
 
   validation {
-    condition     = can(cidrnetmask(var.ssh_cidr)) && var.ssh_cidr != "0.0.0.0/0"
-    error_message = "ssh_cidr must be a CIDR and must not be 0.0.0.0/0."
+    condition = can(cidrhost(var.ssh_cidr, 0)) && try(
+      tonumber(split("/", var.ssh_cidr)[1]) >= (length(regexall(":", var.ssh_cidr)) > 0 ? 48 : 16),
+      false
+    )
+    error_message = "ssh_cidr must be a valid IPv4 CIDR no broader than /16 or IPv6 CIDR no broader than /48."
   }
 }

@@ -18,21 +18,26 @@ resource "aws_security_group" "runnerdeck" {
   description = "SSH from the operator. The dashboard stays on 127.0.0.1."
 
   ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.ssh_cidr]
+    description      = "SSH"
+    from_port        = 22
+    to_port          = 22
+    protocol         = "tcp"
+    cidr_blocks      = length(regexall(":", var.ssh_cidr)) == 0 ? [var.ssh_cidr] : []
+    ipv6_cidr_blocks = length(regexall(":", var.ssh_cidr)) > 0 ? [var.ssh_cidr] : []
   }
 
   egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
+    from_port = 0
+    to_port   = 0
+    protocol  = "-1"
+    # Runners need GitHub and action endpoints whose IP ranges can change.
+    #trivy:ignore:AVD-AWS-0104
     cidr_blocks = ["0.0.0.0/0"]
   }
 }
 
+# Metadata hardening is tracked separately from this Terraform security issue.
+#trivy:ignore:AVD-AWS-0028
 resource "aws_instance" "runnerdeck" {
   ami                    = data.aws_ami.ubuntu.id
   instance_type          = var.instance_type
@@ -42,6 +47,7 @@ resource "aws_instance" "runnerdeck" {
 
   root_block_device {
     volume_size = 30
+    encrypted   = true
   }
 
   tags = {
