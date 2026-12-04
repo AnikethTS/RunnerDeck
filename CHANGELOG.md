@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- A passphrase on **Download bundle** (Settings → Host) encrypts the whole host bundle with AES-256-GCM, with the key from PBKDF2-SHA256, and importing it asks for the passphrase. A wrong passphrase, a truncated file or a changed file is refused before anything is written, and plain bundles still import. Needs PHP's `openssl` extension. The passphrase is never stored, so a lost one cannot be recovered. The plain settings download and the daily snapshot stay unencrypted.
 - The browser tests run axe (WCAG 2.0/2.1 A and AA) on the dashboard, a runner page, every Settings tab and the sign-in page, in both themes.
 - `install.sh` runs `gh attestation verify` on the release zip when `gh` is installed and signed in, and installs nothing if it fails. With `gh` missing or signed out it says the attestation was not checked; `RUNNERDECK_REQUIRE_ATTESTATION=1` makes that a failure. A CI step runs the script against a fake release.
 - Terraform modules create the Ubuntu VM on AWS, Google Cloud, or Azure with SSH limited to your IP and port 8090 closed. GitHub login still happens after you connect. A separate CI job checks formatting and `terraform validate` for each module and does not apply them.
