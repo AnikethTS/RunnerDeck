@@ -5,7 +5,7 @@ RUN sh /tmp/build-gh.sh /out/gh
 
 # Debian, not Alpine. GitHub's runner is a glibc .NET program: config.sh
 # fails on Alpine looking for ld-linux-x86-64.so.2 and libicu.
-FROM php:8.6.0-cli-bookworm@sha256:519fe569bdde71e366206a99e1996519fc12897f6fba1cd70b9815ce18f7639c
+FROM php:8.6.0-cli-bookworm@sha256:2f60422782f43c2c09507de56c8e9085aebcde8c8316b32332520383802115c4
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
