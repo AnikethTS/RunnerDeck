@@ -916,7 +916,13 @@ Layout::stickyHeadEnd();
           data-confirm-ok="Import"
         >
           <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>" />
-          <input type="file" name="settings_file" accept="application/json,.json" required />
+          <input
+            type="file"
+            name="settings_file"
+            accept="application/json,.json"
+            required
+            aria-label="Settings file to import"
+          />
           <button type="submit" name="import_settings" value="1" class="btn btn-sm help-hover"<?= $help['import'] ?>>
             Import
           </button>

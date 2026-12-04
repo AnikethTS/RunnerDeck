@@ -261,7 +261,8 @@ final class DashboardView
         return ''
             . '    <tr data-runner="' . $id . '" data-agent-name="' . $name . '">' . "\n"
             . '      <td class="select-col">' . "\n"
-            . '        <input type="checkbox" class="row-select" data-runner="' . $id . '" />' . "\n"
+            . '        <input type="checkbox" class="row-select" data-runner="' . $id . '"'
+            . ' aria-label="Select ' . $id . '" />' . "\n"
             . '      </td>' . "\n"
             . '      <td>' . "\n"
             . '        <span class="runner-name">' . $id . '</span>' . "\n"
@@ -631,9 +632,7 @@ final class DashboardView
         $open = $hasError ? ' open' : '';
         return '      <details id="app-log" class="app-log"' . $open . ">\n"
             . '        <summary><span>Recent log<span id="app-log-count" class="muted">'
-            . self::e($countText) . '</span></span>'
-            . '<a id="app-log-download" class="btn btn-sm" href="download_applog.php"'
-            . ' download="runnerdeck.log">Download</a></summary>' . "\n"
+            . self::e($countText) . '</span></span></summary>' . "\n"
             . '        <div class="app-log-toolbar">' . "\n"
             . '          <label class="app-log-filter" for="app-log-level">Level'
             . ' <select id="app-log-level">'
@@ -644,6 +643,8 @@ final class DashboardView
             . '          <button type="button" id="btn-clear-applog" class="btn btn-sm"'
             . Layout::hoverHelp('Wipe current and rotated app logs, then write one cleared line.')
             . '>Clear</button>' . "\n"
+            . '          <a id="app-log-download" class="btn btn-sm" href="download_applog.php"'
+            . ' download="runnerdeck.log">Download</a>' . "\n"
             . "        </div>\n"
             . '        <div id="app-log-body">' . self::errorsBody($normalized) . "</div>\n"
             . "      </details>\n";

@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- The browser tests run axe (WCAG 2.0/2.1 A and AA) on the dashboard, a runner page, every Settings tab and the sign-in page, in both themes.
 - `install.sh` runs `gh attestation verify` on the release zip when `gh` is installed and signed in, and installs nothing if it fails. With `gh` missing or signed out it says the attestation was not checked; `RUNNERDECK_REQUIRE_ATTESTATION=1` makes that a failure. A CI step runs the script against a fake release.
 - Terraform modules create the Ubuntu VM on AWS, Google Cloud, or Azure with SSH limited to your IP and port 8090 closed. GitHub login still happens after you connect. A separate CI job checks formatting and `terraform validate` for each module and does not apply them.
 - AWS EC2, Google Cloud, and Azure are documented as a place to run the runner pool, including macOS on a Mac or an EC2 Mac instance. Port 8090 stays closed and the dashboard opens through an SSH tunnel. Idle-stop, ephemeral runners, and scale-to-queue cover an empty queue.
@@ -16,6 +17,11 @@ follows [SemVer](https://semver.org/).
 - Crash webhooks to ntfy (`ntfy.sh`, or any URL with `RUNNERDECK_CRASH_WEBHOOK_NTFY=1`) are sent as plain text with a title and priority. Slack, Discord, and generic JSON payloads are unchanged.
 - A weekly mutation-test workflow runs Infection on `app/src/Security`. The current score is 73% MSI, and the job requires 70%.
 - Each release includes a CycloneDX SBOM for the zip's PHP and JavaScript dependencies (`runnerdeck-<version>.cdx.json`) and one for the container image (`runnerdeck-<version>-image.cdx.json`), with checksums and build-provenance attestations.
+
+### Fixed
+
+- Muted text, the green, amber and red status text, and the edition tag now meet the 4.5:1 contrast ratio in both themes. Links in the Settings hints are readable in the dark theme.
+- The select-all and per-row checkboxes on the dashboard, and the settings import file field, have accessible names. The Recent log Download link moved out of the `<summary>` into the log toolbar, so it is no longer an interactive control nested in another.
 
 ### Security
 

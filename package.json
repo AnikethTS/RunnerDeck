@@ -12,6 +12,7 @@
     "e2e:update-shots": "playwright test --update-snapshots --grep \"first-run setup|README\""
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "eslint": "^10.15.0",
