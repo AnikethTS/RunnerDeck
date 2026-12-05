@@ -29,7 +29,7 @@ follows [SemVer](https://semver.org/).
 - Terraform encrypts the AWS root volume, accepts bounded IPv4 and IPv6 SSH ranges, rejects IPv4 ranges broader than `/16` and IPv6 ranges broader than `/48`, and scans every cloud module with Trivy in CI.
 - Documentation now warns against attaching self-hosted runners to public repositories that accept fork pull requests, linking GitHub's runner security guidance and ephemeral runners from `docs/security-and-safety.md`, `docs/cloud.md`, `terraform/README.md`, and `README.md`.
 - Sign-in, sign-out, a failed code, and the start of a lockout are written to the app log with the client address. The submitted code is never logged, and failed sign-ins are limited to one line a minute.
-- The dev-only `cross-spawn` dependency is pinned to 7.1.0 so `npm audit` is not blocked by GHSA-ghv9-86vm-4v8m.
+- The dev-only `cross-spawn` dependency is pinned to 7.1.1 so `npm audit` is not blocked by GHSA-ghv9-86vm-4v8m or GHSA-w3gc-668g-rf8f. `minimatch` is pinned to 11.0.10 so GHSA-3924-r96c-gp9w is cleared as well.
 - Generic crash webhooks can be signed with `RUNNERDECK_CRASH_WEBHOOK_SECRET`. The signature is an HMAC-SHA256 of the timestamp and the raw body. Slack, Discord, and ntfy are unchanged.
 - The Compose file and the Docker smoke job run with a read-only root filesystem, every capability dropped, and `no-new-privileges`.
 - A TOTP code is refused for the rest of its time step, with the same failure as a wrong code. A wrong code does not move the remembered step, and recovery codes still work.
