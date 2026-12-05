@@ -57,6 +57,14 @@ final class Provisioner
 
         $expectedSha = $download['sha256_checksum'] ?? null;
         $ghSha = is_string($expectedSha) && $expectedSha !== '' ? $expectedSha : null;
+        if ($ghSha === null && $pin === null) {
+            @unlink($archivePath);
+            return self::fail(
+                'provision.checksum_missing',
+                'GitHub did not provide a runner package checksum; set RUNNERDECK_AGENT_SHA '
+                . 'to the expected SHA-256 — aborted'
+            );
+        }
         if (!self::checksumMatches($archivePath, $ghSha)) {
             @unlink($archivePath);
             return self::fail('provision.checksum', 'downloaded runner package failed checksum verification — aborted');
