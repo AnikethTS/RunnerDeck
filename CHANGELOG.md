@@ -21,12 +21,14 @@ follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- The Docker smoke job creates the data directory and gives it to uid 1000 before start, so the read-only container can write under `/data`.
 - Muted text, the green, amber and red status text, and the edition tag now meet the 4.5:1 contrast ratio in both themes. Links in the Settings hints are readable in the dark theme.
 - The select-all and per-row checkboxes on the dashboard, and the settings import file field, have accessible names. The Recent log Download link moved out of the `<summary>` into the log toolbar, so it is no longer an interactive control nested in another.
 - Two sign-in attempts at the same time can no longer undercount failed attempts, replay a TOTP code or spend one recovery code twice: the attempt now holds a file lock around the lockout and recovery state, and is refused if it cannot take the lock within two seconds.
 
 ### Security
 
+- Runner installation stops when GitHub supplies no package checksum and `RUNNERDECK_AGENT_SHA` is unset, instead of installing an unverified archive.
 - The nginx and nginx+php-fpm examples now overwrite `X-Forwarded-For` with `$remote_addr` so a client-supplied header cannot bypass the IP allowlist behind a loopback proxy, and `docs/hosting.md` documents the overwrite requirement.
 - Terraform encrypts the AWS root volume, accepts bounded IPv4 and IPv6 SSH ranges, rejects IPv4 ranges broader than `/16` and IPv6 ranges broader than `/48`, and scans every cloud module with Trivy in CI.
 - Documentation now warns against attaching self-hosted runners to public repositories that accept fork pull requests, linking GitHub's runner security guidance and ephemeral runners from `docs/security-and-safety.md`, `docs/cloud.md`, `terraform/README.md`, and `README.md`.

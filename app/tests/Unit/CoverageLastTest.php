@@ -555,7 +555,11 @@ final class CoverageLastTest extends TestCase
     {
         $text = implode(' ', $cmd);
         if (str_contains($text, 'downloads')) {
-            return ['code' => 0, 'stdout' => json_encode([$this->downloadRow()]), 'stderr' => ''];
+            $row = $this->downloadRow();
+            if ($archive !== '' && is_file($archive)) {
+                $row['sha256_checksum'] = hash_file('sha256', $archive);
+            }
+            return ['code' => 0, 'stdout' => json_encode([$row]), 'stderr' => ''];
         }
         $out = array_search('-o', $cmd, true);
         if ($out !== false && $archive !== '' && isset($cmd[$out + 1])) {
