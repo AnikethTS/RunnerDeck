@@ -26,6 +26,7 @@ follows [SemVer](https://semver.org/).
 
 ### Security
 
+- Runner installation stops when GitHub supplies no package checksum and `RUNNERDECK_AGENT_SHA` is unset, instead of installing an unverified archive.
 - The nginx and nginx+php-fpm examples now overwrite `X-Forwarded-For` with `$remote_addr` so a client-supplied header cannot bypass the IP allowlist behind a loopback proxy, and `docs/hosting.md` documents the overwrite requirement.
 - Terraform encrypts the AWS root volume, accepts bounded IPv4 and IPv6 SSH ranges, rejects IPv4 ranges broader than `/16` and IPv6 ranges broader than `/48`, and scans every cloud module with Trivy in CI.
 - Documentation now warns against attaching self-hosted runners to public repositories that accept fork pull requests, linking GitHub's runner security guidance and ephemeral runners from `docs/security-and-safety.md`, `docs/cloud.md`, `terraform/README.md`, and `README.md`.

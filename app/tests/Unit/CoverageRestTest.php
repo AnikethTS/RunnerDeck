@@ -161,18 +161,20 @@ final class CoverageRestTest extends TestCase
         putenv('RUNNERDECK_SCOPE=org');
         $slot = $this->dir . '/pool/runner-1';
         mkdir($slot, 0755, true);
-        $download = $this->download();
+        $archive = $this->dir . '/download.tar.gz';
+        $this->writePackage($archive);
+        $download = $this->download() + ['sha256_checksum' => hash_file('sha256', $archive)];
         $checks = 0;
         RunnerPool::fakeCheckProcess(static function () use (&$checks): array {
             $checks++;
             return $checks < 2 ? [false, null] : [true, 42];
         });
         RunnerPool::fakeLiveListeners([]);
-        Shell::fake(function (array $cmd) use ($download): array {
+        Shell::fake(function (array $cmd) use ($download, $archive): array {
             $bin = $cmd[0] ?? '';
             if ($bin === 'curl') {
                 $out = $cmd[array_search('-o', $cmd, true) + 1];
-                $this->writePackage($out);
+                copy($archive, $out);
                 return ['code' => 0, 'stdout' => '', 'stderr' => ''];
             }
             if ($bin === 'tar' || $bin === 'bsdtar') {

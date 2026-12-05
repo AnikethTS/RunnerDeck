@@ -49,7 +49,7 @@ one of these — most people will just use the in-app setup screen:
 | `RUNNERDECK_BUNDLE_SNAPSHOT` | no | off | `1` to write a daily host-bundle JSON under `storage/bundles/` (UTC day, keep 7). TOTP never included. Settings → Automation |
 | `RUNNERDECK_BUNDLE_SNAPSHOT_SECRETS` | no | off | `1` to include the crash webhook URL and signing secret in that daily snapshot (ignored unless snapshot is on) |
 | `RUNNERDECK_LOG_RETENTION_DAYS` | no | off | Whole number 1–365. On watch ticks (including maintenance), delete idle-slot `runner.log`, `runner.log.1`, and `_diag` files older than this. Never while the process is running. Never `_work`. Settings → Automation |
-| `RUNNERDECK_AGENT_SHA` | no | off | 64 hex SHA-256 of the runner package add/upgrade may install. GitHub checksum mismatch refuses. If GitHub omits checksum, the downloaded file is still checked. Settings → Automation |
+| `RUNNERDECK_AGENT_SHA` | no | off | 64 hex SHA-256 of the runner package add/upgrade may install. GitHub checksum mismatch refuses. If GitHub omits its checksum, this pin is required and the downloaded file is checked against it; installation aborts when neither value is available. Settings → Automation |
 
 To check a signed webhook, read the raw body before parsing it, and reject a timestamp more than a few minutes off. PHP:
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Pool;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -480,6 +481,85 @@ final class ProvisionerTest extends TestCase
         $this->assertFalse($result['ok']);
         $this->assertStringContainsString('RUNNERDECK_AGENT_SHA', $result['message']);
         $this->assertFalse($calledCurl);
+    }
+
+    /** @return array<string, array{?string}> */
+    public static function missingChecksumProvider(): array
+    {
+        return [
+            'missing field' => [null],
+            'empty field' => [''],
+        ];
+    }
+
+    #[DataProvider('missingChecksumProvider')]
+    #[RunInSeparateProcess]
+    public function testEnsureInstalledRefusesWhenNeitherListedHashNorPinExists(?string $listed): void
+    {
+        $calledTar = false;
+        \RunnerDeck\System\Shell::fake(function (array $cmd) use (&$calledTar, $listed): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, '/actions/runners/downloads')) {
+                return [
+                    'code' => 0,
+                    'stdout' => json_encode($this->downloadsForAnyHost($listed)),
+                    'stderr' => '',
+                ];
+            }
+            if (($cmd[0] ?? '') === 'curl') {
+                $out = $cmd[array_search('-o', $cmd, true) + 1];
+                file_put_contents($out, 'unverified-archive');
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            if (($cmd[0] ?? '') === 'tar') {
+                $calledTar = true;
+            }
+            self::fail('unexpected command: ' . $joined);
+        });
+
+        $result = \RunnerDeck\Pool\Provisioner::ensureInstalled($this->dir);
+
+        $this->assertFalse($result['ok']);
+        $this->assertStringContainsString('did not provide a runner package checksum', $result['message']);
+        $this->assertStringContainsString('RUNNERDECK_AGENT_SHA', $result['message']);
+        $this->assertFalse($calledTar, 'the unverified archive must not be extracted');
+        $this->assertFileDoesNotExist($this->dir . '/actions-runner-linux-x64.tar.gz');
+    }
+
+    #[RunInSeparateProcess]
+    public function testEnsureInstalledAcceptsMatchingListedHashAndPin(): void
+    {
+        $payload = 'good-archive-with-both-hashes';
+        $sha = hash('sha256', $payload);
+        putenv('RUNNERDECK_AGENT_SHA=' . $sha);
+        \RunnerDeck\System\Shell::fake(function (array $cmd) use ($payload, $sha): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, '/actions/runners/downloads')) {
+                return [
+                    'code' => 0,
+                    'stdout' => json_encode($this->downloadsForAnyHost($sha)),
+                    'stderr' => '',
+                ];
+            }
+            if (($cmd[0] ?? '') === 'curl') {
+                $out = $cmd[array_search('-o', $cmd, true) + 1];
+                file_put_contents($out, $payload);
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            if (($cmd[0] ?? '') === 'tar') {
+                $this->plantPackage($cmd);
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            if (($cmd[0] ?? '') === 'chmod') {
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            self::fail('unexpected command: ' . $joined);
+        });
+
+        $result = \RunnerDeck\Pool\Provisioner::ensureInstalled($this->dir);
+
+        $this->assertTrue($result['ok']);
+        $this->assertFileExists($this->dir . '/config.sh');
     }
 
     #[RunInSeparateProcess]
