@@ -1,6 +1,18 @@
+resource "google_compute_network" "runnerdeck" {
+  name                    = "runnerdeck"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "runnerdeck" {
+  name          = "runnerdeck"
+  ip_cidr_range = "10.0.0.0/24"
+  region        = var.region
+  network       = google_compute_network.runnerdeck.id
+}
+
 resource "google_compute_firewall" "runnerdeck_ssh" {
   name    = "runnerdeck-ssh"
-  network = "default"
+  network = google_compute_network.runnerdeck.id
 
   allow {
     protocol = "tcp"
@@ -24,7 +36,7 @@ resource "google_compute_instance" "runnerdeck" {
   }
 
   network_interface {
-    network = "default"
+    subnetwork = google_compute_subnetwork.runnerdeck.id
     # The public IP is required for operator SSH; private networking is tracked separately.
     #trivy:ignore:AVD-GCP-0031
     access_config {}

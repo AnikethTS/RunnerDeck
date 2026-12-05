@@ -78,9 +78,14 @@ Mac with `runnerdeck --open`, or tunnel to it the same way.
 
 ## Google Cloud (GCP)
 
-Create an Ubuntu Compute Engine VM. In the VPC firewall, allow SSH (tcp/22)
-from your IP. Do not allow tcp/8090 from the internet. The VM needs
-outbound HTTPS to GitHub.
+Create an Ubuntu Compute Engine VM in a dedicated custom-mode VPC and subnet,
+not the project's default network. Default networks commonly include
+`default-allow-ssh` and `default-allow-rdp` rules open to the internet, which
+can bypass a narrower SSH rule. In the dedicated VPC firewall, allow SSH
+(tcp/22) from your IP. Do not allow tcp/8090 from the internet. The VM needs
+outbound HTTPS to GitHub; GCP's implied allow-egress rule provides it unless
+you replace that rule with a more restrictive policy. The Terraform module
+creates the dedicated `runnerdeck` VPC and subnet automatically.
 
 The install on the VM is the same as EC2. Use the label `gcp`:
 
