@@ -456,6 +456,28 @@ final class AuthTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testAttemptFailsClosedWhenTheStateLockCannotBeOpened(): void
+    {
+        $secret = $this->setSecret();
+        $this->assertFalse(\RunnerDeck\Security\Auth::attempt('000000'));
+        @unlink($this->lockoutFile);
+
+        $lockPath = $this->lockoutFile . '.lock';
+        @unlink($lockPath);
+        $this->assertTrue(mkdir($lockPath));
+
+        try {
+            $this->assertFalse(\RunnerDeck\Security\Auth::attempt(\RunnerDeck\Security\Totp::code($secret)));
+            $this->assertFileDoesNotExist($this->lockoutFile);
+            $this->assertFalse(\RunnerDeck\Security\Auth::isLoggedIn());
+        } finally {
+            rmdir($lockPath);
+        }
+
+        $this->assertTrue(\RunnerDeck\Security\Auth::attempt(\RunnerDeck\Security\Totp::code($secret)));
+    }
+
+    #[RunInSeparateProcess]
     public function testParallelRequestsSpendOneRecoveryCodeOnce(): void
     {
         $secret = \RunnerDeck\Security\Auth::beginTotpSetup();
