@@ -1178,6 +1178,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # The image runs as uid 1000 and only chowns /data when it is root.
+          mkdir -p "${RUNNER_TEMP}/runnerdeck-data"
+          sudo chown 1000:1000 "${RUNNER_TEMP}/runnerdeck-data"
           docker run -d --name runnerdeck-ci \
             --read-only \
             --cap-drop ALL \

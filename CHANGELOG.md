@@ -21,6 +21,7 @@ follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- The Docker smoke job creates the data directory and gives it to uid 1000 before start, so the read-only container can write under `/data`.
 - Muted text, the green, amber and red status text, and the edition tag now meet the 4.5:1 contrast ratio in both themes. Links in the Settings hints are readable in the dark theme.
 - The select-all and per-row checkboxes on the dashboard, and the settings import file field, have accessible names. The Recent log Download link moved out of the `<summary>` into the log toolbar, so it is no longer an interactive control nested in another.
 
