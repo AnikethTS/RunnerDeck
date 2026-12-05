@@ -22,6 +22,40 @@ run "accepts_ipv6_limit" {
   }
 }
 
+run "uses_dedicated_network" {
+  command = apply
+
+  assert {
+    condition     = google_compute_network.runnerdeck.name == "runnerdeck"
+    error_message = "RunnerDeck must use a dedicated VPC."
+  }
+
+  assert {
+    condition     = google_compute_network.runnerdeck.auto_create_subnetworks == false
+    error_message = "The dedicated VPC must use only explicitly configured subnets."
+  }
+
+  assert {
+    condition     = google_compute_subnetwork.runnerdeck.ip_cidr_range == "10.0.0.0/24"
+    error_message = "The RunnerDeck subnet must use the expected private CIDR."
+  }
+
+  assert {
+    condition     = google_compute_subnetwork.runnerdeck.network == google_compute_network.runnerdeck.id
+    error_message = "The subnet must belong to the dedicated RunnerDeck VPC."
+  }
+
+  assert {
+    condition     = google_compute_firewall.runnerdeck_ssh.network == google_compute_network.runnerdeck.id
+    error_message = "The SSH firewall rule must target the dedicated RunnerDeck VPC."
+  }
+
+  assert {
+    condition     = google_compute_instance.runnerdeck.network_interface[0].subnetwork == google_compute_subnetwork.runnerdeck.id
+    error_message = "The RunnerDeck VM must use the dedicated subnet."
+  }
+}
+
 run "rejects_broad_ipv4" {
   command = plan
 

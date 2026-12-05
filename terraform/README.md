@@ -22,6 +22,10 @@ IPv6 SSH on AWS requires the default VPC and subnet to already have IPv6
 configured. The GCP and Azure modules create VMs with IPv4-only public
 addresses, so use a source range that can reach that IPv4 endpoint (normally
 an IPv4 CIDR).
+The GCP module creates a dedicated custom-mode `runnerdeck` VPC and
+`10.0.0.0/24` subnet, so firewall rules on the project's default network do
+not apply to the VM. GCP's implied allow-egress rule lets the VM reach GitHub
+and package repositories.
 
 `terraform output ssh_tunnel` prints the tunnel. Open
 `http://127.0.0.1:8090/` after:
