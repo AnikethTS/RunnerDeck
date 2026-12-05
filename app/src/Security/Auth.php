@@ -23,6 +23,7 @@ final class Auth
     private const SESSION_FILE = 'auth_session.json';
     private const MAX_FAILURES = 5;
     private const LOCKOUT_SECONDS = 300;
+    private const LOCK_WAIT_SECONDS = 2;
     private const RECOVERY_COUNT = 8;
 
     private static function ensureSession(): void
@@ -199,10 +200,60 @@ final class Auth
         return ['locked' => false];
     }
 
+    /**
+     * Run $critical while holding an exclusive lock on a file next to the lockout file, so that the
+     * read, check and write of the lockout and recovery state cannot interleave between requests.
+     * Fails closed: when the lock is not obtained within LOCK_WAIT_SECONDS, $critical does not run.
+     *
+     * @param callable(): bool $critical
+     */
+    private static function withStateLock(callable $critical): bool
+    {
+        $path = self::lockoutPath() . '.lock';
+        $dir = dirname($path);
+        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+            return false;
+        }
+        $handle = @fopen($path, 'c');
+        if ($handle === false) {
+            return false;
+        }
+        @chmod($path, 0600);
+
+        $deadline = microtime(true) + self::LOCK_WAIT_SECONDS;
+        while (!flock($handle, LOCK_EX | LOCK_NB)) {
+            if (microtime(true) >= $deadline) {
+                fclose($handle);
+                return false;
+            }
+            usleep(10000);
+        }
+
+        try {
+            return $critical();
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
     public static function attempt(string $code): bool
     {
         self::ensureSession();
-        if (!self::isEnabled() || self::lockoutStatus()['locked']) {
+        if (!self::isEnabled()) {
+            return false;
+        }
+
+        $ok = self::withStateLock(static fn (): bool => self::attemptLocked($code));
+        if ($ok) {
+            self::login();
+        }
+        return $ok;
+    }
+
+    private static function attemptLocked(string $code): bool
+    {
+        if (self::lockoutStatus()['locked']) {
             return false;
         }
 
@@ -213,16 +264,26 @@ final class Auth
             self::rememberTotpStep($step);
         }
         self::recordAttempt($ok);
-        if ($ok) {
-            self::login();
-        }
         return $ok;
     }
 
     public static function attemptRecovery(string $code): bool
     {
         self::ensureSession();
-        if (!self::isEnabled() || self::lockoutStatus()['locked']) {
+        if (!self::isEnabled()) {
+            return false;
+        }
+
+        $ok = self::withStateLock(static fn (): bool => self::attemptRecoveryLocked($code));
+        if ($ok) {
+            self::login();
+        }
+        return $ok;
+    }
+
+    private static function attemptRecoveryLocked(string $code): bool
+    {
+        if (self::lockoutStatus()['locked']) {
             return false;
         }
 
@@ -248,7 +309,6 @@ final class Auth
         unset($hashes[$matched]);
         self::writeRecoveryHashes(array_values($hashes));
         self::recordAttempt(true);
-        self::login();
         AppLog::info('auth.recovery', 'signed in with a recovery code (' . count($hashes) . ' remaining)');
         return true;
     }

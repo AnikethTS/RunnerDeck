@@ -436,6 +436,84 @@ final class AuthTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testAttemptFailsClosedWhileTheStateLockIsHeld(): void
+    {
+        $secret = $this->setSecret();
+        $this->assertFalse(\RunnerDeck\Security\Auth::attempt('000000'));
+        @unlink($this->lockoutFile);
+
+        $lock = fopen($this->lockoutFile . '.lock', 'c');
+        $this->assertNotFalse($lock);
+        $this->assertTrue(flock($lock, LOCK_EX));
+
+        $this->assertFalse(\RunnerDeck\Security\Auth::attempt(\RunnerDeck\Security\Totp::code($secret)));
+        $this->assertFileDoesNotExist($this->lockoutFile);
+        $this->assertFalse(\RunnerDeck\Security\Auth::isLoggedIn());
+
+        flock($lock, LOCK_UN);
+        fclose($lock);
+        $this->assertTrue(\RunnerDeck\Security\Auth::attempt(\RunnerDeck\Security\Totp::code($secret)));
+    }
+
+    #[RunInSeparateProcess]
+    public function testAttemptFailsClosedWhenTheStateLockCannotBeOpened(): void
+    {
+        $secret = $this->setSecret();
+        $this->assertFalse(\RunnerDeck\Security\Auth::attempt('000000'));
+        @unlink($this->lockoutFile);
+
+        $lockPath = $this->lockoutFile . '.lock';
+        @unlink($lockPath);
+        $this->assertTrue(mkdir($lockPath));
+
+        try {
+            $this->assertFalse(\RunnerDeck\Security\Auth::attempt(\RunnerDeck\Security\Totp::code($secret)));
+            $this->assertFileDoesNotExist($this->lockoutFile);
+            $this->assertFalse(\RunnerDeck\Security\Auth::isLoggedIn());
+        } finally {
+            rmdir($lockPath);
+        }
+
+        $this->assertTrue(\RunnerDeck\Security\Auth::attempt(\RunnerDeck\Security\Totp::code($secret)));
+    }
+
+    #[RunInSeparateProcess]
+    public function testParallelRequestsSpendOneRecoveryCodeOnce(): void
+    {
+        $secret = \RunnerDeck\Security\Auth::beginTotpSetup();
+        $this->assertTrue(\RunnerDeck\Security\Auth::confirmTotpSetup(\RunnerDeck\Security\Totp::code($secret)));
+        $codes = \RunnerDeck\Security\Auth::takeIssuedRecoveryCodes();
+
+        $worker = dirname(__DIR__, 2) . '/Support/auth_recovery_worker.php';
+        $env = array_merge($_SERVER, [
+            'RUNNERDECK_SETTINGS_FILE' => (string) getenv('RUNNERDECK_SETTINGS_FILE'),
+            'RUNNERDECK_AUTH_TOTP_SECRET' => $secret,
+        ]);
+        $processes = [];
+        $pipes = [];
+        for ($i = 0; $i < 6; $i++) {
+            $processes[$i] = proc_open(
+                [PHP_BINARY, $worker, $codes[0]],
+                [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+                $pipes[$i],
+                null,
+                array_filter($env, 'is_string'),
+            );
+            $this->assertIsResource($processes[$i]);
+        }
+
+        $accepted = 0;
+        foreach ($processes as $i => $process) {
+            $accepted += (int) stream_get_contents($pipes[$i][1]);
+            fclose($pipes[$i][1]);
+            fclose($pipes[$i][2]);
+            proc_close($process);
+        }
+
+        $this->assertSame(1, $accepted);
+    }
+
+    #[RunInSeparateProcess]
     public function testSuccessfulRecoveryClearsFailuresWhenNoTotpStepIsStored(): void
     {
         $this->setSecret();
