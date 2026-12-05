@@ -23,6 +23,7 @@ follows [SemVer](https://semver.org/).
 
 - Muted text, the green, amber and red status text, and the edition tag now meet the 4.5:1 contrast ratio in both themes. Links in the Settings hints are readable in the dark theme.
 - The select-all and per-row checkboxes on the dashboard, and the settings import file field, have accessible names. The Recent log Download link moved out of the `<summary>` into the log toolbar, so it is no longer an interactive control nested in another.
+- Two sign-in attempts at the same time can no longer undercount failed attempts, replay a TOTP code or spend one recovery code twice: the attempt now holds a file lock around the lockout and recovery state, and is refused if it cannot take the lock within two seconds.
 
 ### Security
 
