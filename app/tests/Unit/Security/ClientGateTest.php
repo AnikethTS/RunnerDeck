@@ -57,6 +57,18 @@ final class ClientGateTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testLoopbackProxyUsesLastXffEntryAndIgnoresEarlierEntries(): void
+    {
+        $_SERVER['HTTP_HOST'] = 'runnerdeck.example.com';
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.10, 198.51.100.99';
+        putenv('RUNNERDECK_IP_ALLOWLIST=203.0.113.10');
+        $this->assertSame('198.51.100.99', \RunnerDeck\Security\ClientGate::clientIpForAllowlist());
+        $this->assertFalse(\RunnerDeck\Security\ClientGate::allowlistMatch());
+        $this->assertTrue(\RunnerDeck\Security\ClientGate::blocked());
+    }
+
+    #[RunInSeparateProcess]
     public function testTailscaleCgnatSkips(): void
     {
         $_SERVER['HTTP_HOST'] = 'runnerdeck.example.com';
