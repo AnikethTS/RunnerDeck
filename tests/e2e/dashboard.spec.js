@@ -738,28 +738,32 @@ test('totp setup copies the secret without display spaces', async ({ page, conte
 
 test('settings page toggles scope fields and persists a change', async ({ page }) => {
   await page.goto('/settings.php');
-  await expect(page.getByRole('tab', { name: 'GitHub' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'GitHub' })).toBeVisible();
+  await page.getByRole('radio', { name: 'GitHub' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('input[name="auto_clear_work"]')).toBeVisible();
+  await page.keyboard.press('ArrowUp');
   await expect(page.locator('#settings-org-field')).toBeVisible();
   await expect(page.locator('#settings-github-app-id')).toBeVisible();
   await expect(page.locator('#settings-repo-field')).toBeHidden();
 
-  await page.getByRole('tab', { name: 'Pool' }).click();
+  await page.getByRole('radio', { name: 'Pool' }).click();
   await expect(page.locator('input[name="auto_clear_work"]')).toBeVisible();
   await expect(page.locator('#settings-slot-cpu')).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Alerts' }).click();
+  await page.getByRole('radio', { name: 'Alerts' }).click();
   await expect(page.locator('input[name="syslog"]')).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Access' }).click();
+  await page.getByRole('radio', { name: 'Access' }).click();
   await expect(page.locator('#settings-session-idle')).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Host' }).click();
+  await page.getByRole('radio', { name: 'Host' }).click();
   await expect(page.locator('#this-host')).toBeVisible();
   await expect(page.locator('#this-host')).toContainText('php -S');
   await expect(page.locator('a[href="download_bundle.php"]')).toBeVisible();
   await expect(page.locator('input[name="include_secrets"]')).toBeVisible();
 
-  await page.getByRole('tab', { name: 'GitHub' }).click();
+  await page.getByRole('radio', { name: 'GitHub' }).click();
   await page.locator('#settings-scope').selectOption('repo');
   await expect(page.locator('#settings-org-field')).toBeHidden();
   await expect(page.locator('#settings-repo-field')).toBeVisible();
@@ -798,7 +802,7 @@ test('settings page shows a validation error and keeps entered values', async ({
   await page.goto('/settings.php');
   await page.locator('#settings-scope').selectOption('org');
   await page.locator('#settings-org').fill('e2e-org');
-  await page.getByRole('tab', { name: 'Alerts' }).click();
+  await page.getByRole('radio', { name: 'Alerts' }).click();
   // A scheme browsers accept as a valid URL (so native type="url" validation
   // doesn't block the submit) but that our own scheme allowlist rejects —
   // this exercises the server-side check, not the browser's.
@@ -812,7 +816,7 @@ test('settings page shows a validation error and keeps entered values', async ({
 
 test('settings page test-webhook button reports delivery failure', async ({ page }) => {
   await page.goto('/settings.php');
-  await page.getByRole('tab', { name: 'Alerts' }).click();
+  await page.getByRole('radio', { name: 'Alerts' }).click();
   await page.locator('#settings-crash-webhook-url').fill('https://127.0.0.1:1/unreachable');
   await page.locator('#settings-test-webhook').click();
 
@@ -1274,12 +1278,12 @@ test('dashboard and settings are usable at 390px', async ({ page }) => {
   await assertNoHorizontalOverflow(page);
 
   await page.goto('/settings.php');
-  await expect(page.getByRole('tab', { name: 'GitHub' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'GitHub' })).toBeVisible();
   const tabDir = await page.locator('.settings-tabs').evaluate(
     (el) => getComputedStyle(el).flexDirection,
   );
   expect(tabDir).toBe('row');
-  await page.getByRole('tab', { name: 'Pool' }).click();
+  await page.getByRole('radio', { name: 'Pool' }).click();
   await expect(page.locator('#settings-slot-cpu')).toBeVisible();
   await assertNoHorizontalOverflow(page);
 });
@@ -1377,7 +1381,7 @@ test('README dashboard screenshot stays current', async ({ page }) => {
 test('README settings screenshot stays current', async ({ page }) => {
   await enableDarkMode(page);
   await page.goto('/settings.php');
-  await expect(page.getByRole('tab', { name: 'GitHub' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'GitHub' })).toBeVisible();
   await expectReadmeShot(page, 'settings', { fullPage: true });
 });
 

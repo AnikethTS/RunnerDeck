@@ -261,21 +261,18 @@ Layout::stickyHeadEnd();
     <?php endif; ?>
 
     <div class="settings-layout">
-      <nav class="settings-tabs" role="tablist" aria-label="Settings sections">
+      <nav class="settings-tabs" role="radiogroup" aria-label="Settings sections">
         <?php foreach ($settingsTabs as $tabId => $tabLabel) : ?>
-          <input
-            class="settings-tab-radio"
-            type="radio"
-            name="settings_section"
-            id="section-<?= htmlspecialchars($tabId) ?>"
-            <?= $initialTab === $tabId ? 'checked' : '' ?>
-          />
-          <label
-            for="section-<?= htmlspecialchars($tabId) ?>"
-            role="tab"
-            id="tab-<?= htmlspecialchars($tabId) ?>"
-            aria-controls="panel-<?= htmlspecialchars($tabId) ?>"
-          ><?= htmlspecialchars($tabLabel) ?></label>
+          <label class="settings-tab" id="tab-<?= htmlspecialchars($tabId) ?>">
+            <input
+              class="settings-tab-radio"
+              type="radio"
+              name="settings_section"
+              id="section-<?= htmlspecialchars($tabId) ?>"
+              <?= $initialTab === $tabId ? 'checked' : '' ?>
+            />
+            <?= htmlspecialchars($tabLabel) ?>
+          </label>
         <?php endforeach; ?>
       </nav>
 
@@ -286,9 +283,7 @@ Layout::stickyHeadEnd();
       <section
         class="settings-panel"
         id="panel-github"
-        role="tabpanel"
         data-tab-panel="github"
-        aria-labelledby="tab-github"
       >
       <section class="settings-card">
         <h3>Repository</h3>
@@ -406,9 +401,7 @@ Layout::stickyHeadEnd();
       <section
         class="settings-panel"
         id="panel-pool"
-        role="tabpanel"
         data-tab-panel="pool"
-        aria-labelledby="tab-pool"
       >
       <section class="settings-card">
         <h3>Automation</h3>
@@ -696,9 +689,7 @@ Layout::stickyHeadEnd();
       <section
         class="settings-panel"
         id="panel-alerts"
-        role="tabpanel"
         data-tab-panel="alerts"
-        aria-labelledby="tab-alerts"
       >
       <section class="settings-card">
         <h3>Notifications</h3>
@@ -798,9 +789,7 @@ Layout::stickyHeadEnd();
       <section
         class="settings-panel"
         id="panel-access"
-        role="tabpanel"
         data-tab-panel="access"
-        aria-labelledby="tab-access"
       >
       <section class="settings-card">
         <h3>Login</h3>
@@ -876,9 +865,7 @@ Layout::stickyHeadEnd();
     <section
       class="settings-panel"
       id="panel-host"
-      role="tabpanel"
       data-tab-panel="host"
-      aria-labelledby="tab-host"
     >
     <?= HostingWarnings::settingsCardHtml(); ?>
     <section class="settings-card">

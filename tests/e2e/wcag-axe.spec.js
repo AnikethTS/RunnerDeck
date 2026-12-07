@@ -64,15 +64,12 @@ for (const theme of THEMES) {
 
     test('settings page has no axe violations on any tab', async ({ page }) => {
       await page.goto('/settings.php');
-      const tabs = page.locator('[role="tab"]');
-      await expect(tabs.first()).toBeVisible();
+      const tabs = page.getByRole('radiogroup', { name: 'Settings sections' }).getByRole('radio');
+      await expect(tabs).toHaveCount(5);
       const count = await tabs.count();
-      expect(count).toBeGreaterThan(1);
       for (let i = 0; i < count; i += 1) {
-        await tabs.nth(i).click();
-        // The tabs mix radio inputs into the tablist; tracked in
-        // https://github.com/AnikethTS/RunnerDeck/issues/344
-        await expectNoViolations(page, { allow: ['aria-required-children'] });
+        await tabs.nth(i).check();
+        await expectNoViolations(page);
       }
     });
   });
