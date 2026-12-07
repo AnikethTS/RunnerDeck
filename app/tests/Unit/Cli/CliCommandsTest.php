@@ -632,6 +632,30 @@ final class CliCommandsTest extends CliTestCase
         $this->assertStringContainsString('runner-1 stop (cli)', $log);
     }
 
+    public function testStartWithNoRunnerIsRefusedBeforeItIsLogged(): void
+    {
+        [$code, , $err] = $this->cli(['start']);
+
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('name at least one runner', $err);
+        $this->assertFileDoesNotExist($this->pool . '-storage/runnerdeck.log');
+    }
+
+    public function testRenameLogsTheNewNameWhenTheRenameGoesAhead(): void
+    {
+        Shell::fake(static fn (): array => ['code' => 1, 'stdout' => '', 'stderr' => 'offline']);
+        try {
+            [$code, , $err] = $this->cli(['rename', 'runner-1', 'builder', '--force']);
+        } finally {
+            Shell::fake(null);
+        }
+
+        $this->assertSame(1, $code);
+        $this->assertNotSame('', trim($err));
+        $log = (string) file_get_contents($this->pool . '-storage/runnerdeck.log');
+        $this->assertStringContainsString('runner-1 rename to builder (cli)', $log);
+    }
+
     public function testADryRunDoesNotLogTheAction(): void
     {
         $this->githubBusy();
