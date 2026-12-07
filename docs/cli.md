@@ -40,12 +40,13 @@ runnerdeck --help          # also: -h, or `runnerdeck help`
 
 | Command | What it does |
 |---|---|
-| `runnerdeck list` (`ls`) | The runners on this machine: id, state, pid, uptime, agent name. Extra labels are appended as `[gpu,large]`. It does not measure slot disk. `--watch` redraws every 5 seconds (`--interval N` to change). `--label L` can be repeated; a runner is shown only when its extra labels include every one. The shared pool label does not count. `--json` lists the same runners, and an empty match is an empty list. |
+| `runnerdeck list` (`ls`) | The runners on this machine: id, state, pid, uptime, the installed runner package and the version GitHub offers for this host, and the agent name. Extra labels are appended as `[gpu,large]`. It does not measure slot disk. `--watch` redraws every 5 seconds (`--interval N` to change). `--label L` can be repeated; a runner is shown only when its extra labels include every one. The shared pool label does not count. `--json` lists the same runners (`agent_version` and `agent_target`), and an empty match is an empty list. |
 | `runnerdeck status` | Like `list`, including `--label`, plus a GITHUB column: `idle`, `busy`, `offline`, `unregistered`, or `?` when GitHub cannot be reached. |
 | `runnerdeck start <runner...>` or `--all` | Start runners. A runner that is already running is left alone. |
 | `runnerdeck stop <runner...>` or `--all` | Stop runners. Refuses if a runner is running a job. `--dry-run` prints `would stop` or `would refuse` and changes nothing. |
 | `runnerdeck restart <runner...>` or `--all` | Stop, then start. Same job check as `stop`. `--dry-run` reports the action and does not restart. |
 | `runnerdeck rolling-restart <runner...>` or `--all` | Restart one runner at a time, waiting for each to be idle first. `--timeout S` bounds each wait. |
+| `runnerdeck upgrade-agents <runner...>` or `--all` | Replace the GitHub Actions runner package, one slot at a time. This is not `runnerdeck update`. A slot already on the offered version, or one that is not configured, is skipped. A runner with a job waits until it is idle (`--timeout S`, the same wait as `drain`). `--force` upgrades immediately and can interrupt that job. A stopped runner, or one whose auto-restart is paused, is upgraded and left stopped and paused. A running idle runner is started again before the next slot. Maintenance mode refuses this unless `--force` is passed. `RUNNERDECK_AGENT_SHA` still pins the package. `--dry-run` prints what would be upgraded or skipped. If a download or install fails, the command stops, names that slot, and does not start it. |
 | `runnerdeck drain <runner...>` or `--all` | Wait until the runners are idle, then stop them and clear their work folders. `--dry-run` reports that and does not drain. |
 | `runnerdeck add [--name N] [--ephemeral] [--label L]` | Add a runner and start it. `--label` can repeat or be comma-separated (up to 12). |
 | `runnerdeck delete <runner...>` (`rm`) | Stop, deregister from GitHub and remove the runner's files. Same job check. `--dry-run` reports that and does not delete. |
@@ -105,7 +106,7 @@ Flags:
 |---|---|
 | `--json` | Machine-readable output for the runner commands, `config`, `maintenance` and `update --check`. Errors are JSON too, with `"ok": false`. |
 | `--force` | Skip the GitHub "is a job running?" check. This can interrupt a job. |
-| `--timeout S` | How long `drain`, `rolling-restart` and `maintenance on` wait for a job to finish. Defaults to the `drain-timeout` setting. |
+| `--timeout S` | How long `drain`, `rolling-restart`, `upgrade-agents` and `maintenance on` wait for a job to finish. Defaults to the `drain-timeout` setting. |
 | `--yes`, `-y` | Do not ask before `update` installs or `uninstall` removes the link. |
 | `--quiet`, `-q` | Print only errors. |
 | `--no-color` | No colour. `NO_COLOR=1` does the same. `--color` forces it on, for example into `less -R`. |
@@ -121,10 +122,10 @@ update check, a setting that did not validate, or an unknown command or option.
 
 ## The job check
 
-`stop`, `restart`, `delete`, `rename`, `drain`, `rolling-restart` and `maintenance on` ask GitHub whether each runner is busy.
+`stop`, `restart`, `delete`, `rename`, `drain`, `rolling-restart`, `upgrade-agents` and `maintenance on` ask GitHub whether each runner is busy.
 If GitHub cannot be reached, the command refuses too, since it cannot tell.
 Both cases say `Pass --force to override`. `drain`, `rolling-restart`,
-`rename` and `maintenance on` wait for the job to finish instead (up to
+`upgrade-agents`, `rename` and `maintenance on` wait for the job to finish instead (up to
 `--timeout`) and then give up with the same message.
 
 ## Updating
