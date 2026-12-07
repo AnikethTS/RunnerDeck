@@ -224,7 +224,8 @@
   Settings → **This host** lists Host, bind, HTTPS, server, TOTP, and
   TRUST_PROXY for the current request even on localhost.
 - **Recent log** on the dashboard is `storage/runnerdeck.log` (start/stop/
-  delete/rename plus provision/`gh` failures, secrets redacted). The panel
+  restart/delete/resize/rename, tagged `dashboard`, `api`, or `cli`, plus
+  provision/`gh` failures, secrets redacted). The panel
   auto-opens only when there is an error-level line. Filter by level and
   **Clear** (CSRF) wipes the current plus rotated files, then writes one
   `log.cleared` info line. Download is still there; SSH is optional.

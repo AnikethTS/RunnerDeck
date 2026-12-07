@@ -7,6 +7,7 @@ namespace RunnerDeck\Cli;
 use RunnerDeck\Configuration\Config;
 use RunnerDeck\Http\Api;
 use RunnerDeck\Lifecycle\CrashState;
+use RunnerDeck\Logging\RunnerAudit;
 use RunnerDeck\Pool\ProcessControl;
 use RunnerDeck\Presentation\Banner;
 use RunnerDeck\Pool\RunnerInfo;
@@ -450,7 +451,11 @@ TXT;
     private function start(array $flags, array $args): int
     {
         $runners = $this->select($flags, $args);
-        return $runners === null ? 1 : $this->report(ProcessControl::bulkStart($runners));
+        if ($runners === null) {
+            return 1;
+        }
+        $this->audit('start', $runners);
+        return $this->report(ProcessControl::bulkStart($runners));
     }
 
     /**
@@ -471,6 +476,7 @@ TXT;
             return $this->report($blocked);
         }
         Api::markExplicitlyStopped($runners);
+        $this->audit('stop', $runners);
         return $this->report(ProcessControl::bulkStop($runners));
     }
 
@@ -491,6 +497,7 @@ TXT;
         if ($blocked !== null) {
             return $this->report($blocked);
         }
+        $this->audit('restart', $runners);
         $messages = [];
         $ok = true;
         foreach ($runners as $r) {
@@ -544,6 +551,7 @@ TXT;
         if ($blocked !== null) {
             return $this->report($blocked);
         }
+        $this->audit('delete', $runners);
         $ok = true;
         $messages = [];
         foreach ($runners as $r) {
@@ -553,6 +561,14 @@ TXT;
             $messages[] = (string) ($result['message'] ?? '');
         }
         return $this->report(['ok' => $ok, 'message' => implode("\n", $messages)]);
+    }
+
+    /**
+     * @param list<RunnerInfo> $runners
+     */
+    private function audit(string $action, array $runners): void
+    {
+        RunnerAudit::record($action, array_map(static fn (RunnerInfo $r): string => $r->id, $runners), 'cli');
     }
 
     /**
