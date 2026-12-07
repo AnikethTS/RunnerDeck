@@ -621,4 +621,23 @@ final class CliCommandsTest extends CliTestCase
         [, , $updateErr] = $this->cli(['completion', 'bash', '--color']);
         $this->assertStringNotContainsString('99.0.0', $updateErr);
     }
+
+    public function testStopFromTheCliLogsTheRunnerAndTheCliSource(): void
+    {
+        [$code] = $this->cli(['stop', 'runner-1', '--force']);
+
+        $this->assertSame(0, $code);
+        $log = (string) file_get_contents($this->pool . '-storage/runnerdeck.log');
+        $this->assertStringContainsString('runner.stop', $log);
+        $this->assertStringContainsString('runner-1 stop (cli)', $log);
+    }
+
+    public function testADryRunDoesNotLogTheAction(): void
+    {
+        $this->githubBusy();
+        [$code] = $this->cli(['stop', 'runner-1', '--dry-run']);
+
+        $this->assertSame(0, $code);
+        $this->assertFileDoesNotExist($this->pool . '-storage/runnerdeck.log');
+    }
 }

@@ -10,7 +10,10 @@ export async function post(action, params = {}) {
     res = await fetch(`api.php?action=${action}`, {
       method: 'POST',
       body,
-      headers: { 'X-CSRF-Token': window.__CSRF__ || '' },
+      headers: {
+        'X-CSRF-Token': window.__CSRF__ || '',
+        'X-RunnerDeck-Source': 'dashboard',
+      },
     });
   } catch {
     throw new Error('The request did not finish. Check the connection and try again.');

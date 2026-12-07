@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RunnerDeck\Http\Action\Runners;
 
 use RunnerDeck\Http\Api as JsonApi;
+use RunnerDeck\Logging\RunnerAudit;
 use RunnerDeck\Pool\ProcessControl;
 
 final class RenameAction
@@ -19,6 +20,7 @@ final class RenameAction
         if ($blocked = JsonApi::checkNotBusy($r->agentName, JsonApi::force())) {
             JsonApi::respond($blocked, 409);
         }
+        RunnerAudit::record('rename', [$r->id], null, 'to ' . $newName);
         JsonApi::respond(ProcessControl::renameRunner($r, $newName));
     }
 }

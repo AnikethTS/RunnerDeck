@@ -6,6 +6,7 @@ namespace RunnerDeck\Http\Action\Runners;
 
 use RunnerDeck\Http\Api as JsonApi;
 use RunnerDeck\Lifecycle\CrashState;
+use RunnerDeck\Logging\RunnerAudit;
 use RunnerDeck\Pool\ProcessControl;
 
 final class DeleteRunnerAction
@@ -17,6 +18,7 @@ final class DeleteRunnerAction
             JsonApi::respond($blocked, 409);
         }
         CrashState::markExplicitlyStopped($r->id);
+        RunnerAudit::record('delete', [$r->id]);
         JsonApi::respond(ProcessControl::deleteRunner($r));
     }
 }

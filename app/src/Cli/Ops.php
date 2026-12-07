@@ -9,6 +9,7 @@ use RunnerDeck\Lifecycle\Drain;
 use RunnerDeck\Lifecycle\RollingRestart;
 use RunnerDeck\Host\HostMode;
 use RunnerDeck\Logging\AppLog;
+use RunnerDeck\Logging\RunnerAudit;
 use RunnerDeck\Pool\ProcessControl;
 use RunnerDeck\Pool\RunnerInfo;
 use RunnerDeck\Pool\RunnerPool;
@@ -21,6 +22,7 @@ final class Ops
      */
     public static function rollingRestart(array $runners, bool $force, int $timeout): array
     {
+        RunnerAudit::record('restart', array_map(static fn (RunnerInfo $r): string => $r->id, $runners), 'cli');
         return RollingRestart::run($runners, $force, $timeout);
     }
 
@@ -71,12 +73,18 @@ final class Ops
     public static function rename(RunnerInfo $runner, string $name, bool $force): array
     {
         $blocked = Api::checkNotBusy($runner->agentName, $force);
-        return $blocked ?? ProcessControl::renameRunner($runner, $name);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+        RunnerAudit::record('rename', [$runner->id], 'cli', 'to ' . $name);
+        return ProcessControl::renameRunner($runner, $name);
     }
 
     /** @return array<string, mixed> */
     public static function resize(int $count): array
     {
-        return ProcessControl::resizePool(max(1, min(30, $count)));
+        $count = max(1, min(30, $count));
+        RunnerAudit::record('resize', [], 'cli', 'to ' . $count);
+        return ProcessControl::resizePool($count);
     }
 }

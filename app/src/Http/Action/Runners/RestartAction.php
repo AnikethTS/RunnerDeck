@@ -6,6 +6,7 @@ namespace RunnerDeck\Http\Action\Runners;
 
 use RunnerDeck\Http\Api as JsonApi;
 use RunnerDeck\Lifecycle\CrashState;
+use RunnerDeck\Logging\RunnerAudit;
 use RunnerDeck\Pool\ProcessControl;
 
 final class RestartAction
@@ -17,6 +18,7 @@ final class RestartAction
             JsonApi::respond($blocked, 409);
         }
         CrashState::markExplicitlyStopped($r->id);
+        RunnerAudit::record('restart', [$r->id]);
         JsonApi::respond(ProcessControl::restartIndividual($r));
     }
 }
