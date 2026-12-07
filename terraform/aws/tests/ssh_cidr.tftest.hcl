@@ -5,6 +5,25 @@ variables {
   ssh_cidr = "203.0.113.4/32"
 }
 
+run "requires_imdsv2" {
+  command = plan
+
+  assert {
+    condition     = aws_instance.runnerdeck.metadata_options[0].http_endpoint == "enabled"
+    error_message = "Instance metadata must stay enabled so the host can read it with a token."
+  }
+
+  assert {
+    condition     = aws_instance.runnerdeck.metadata_options[0].http_tokens == "required"
+    error_message = "Instance metadata must require a token."
+  }
+
+  assert {
+    condition     = aws_instance.runnerdeck.metadata_options[0].http_put_response_hop_limit == 1
+    error_message = "Instance metadata must not be reachable from a container on the host."
+  }
+}
+
 run "accepts_ipv4_limit" {
   command = plan
 

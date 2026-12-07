@@ -27,6 +27,15 @@ The GCP module creates a dedicated custom-mode `runnerdeck` VPC and
 not apply to the VM. GCP's implied allow-egress rule lets the VM reach GitHub
 and package repositories.
 
+The VM has no cloud permissions on purpose. A job runs arbitrary code, and
+anything on the machine can call the metadata service. On AWS the instance
+requires IMDSv2 and a hop limit of 1, so a request without a token fails and
+a container on the host cannot reach metadata (including `user_data`). On
+GCP the VM uses its own service account with no roles and no OAuth scopes,
+not the project's default compute account. Azure has no managed identity.
+If a workflow needs a cloud API, grant that permission to a role used only
+for this VM. Do not attach the default compute service account.
+
 `terraform output ssh_tunnel` prints the tunnel. Open
 `http://127.0.0.1:8090/` after:
 

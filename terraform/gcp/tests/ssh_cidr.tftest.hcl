@@ -22,6 +22,25 @@ run "accepts_ipv6_limit" {
   }
 }
 
+run "uses_a_service_account_with_no_roles" {
+  command = apply
+
+  assert {
+    condition     = google_compute_instance.runnerdeck.service_account[0].email == google_service_account.runnerdeck.email
+    error_message = "The VM must use the dedicated RunnerDeck service account."
+  }
+
+  assert {
+    condition     = length(google_compute_instance.runnerdeck.service_account[0].scopes) == 0
+    error_message = "The RunnerDeck service account must have no OAuth scopes."
+  }
+
+  assert {
+    condition     = google_service_account.runnerdeck.account_id == "runnerdeck"
+    error_message = "The dedicated service account must be the RunnerDeck account."
+  }
+}
+
 run "uses_dedicated_network" {
   command = apply
 

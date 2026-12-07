@@ -31,6 +31,7 @@ follows [SemVer](https://semver.org/).
 
 ### Security
 
+- The AWS Terraform VM requires IMDSv2 with a metadata hop limit of 1, and the GCP VM uses its own service account with no roles or scopes instead of the project's default compute account.
 - The GCP Terraform module uses a dedicated custom-mode VPC and subnet so permissive rules on the project's default network cannot bypass `ssh_cidr`.
 - Runner installation stops when GitHub supplies no package checksum and `RUNNERDECK_AGENT_SHA` is unset, instead of installing an unverified archive.
 - The nginx and nginx+php-fpm examples now overwrite `X-Forwarded-For` with `$remote_addr` so a client-supplied header cannot bypass the IP allowlist behind a loopback proxy, and `docs/hosting.md` documents the overwrite requirement.
