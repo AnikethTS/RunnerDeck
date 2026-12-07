@@ -17,7 +17,8 @@ final class CliCommandsTest extends CliTestCase
     {
         [, $out] = $this->cli(['help']);
         foreach (
-            ['rolling-restart', 'drain', 'resize', 'rename', 'force-idle', 'maintenance', 'setup', 'config',
+            ['rolling-restart', 'upgrade-agents', 'drain', 'resize', 'rename', 'force-idle',
+            'maintenance', 'setup', 'config',
             'auth', 'update', 'install', 'completion', '--watch', '--quiet', '--no-color', '--dry-run'] as $word
         ) {
             $this->assertStringContainsString($word, $out);
@@ -630,6 +631,55 @@ final class CliCommandsTest extends CliTestCase
         $log = (string) file_get_contents($this->pool . '-storage/runnerdeck.log');
         $this->assertStringContainsString('runner.stop', $log);
         $this->assertStringContainsString('runner-1 stop (cli)', $log);
+    }
+
+    public function testListShowsTheInstalledPackageAndTheOfferedVersion(): void
+    {
+        file_put_contents($this->pool . '/runner-1/.runner', json_encode(['agentVersion' => '2.311.0']));
+        \RunnerDeck\GitHub\AgentTarget::fake(static fn (): string => '2.321.0');
+
+        [$code, $out] = $this->cli(['list']);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('AGENT', $out);
+        $this->assertStringContainsString('2.311.0 -> 2.321.0', $out);
+
+        [$code, $json] = $this->cli(['status', '--json']);
+        $data = json_decode($json, true);
+        $this->assertSame(0, $code);
+        $this->assertSame('2.311.0', $data['runners'][0]['agent_version']);
+        $this->assertSame('2.321.0', $data['runners'][0]['agent_target']);
+    }
+
+    public function testUpgradeAgentsDryRunPrintsThePlanAndChangesNothing(): void
+    {
+        file_put_contents($this->pool . '/runner-1/.runner', json_encode(['agentVersion' => '2.311.0']));
+        \RunnerDeck\Pool\Provisioner::fakeDownload(static fn (): array => [
+            'filename' => 'actions-runner-linux-x64-2.321.0.tar.gz',
+        ]);
+        $installed = 0;
+        \RunnerDeck\Pool\Provisioner::fakeInstall(function () use (&$installed): array {
+            $installed++;
+            return ['ok' => true];
+        });
+
+        [$code, $out] = $this->cli(['upgrade-agents', 'runner-1', '--dry-run']);
+
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('runner-1 would upgrade (2.311.0 -> 2.321.0)', $out);
+        $this->assertSame(0, $installed);
+
+        [$code, $json] = $this->cli(['upgrade-agents', '--all', '--dry-run', '--json']);
+        $data = json_decode($json, true);
+        $this->assertSame(0, $code);
+        $this->assertTrue($data['dry_run']);
+        $this->assertSame('2.321.0', $data['target']);
+    }
+
+    public function testUpgradeAgentsNeedsARunner(): void
+    {
+        [$code, , $err] = $this->cli(['upgrade-agents']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('name at least one runner', $err);
     }
 
     public function testStartWithNoRunnerIsRefusedBeforeItIsLogged(): void

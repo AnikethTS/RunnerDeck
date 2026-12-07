@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace RunnerDeck\Cli;
 
 use RunnerDeck\Configuration\Config;
+use RunnerDeck\GitHub\AgentTarget;
 use RunnerDeck\Http\Api;
 use RunnerDeck\Lifecycle\CrashState;
+use RunnerDeck\Lifecycle\RollingUpgrade;
 use RunnerDeck\Logging\RunnerAudit;
 use RunnerDeck\Pool\ProcessControl;
 use RunnerDeck\Presentation\Banner;
@@ -21,7 +23,8 @@ Usage: runnerdeck <command> [options]
 
 Runners:
   list, ls [--watch] [--label L]
-                               Show the runners on this machine
+                               Show the runners on this machine, with the
+                               installed runner package and the current one
   status [--watch] [--label L] Like list, plus what GitHub reports for each
   start <runner...|--all>      Start runners
   stop <runner...|--all> [--dry-run]
@@ -30,6 +33,8 @@ Runners:
                                Stop, then start, runners
   rolling-restart <runner...|--all> [--timeout S]
                                Wait for each to be idle, then restart it
+  upgrade-agents <runner...|--all> [--dry-run]
+                               Replace the runner package, one slot at a time
   drain <runner...|--all> [--dry-run]
                                Wait until idle, then stop and clear work folders
   add [--name N] [--ephemeral] [--label L]
@@ -63,7 +68,8 @@ Program:
 
 Options:
   --json         Machine-readable output
-  --dry-run      Show what stop, restart, delete, or drain would do
+  --dry-run      Show what stop, restart, delete, drain, or
+                 upgrade-agents would do
   --force        Do not check GitHub for a running job first
   --timeout S    How long to wait for a job to finish (seconds)
   --yes, -y      Do not ask before updating or uninstalling
@@ -145,6 +151,7 @@ TXT;
             'start' => $this->start($flags, $args),
             'stop' => $this->stop($flags, $args),
             'rolling-restart' => $this->rollingRestart($flags, $args),
+            'upgrade-agents' => $this->upgradeAgents($flags, $args),
             'drain' => $this->drain($flags, $args),
             'resize' => $this->resize($args),
             'rename' => $this->rename($args),
@@ -346,7 +353,9 @@ TXT;
             array_values(RunnerPool::discover(0))
         );
         $rows = $this->matchingExtraLabels($rows, $labels);
+        $target = AgentTarget::latest();
         foreach ($rows as &$row) {
+            $row['agent_target'] = $target;
             $row['state'] = !$row['configured'] ? 'new' : ($row['local_running'] ? 'running' : 'stopped');
             if ($withGithub) {
                 $row['github'] = $github === null ? '?' : self::githubState($github[$row['agent_name']] ?? null);
@@ -363,7 +372,7 @@ TXT;
         if ($rows === [] && $labels === []) {
             return $this->say('No runners yet. Add one with: runnerdeck add');
         }
-        $head = sprintf('%-14s %-9s %-7s %-8s', 'RUNNER', 'STATE', 'PID', 'UPTIME')
+        $head = sprintf('%-14s %-9s %-7s %-8s %-22s', 'RUNNER', 'STATE', 'PID', 'UPTIME', 'AGENT')
             . ($withGithub ? sprintf(' %-9s', 'GITHUB') : '') . ' NAME';
         $this->say($this->paint('1', $head));
         foreach ($rows as $r) {
@@ -372,9 +381,13 @@ TXT;
                 sprintf('%-9s', $r['state'])
             );
             $line = sprintf('%-14s ', $r['id']) . $state . sprintf(
-                ' %-7s %-8s',
+                ' %-7s %-8s %-22s',
                 $r['pid'] ?? '-',
-                self::duration($r['uptime_seconds'])
+                self::duration($r['uptime_seconds']),
+                self::agentCell(
+                    is_string($r['agent_version'] ?? null) ? $r['agent_version'] : null,
+                    is_string($r['agent_target'] ?? null) ? $r['agent_target'] : null
+                )
             );
             if ($withGithub) {
                 $line .= sprintf(' %-9s', $r['github']);
@@ -387,6 +400,15 @@ TXT;
             $this->say($line . ' ' . $r['agent_name'] . $suffix);
         }
         return 0;
+    }
+
+    private static function agentCell(?string $installed, ?string $target): string
+    {
+        $installed = $installed !== null && $installed !== '' ? $installed : '-';
+        if ($target === null || $target === '') {
+            return $installed;
+        }
+        return $installed . ' -> ' . $target;
     }
 
     /** @return array<string, array<string, mixed>>|null null when GitHub cannot be reached */
@@ -699,6 +721,27 @@ TXT;
         }
         $this->note('Restarting one runner at a time, waiting for each to be idle...');
         return $this->report(Ops::rollingRestart($runners, $this->force, $this->timeout($flags)));
+    }
+
+    /**
+     * @param array<string, mixed> $flags
+     * @param list<string> $args
+     */
+    private function upgradeAgents(array $flags, array $args): int
+    {
+        $runners = $this->select($flags, $args);
+        if ($runners === null) {
+            return 1;
+        }
+        $timeout = $this->timeout($flags);
+        $configured = 0;
+        foreach ($runners as $runner) {
+            if ($runner->configured) {
+                $configured++;
+            }
+        }
+        set_time_limit((($timeout + 180) * max(1, $configured)) + 60);
+        return $this->report(RollingUpgrade::run($runners, $this->force, $timeout, isset($flags['dry-run'])));
     }
 
     /**

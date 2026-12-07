@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- `runnerdeck list` and `runnerdeck status` show each runner's installed package and the version GitHub offers for this host (`agent_target` in `--json`). `runnerdeck upgrade-agents` replaces that package for one runner, several, or `--all`, one slot at a time, through the same upgrade the dashboard uses. A stopped or auto-restart-paused runner stays stopped. A running idle runner is started again before the next slot. `--dry-run` changes nothing.
 - Start, stop, restart, delete, resize, and rename write one app-log line with the runner ids and whether the action came from the dashboard, the HTTP API, or the CLI. A bulk action is one line with the count and the ids. A refused action (busy, or a dry run) is not logged.
 - A passphrase on **Download bundle** (Settings → Host) encrypts the whole host bundle with AES-256-GCM, with the key from PBKDF2-SHA256, and importing it asks for the passphrase. A wrong passphrase, a truncated file or a changed file is refused before anything is written, and plain bundles still import. Needs PHP's `openssl` extension. The passphrase is never stored, so a lost one cannot be recovered. The plain settings download and the daily snapshot stay unencrypted.
 - The browser tests run axe (WCAG 2.0/2.1 A and AA) on the dashboard, a runner page, every Settings tab and the sign-in page, in both themes.

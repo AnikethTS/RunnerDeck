@@ -83,7 +83,7 @@ has "$out" "One dashboard for every self-hosted" "banner"
 pass "--version --color shows the logo and welcome message"
 
 expect 0 "help" help
-for command in list status start stop restart rolling-restart drain add delete rename force-idle resize \
+for command in list status start stop restart rolling-restart upgrade-agents drain add delete rename force-idle resize \
   maintenance logs setup config auth doctor run update install uninstall completion version; do
   has "$out" "$command" "help"
 done

@@ -135,6 +135,7 @@ runnerdeck add --label gpu      # add and start a runner (--name, --ephemeral)
 runnerdeck status               # runners here, plus what GitHub reports
 runnerdeck stop runner-1        # asks GitHub first; --force skips the check
 runnerdeck rolling-restart --all  # one at a time, waiting for idle
+runnerdeck upgrade-agents --all  # replace the runner package, one slot at a time
 runnerdeck maintenance on       # drain everything before a reboot
 runnerdeck logs runner-1 -f     # follow a runner's log (-n for line count)
 runnerdeck config set pool-cap 8  # the Settings screen, as commands

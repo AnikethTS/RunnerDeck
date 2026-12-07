@@ -86,7 +86,7 @@ class DebianPackage(unittest.TestCase):
         with tarfile.open(fileobj=io.BytesIO(self.members["data.tar.gz"]), mode="r:gz") as archive:
             page = gzip.decompress(archive.extractfile("./usr/share/man/man1/runnerdeck.1.gz").read()).decode()
         self.assertTrue(page.startswith(".TH RUNNERDECK 1"))
-        for command in ("rolling-restart", "maintenance", "config list", "completion", "update"):
+        for command in ("rolling-restart", "upgrade-agents", "maintenance", "config list", "completion", "update"):
             self.assertIn(command, page)
 
     def test_the_package_ships_no_dev_tooling(self):

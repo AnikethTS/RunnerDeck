@@ -9,13 +9,15 @@ final class Completion
     public const SHELLS = ['bash', 'zsh', 'fish', 'powershell'];
 
     public const COMMANDS = [
-        'run', 'list', 'ls', 'status', 'start', 'stop', 'restart', 'rolling-restart', 'drain', 'resize',
+        'run', 'list', 'ls', 'status', 'start', 'stop', 'restart', 'rolling-restart', 'upgrade-agents',
+        'drain', 'resize',
         'rename', 'force-idle', 'maintenance', 'add', 'delete', 'rm', 'logs', 'config', 'setup', 'auth',
         'update', 'upgrade', 'doctor', 'install', 'uninstall', 'completion', 'version', 'help',
     ];
 
     private const RUNNER_COMMANDS = [
-        'start', 'stop', 'restart', 'rolling-restart', 'drain', 'rename', 'force-idle', 'delete', 'rm', 'logs',
+        'start', 'stop', 'restart', 'rolling-restart', 'upgrade-agents', 'drain', 'rename',
+        'force-idle', 'delete', 'rm', 'logs',
     ];
 
     private const SUBCOMMANDS = [

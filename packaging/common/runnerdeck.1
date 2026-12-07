@@ -11,7 +11,8 @@ commands manage the same pool from a terminal, without the dashboard running.
 .SH RUNNER COMMANDS
 .TP
 .B list, ls [--watch]
-Show the runners on this machine.
+Show the runners on this machine, including the installed runner package
+and the version GitHub offers for this host.
 .TP
 .B status [--watch]
 Like list, with what GitHub reports for each runner.
@@ -27,6 +28,10 @@ Stop, then start, runners.
 .TP
 .B rolling-restart \fIrunner...\fR | --all
 Wait for each runner to be idle, then restart it, one at a time.
+.TP
+.B upgrade-agents \fIrunner...\fR | --all
+Replace the GitHub Actions runner package, one slot at a time.
+Not the same as update. A stopped runner stays stopped.
 .TP
 .B drain \fIrunner...\fR | --all
 Wait until idle, then stop the runners and clear their work folders.
@@ -96,7 +101,7 @@ Machine-readable output.
 Do not check GitHub for a running job first. This can interrupt a job.
 .TP
 .B --timeout \fISECONDS\fR
-How long drain, rolling-restart and maintenance wait for a job to finish.
+How long drain, rolling-restart, upgrade-agents and maintenance wait for a job to finish.
 .TP
 .B -y, --yes
 Do not ask before updating or uninstalling.

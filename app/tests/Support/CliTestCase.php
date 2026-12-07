@@ -28,11 +28,15 @@ abstract class CliTestCase extends TestCase
         putenv('NO_COLOR');
         RunnerPool::fakeLiveListeners([]);
         RunnerPool::fakeCheckProcess(fn () => [false, null]);
+        \RunnerDeck\GitHub\AgentTarget::fake(static fn (): ?string => null);
     }
 
     protected function tearDown(): void
     {
         Shell::fake(null);
+        \RunnerDeck\GitHub\AgentTarget::fake(null);
+        \RunnerDeck\Pool\Provisioner::fakeDownload(null);
+        \RunnerDeck\Pool\Provisioner::fakeInstall(null);
         RunnerPool::fakeLiveListeners(null);
         RunnerPool::fakeCheckProcess(null);
         ProcessControl::fakeKill(null);

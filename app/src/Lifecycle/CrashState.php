@@ -85,6 +85,11 @@ final class CrashState
         self::writeState($out);
     }
 
+    public static function isAutoRestartPaused(string $id): bool
+    {
+        return !empty(self::readState()[$id]['autoRestartPaused']);
+    }
+
     public static function setAutoRestartPaused(string $id, bool $paused): void
     {
         $lock = self::lock();

@@ -13,8 +13,29 @@ use RunnerDeck\GitHub\GithubClient;
 
 final class Provisioner
 {
+    /** @var (callable(): array<string, mixed>)|null */
+    private static $downloadFake = null;
+
+    /** @var (callable(string, bool): array{ok: bool, message?: string})|null */
+    private static $installFake = null;
+
+    /** Tests only. Skip the GitHub package lookup. */
+    public static function fakeDownload(?callable $fn): void
+    {
+        self::$downloadFake = $fn;
+    }
+
+    /** Tests only. Skip the download and extract. */
+    public static function fakeInstall(?callable $fn): void
+    {
+        self::$installFake = $fn;
+    }
+
     public static function ensureInstalled(string $dir, bool $replace = false): array
     {
+        if (self::$installFake !== null) {
+            return (self::$installFake)($dir, $replace);
+        }
         $blocked = PoolLayout::packageJsonBlockMessage(dirname($dir));
         if ($blocked !== null) {
             return self::fail('provision.pool', $blocked);
@@ -741,6 +762,9 @@ final class Provisioner
     /** @throws \RuntimeException if this OS/arch has no matching official package */
     public static function pickDownloadForHost(): array
     {
+        if (self::$downloadFake !== null) {
+            return (self::$downloadFake)();
+        }
         return self::pickDownload();
     }
 
