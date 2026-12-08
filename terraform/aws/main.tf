@@ -36,14 +36,18 @@ resource "aws_security_group" "runnerdeck" {
   }
 }
 
-# Metadata hardening is tracked separately from this Terraform security issue.
-#trivy:ignore:AVD-AWS-0028
 resource "aws_instance" "runnerdeck" {
   ami                    = data.aws_ami.ubuntu.id
   instance_type          = var.instance_type
   key_name               = var.key_name
   vpc_security_group_ids = [aws_security_group.runnerdeck.id]
   user_data              = file("${path.module}/../cloud-init.yaml")
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
 
   root_block_device {
     volume_size = 30

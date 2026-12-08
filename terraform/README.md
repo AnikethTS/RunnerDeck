@@ -27,6 +27,12 @@ The GCP module creates a dedicated custom-mode `runnerdeck` VPC and
 not apply to the VM. GCP's implied allow-egress rule lets the VM reach GitHub
 and package repositories.
 
+The VMs intentionally have no cloud permissions. The GCP module attaches a
+dedicated service account with no IAM roles or OAuth scopes, and the AWS module
+does not attach an IAM instance profile. If a workflow needs cloud access,
+grant only the required permissions to a dedicated role or service account;
+never reuse the project's default account.
+
 `terraform output ssh_tunnel` prints the tunnel. Open
 `http://127.0.0.1:8090/` after:
 

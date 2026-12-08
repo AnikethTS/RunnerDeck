@@ -54,6 +54,16 @@ run "uses_dedicated_network" {
     condition     = google_compute_instance.runnerdeck.network_interface[0].subnetwork == google_compute_subnetwork.runnerdeck.id
     error_message = "The RunnerDeck VM must use the dedicated subnet."
   }
+
+  assert {
+    condition     = google_compute_instance.runnerdeck.service_account[0].email == google_service_account.runnerdeck.email
+    error_message = "The RunnerDeck VM must use its dedicated service account."
+  }
+
+  assert {
+    condition     = length(google_compute_instance.runnerdeck.service_account[0].scopes) == 0
+    error_message = "The RunnerDeck service account must not receive OAuth scopes."
+  }
 }
 
 run "rejects_broad_ipv4" {

@@ -23,6 +23,11 @@ resource "google_compute_firewall" "runnerdeck_ssh" {
   target_tags   = ["runnerdeck"]
 }
 
+resource "google_service_account" "runnerdeck" {
+  account_id   = "runnerdeck-vm"
+  display_name = "RunnerDeck VM"
+}
+
 resource "google_compute_instance" "runnerdeck" {
   name         = "runnerdeck"
   machine_type = var.machine_type
@@ -45,5 +50,10 @@ resource "google_compute_instance" "runnerdeck" {
   metadata = {
     ssh-keys  = "ubuntu:${var.ssh_public_key}"
     user-data = file("${path.module}/../cloud-init.yaml")
+  }
+
+  service_account {
+    email  = google_service_account.runnerdeck.email
+    scopes = []
   }
 }
