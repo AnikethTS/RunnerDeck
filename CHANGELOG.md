@@ -6,6 +6,8 @@ follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-09
+
 ### Added
 
 - `runnerdeck list` and `runnerdeck status` show each runner's installed package and the version GitHub offers for this host (`agent_target` in `--json`). `runnerdeck upgrade-agents` replaces that package for one runner, several, or `--all`, one slot at a time, through the same upgrade the dashboard uses. A stopped or auto-restart-paused runner stays stopped. A running idle runner is started again before the next slot. `--dry-run` changes nothing.
