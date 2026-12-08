@@ -19,6 +19,10 @@ follows [SemVer](https://semver.org/).
 - `RUNNERDECK_MAINTENANCE_WINDOW` drains running runners for one weekly window and starts only those runners when the window ends. The dashboard and `runnerdeck maintenance status` show the next window.
 - Crash webhooks to ntfy (`ntfy.sh`, or any URL with `RUNNERDECK_CRASH_WEBHOOK_NTFY=1`) are sent as plain text with a title and priority. Slack, Discord, and generic JSON payloads are unchanged.
 - A weekly mutation-test workflow runs Infection on `app/src/Security`. The current score is 73% MSI, and the job requires 70%.
+
+### Changed
+
+- Dev tooling moves to current releases that still run on PHP 8.1: PHPStan 2.4.0, Infection 0.29.8, ESLint 10.16.0, Playwright 1.65.2, and stylelint 18.2.0. Infection 0.29.9 depends on an unstable `thecodingmachine/safe` branch, and 0.29.10 needs PHP 8.2, so 0.29.8 is the newest release this tree can install. Terraform providers move to AWS 6.75.0, Google 8.12.0, and Azure 5.16.0. PHPUnit stays on 10.5. `fast-uri` stays on 3.1.9, the newest 3.x release the linters accept. `cross-spawn` is pinned to 7.1.2, `minimatch` to 11.0.11, and `source-map-js` to 1.3.0.
 - Each release includes a CycloneDX SBOM for the zip's PHP and JavaScript dependencies (`runnerdeck-<version>.cdx.json`) and one for the container image (`runnerdeck-<version>-image.cdx.json`), with checksums and build-provenance attestations.
 
 ### Fixed
@@ -37,7 +41,7 @@ follows [SemVer](https://semver.org/).
 - Terraform encrypts the AWS root volume, accepts bounded IPv4 and IPv6 SSH ranges, rejects IPv4 ranges broader than `/16` and IPv6 ranges broader than `/48`, and scans every cloud module with Trivy in CI.
 - Documentation now warns against attaching self-hosted runners to public repositories that accept fork pull requests, linking GitHub's runner security guidance and ephemeral runners from `docs/security-and-safety.md`, `docs/cloud.md`, `terraform/README.md`, and `README.md`.
 - Sign-in, sign-out, a failed code, and the start of a lockout are written to the app log with the client address. The submitted code is never logged, and failed sign-ins are limited to one line a minute.
-- The dev-only `cross-spawn` dependency is pinned to 7.1.1 so `npm audit` is not blocked by GHSA-ghv9-86vm-4v8m or GHSA-w3gc-668g-rf8f. `minimatch` is pinned to 11.0.10 so GHSA-3924-r96c-gp9w is cleared as well.
+- The dev-only `cross-spawn` dependency is pinned to 7.1.2 so `npm audit` is not blocked by GHSA-ghv9-86vm-4v8m or GHSA-w3gc-668g-rf8f. `minimatch` is pinned to 11.0.11 so GHSA-3924-r96c-gp9w is cleared as well.
 - Generic crash webhooks can be signed with `RUNNERDECK_CRASH_WEBHOOK_SECRET`. The signature is an HMAC-SHA256 of the timestamp and the raw body. Slack, Discord, and ntfy are unchanged.
 - The Compose file and the Docker smoke job run with a read-only root filesystem, every capability dropped, and `no-new-privileges`.
 - A TOTP code is refused for the rest of its time step, with the same failure as a wrong code. A wrong code does not move the remembered step, and recovery codes still work.
