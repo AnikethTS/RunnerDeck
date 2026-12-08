@@ -9,7 +9,7 @@ FROM php:8.6.0-cli-bookworm@sha256:2f60422782f43c2c09507de56c8e9085aebcde8c8316b
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
-        linux-libc-dev \
+        linux-libc-dev=6.1.194-1 \
         libpam0g libpam-modules libpam-modules-bin libpam-runtime \
         libzstd1 \
     && apt-get install -y --no-install-recommends \
