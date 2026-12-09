@@ -11,6 +11,7 @@ follows [SemVer](https://semver.org/).
 ### Fixed
 
 - `runnerdeck update` installs the newest release that includes this copy's package. A newer tag that does not have the Debian package, Windows installer, Homebrew formula, or release zip yet is skipped, and the command names that tag. The copy stays put when no newer release has the package.
+- The release workflow creates the GitHub release only after the image scan, the container push, the Windows installer, and the Debian package have all succeeded. A failure in that work does not publish a release.
 
 ### Security
 
