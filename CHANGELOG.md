@@ -29,6 +29,8 @@ follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- `runnerdeck update` installs the newest release that includes this copy's package. A newer tag that does not have the Debian package, Windows installer, Homebrew formula, or release zip yet is skipped, and the command names that tag. The copy stays put when no newer release has the package.
+- The release workflow creates the GitHub release only after the image scan, the container push, the Windows installer, and the Debian package have all succeeded. A failure in that work does not publish a release.
 - Settings sections are a radio group, so the tab list no longer contains the radio inputs axe rejects. Arrow keys still move between sections, and the selected section is unchanged.
 - The Docker smoke job creates the data directory and gives it to uid 1000 before start, so the read-only container can write under `/data`.
 - Muted text, the green, amber and red status text, and the edition tag now meet the 4.5:1 contrast ratio in both themes. Links in the Settings hints are readable in the dark theme.
@@ -37,6 +39,8 @@ follows [SemVer](https://semver.org/).
 
 ### Security
 
+- The Docker image upgrades Debian `util-linux` and the libraries built with it (`bsdutils`, `libblkid1`, `libmount1`, `libsmartcols1`, `libuuid1`, `mount`, `util-linux-extra`) to 2.38.1-5+deb12u4 so the image scan is not blocked by CVE-2026-53613.
+- The Docker image upgrades Debian `linux-libc-dev` to 6.1.194-1 so the image scan is not blocked by CVE-2026-139281.
 - AWS Terraform requires IMDSv2 and limits metadata requests to one network hop. The GCP VM uses a dedicated service account with no roles or OAuth scopes instead of the project's default compute service account.
 - The GCP Terraform module uses a dedicated custom-mode VPC and subnet so permissive rules on the project's default network cannot bypass `ssh_cidr`.
 - Runner installation stops when GitHub supplies no package checksum and `RUNNERDECK_AGENT_SHA` is unset, instead of installing an unverified archive.

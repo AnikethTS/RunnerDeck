@@ -77,22 +77,6 @@ jobs:
           ATTESTATION_BUNDLE: ${{ steps.attest-sbom.outputs.bundle-path }}
         run: cp "$ATTESTATION_BUNDLE" "runnerdeck-${GITHUB_REF_NAME}.cdx.json.sigstore.json"
 
-      - name: Publish GitHub release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cp bin/install.sh install.sh
-          gh release create "${GITHUB_REF_NAME}" \
-            install.sh \
-            "runnerdeck-${GITHUB_REF_NAME}.zip" \
-            "runnerdeck-${GITHUB_REF_NAME}.zip.sha256" \
-            "runnerdeck-${GITHUB_REF_NAME}.zip.sigstore.json" \
-            "runnerdeck-${GITHUB_REF_NAME}.cdx.json" \
-            "runnerdeck-${GITHUB_REF_NAME}.cdx.json.sigstore.json" \
-            --title "${GITHUB_REF_NAME}" \
-            --generate-notes \
-            --notes "Verify: \`sha256sum -c runnerdeck-${GITHUB_REF_NAME}.zip.sha256\`. Verify build provenance: \`gh attestation verify runnerdeck-${GITHUB_REF_NAME}.zip -o AnikethTS\` (or via the attached .sigstore.json bundle). Container: \`docker pull ghcr.io/anikethts/runnerdeck:${GITHUB_REF_NAME}\`."
-
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -143,19 +127,27 @@ jobs:
         with:
           subject-path: runnerdeck-${{ github.ref_name }}-image.cdx.json
 
-      - name: Attach the image SBOM to the release
+      - name: Save the image SBOM for the release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ATTESTATION_BUNDLE: ${{ steps.attest-image-sbom.outputs.bundle-path }}
         run: |
           sha256sum "runnerdeck-${GITHUB_REF_NAME}-image.cdx.json" \
             >> "runnerdeck-${GITHUB_REF_NAME}.zip.sha256"
           cp "$ATTESTATION_BUNDLE" "runnerdeck-${GITHUB_REF_NAME}-image.cdx.json.sigstore.json"
-          gh release upload "${GITHUB_REF_NAME}" \
-            "runnerdeck-${GITHUB_REF_NAME}-image.cdx.json" \
-            "runnerdeck-${GITHUB_REF_NAME}-image.cdx.json.sigstore.json" \
-            "runnerdeck-${GITHUB_REF_NAME}.zip.sha256" \
-            --clobber
+          cp bin/install.sh install.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-source
+          path: |
+            install.sh
+            runnerdeck-${{ github.ref_name }}.zip
+            runnerdeck-${{ github.ref_name }}.zip.sha256
+            runnerdeck-${{ github.ref_name }}.zip.sigstore.json
+            runnerdeck-${{ github.ref_name }}.cdx.json
+            runnerdeck-${{ github.ref_name }}.cdx.json.sigstore.json
+            runnerdeck-${{ github.ref_name }}-image.cdx.json
+            runnerdeck-${{ github.ref_name }}-image.cdx.json.sigstore.json
 
   windows-package:
     name: Build and publish the Windows installer
@@ -188,18 +180,19 @@ jobs:
         with:
           subject-path: dist/RunnerDeck-*-windows-x64-setup.exe
 
-      - name: Attach the installer, its checksum and the attestation to the release
+      - name: Save the installer for the release
         shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
-        run: |
-          bundle="dist/RunnerDeck-windows-x64.sigstore.json"
-          cp "$ATTESTATION_BUNDLE" "${bundle}"
-          gh release upload "${GITHUB_REF_NAME}" \
-            dist/RunnerDeck-*-windows-x64-setup.exe \
-            dist/SHA256SUMS-windows-x64 \
-            "${bundle}" --clobber
+        run: cp "$ATTESTATION_BUNDLE" dist/RunnerDeck-windows-x64.sigstore.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-windows
+          path: |
+            dist/RunnerDeck-*-windows-x64-setup.exe
+            dist/SHA256SUMS-windows-x64
+            dist/RunnerDeck-windows-x64.sigstore.json
 
   linux-package:
     name: Build and publish the Debian package and Homebrew formula
@@ -215,16 +208,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fetch the release source archive
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release download "${GITHUB_REF_NAME}" --pattern "runnerdeck-${GITHUB_REF_NAME}.zip" --dir "${RUNNER_TEMP}"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-source
+          path: ${{ runner.temp }}/release-source
 
       - name: Build the Debian package and the Homebrew formula
         run: |
           python3 tools/package/test_package.py
           python3 tools/package/build.py --target linux-deb --target brew-formula \
-            --source-zip "${RUNNER_TEMP}/runnerdeck-${GITHUB_REF_NAME}.zip" --tag "${GITHUB_REF_NAME}"
+            --source-zip "${RUNNER_TEMP}/release-source/runnerdeck-${GITHUB_REF_NAME}.zip" --tag "${GITHUB_REF_NAME}"
 
       - name: Check the formula is valid Ruby
         run: ruby -c dist/runnerdeck.rb
@@ -240,22 +233,46 @@ jobs:
             dist/RunnerDeck-*-linux-all.deb
             dist/runnerdeck.rb
 
-      - name: Attach the package, the formula and their checksums to the release
+      - name: Save the package and the formula for the release
+        env:
+          ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$ATTESTATION_BUNDLE" dist/RunnerDeck-linux-all.sigstore.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-linux
+          path: |
+            dist/RunnerDeck-*-linux-all.deb
+            dist/SHA256SUMS-linux-all
+            dist/runnerdeck.rb
+            dist/RunnerDeck-linux-all.sigstore.json
+
+  publish:
+    name: Publish the GitHub release
+    needs: [release, windows-package, linux-package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
-          bundle="dist/RunnerDeck-linux-all.sigstore.json"
-          cp "$ATTESTATION_BUNDLE" "${bundle}"
-          gh release upload "${GITHUB_REF_NAME}" \
-            dist/RunnerDeck-*-linux-all.deb \
-            dist/SHA256SUMS-linux-all \
-            dist/runnerdeck.rb \
-            "${bundle}" --clobber
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --notes "Verify: \`sha256sum -c runnerdeck-${GITHUB_REF_NAME}.zip.sha256\`. Verify build provenance: \`gh attestation verify runnerdeck-${GITHUB_REF_NAME}.zip -o AnikethTS\` (or via the attached .sigstore.json bundle). Container: \`docker pull ghcr.io/anikethts/runnerdeck:${GITHUB_REF_NAME}\`."
 
   homebrew-tap:
     name: Update the Homebrew tap
-    needs: linux-package
+    needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -98,6 +98,106 @@ final class Updater
         };
     }
 
+    /**
+     * The newest release, newer than this copy, that has the file this install
+     * method downloads. A tag can be GitHub's latest release before that file
+     * exists: the zip is attached first, and the Debian package, Windows
+     * installer, and Homebrew formula come from later jobs. Null means the
+     * listing succeeded and no such release is newer than this copy. The
+     * published tag is returned when the listing cannot be read.
+     *
+     * @return ?string
+     */
+    private function chooseRelease(string $method, string $current, string $published): ?string
+    {
+        $releases = $this->releasePackages();
+        if ($releases === null) {
+            return $published;
+        }
+        foreach ($releases as $release) {
+            if (!version_compare($release['version'], $current, '>')) {
+                continue;
+            }
+            if (self::hasPackage($method, $release['version'], $release['assets'])) {
+                return $release['version'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return ?list<array{version: string, assets: list<string>}>
+     */
+    private function releasePackages(): ?array
+    {
+        $got = Shell::exec([
+            Config::ghBinary(), 'api', 'repos/' . self::REPO . '/releases?per_page=20',
+            '--jq', '[.[] | select(.draft == false and .prerelease == false)'
+                . ' | {tag: .tag_name, assets: [.assets[].name]}]',
+        ], 30);
+        if ($got['code'] !== 0) {
+            return null;
+        }
+        $data = json_decode($got['stdout'], true);
+        if (!is_array($data) || !array_is_list($data)) {
+            return null;
+        }
+        $releases = [];
+        foreach ($data as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $version = ltrim((string) ($row['tag'] ?? ''), 'v');
+            if (preg_match('/^\d+\.\d+\.\d+$/', $version) !== 1) {
+                continue;
+            }
+            $assets = [];
+            $rawAssets = $row['assets'] ?? [];
+            if (is_array($rawAssets)) {
+                foreach ($rawAssets as $name) {
+                    if (is_string($name)) {
+                        $assets[] = $name;
+                    }
+                }
+            }
+            $releases[] = ['version' => $version, 'assets' => $assets];
+        }
+
+        return $releases;
+    }
+
+    /** @param list<string> $assets */
+    private static function hasPackage(string $method, string $version, array $assets): bool
+    {
+        if ($method === 'brew') {
+            return in_array('runnerdeck.rb', $assets, true);
+        }
+        $needed = self::assetsFor($method, $version);
+        if ($needed === null) {
+            return false;
+        }
+
+        return in_array($needed['asset'], $assets, true) && in_array($needed['sums'], $assets, true);
+    }
+
+    private function packageGap(string $method, string $published, ?string $chosen, string $current): string
+    {
+        $package = match ($method) {
+            'deb' => 'Debian package',
+            'windows' => 'Windows installer',
+            'zip' => 'release zip',
+            'brew' => 'Homebrew formula',
+            default => 'package',
+        };
+        $missing = "RunnerDeck {$published} does not include the {$package} yet";
+        if ($chosen === null) {
+            return "{$missing}, so this copy stays on {$current}.";
+        }
+
+        return "{$missing}. Updating to {$chosen}, the newest release that does.";
+    }
+
     public function run(
         bool $checkOnly,
         bool $assumeYes,
@@ -117,8 +217,32 @@ final class Updater
         if (!$info['update_available']) {
             return $this->finish($json, $info + ['ok' => true], "RunnerDeck {$info['current']} is up to date.", 0);
         }
-        $latest = (string) $info['latest'];
+        $published = (string) $info['latest'];
+        $latest = $published;
+        $note = null;
+        if (self::assetsFor($method, $published) !== null || $method === 'brew') {
+            $chosen = $this->chooseRelease($method, (string) $info['current'], $published);
+            if ($chosen === null) {
+                $info['update_available'] = false;
+                $info['published'] = $published;
+                return $this->finish(
+                    $json,
+                    $info + ['ok' => true],
+                    $this->packageGap($method, $published, null, (string) $info['current']),
+                    0,
+                );
+            }
+            $latest = $chosen;
+            $info['latest'] = $chosen;
+            if ($chosen !== $published) {
+                $info['published'] = $published;
+                $note = $this->packageGap($method, $published, $chosen, (string) $info['current']);
+            }
+        }
         $headline = "RunnerDeck {$latest} is available (you have {$info['current']}).";
+        if ($note !== null) {
+            $headline = $note . ' ' . $headline;
+        }
         if ($checkOnly) {
             return $this->finish($json, $info + ['ok' => true], $headline . ' Run: runnerdeck update', 0);
         }

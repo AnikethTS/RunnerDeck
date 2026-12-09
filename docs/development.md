@@ -66,7 +66,10 @@ compares dashboard, Settings, Add Runner, and live-log screenshots to
 `.github/screenshots/` (and those files must match `docs/screenshots/`).
 `Smoke · Docker image` and `.github/workflows/release.yml` scan the
 image with Trivy 0.76.2 (CRITICAL/HIGH, unfixed ignored). The release workflow
-pushes `ghcr.io/anikethts/runnerdeck` only after that scan passes.
+pushes `ghcr.io/anikethts/runnerdeck` only after that scan passes, and it
+creates the GitHub release only after that push, the Windows installer, and
+the Debian package have all succeeded. A failed scan or package build does
+not publish a release.
 
 The `e2e-real-runner` job registers a real ephemeral runner on Linux, macOS and Windows hosted runners, dispatches `tools/ci/e2e-probe-workflow.yml` onto it, and waits for the job to pass. It needs a dedicated, throwaway test repository containing a copy of `tools/ci/e2e-probe-workflow.yml` at `.github/workflows/runnerdeck-e2e.yml` (copied once by hand, so the token never needs the Workflows permission), a repository variable `E2E_REPO` (`owner/repo`), and a secret `E2E_RUNNER_TOKEN`: a fine-grained token limited to that one repo with Administration, Actions and Contents read/write. Keep that repo private and empty of anything else, since a runner executes its workflows. Without the secret or variable the job fails. Pull requests from forks skip it, because they never receive the secret. Fork pull requests never get the secret.
 
