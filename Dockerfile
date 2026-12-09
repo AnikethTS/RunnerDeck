@@ -10,6 +10,14 @@ FROM php:8.6.0-cli-bookworm@sha256:2f60422782f43c2c09507de56c8e9085aebcde8c8316b
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         linux-libc-dev=6.1.194-1 \
+        bsdutils=1:2.38.1-5+deb12u4 \
+        libblkid1=2.38.1-5+deb12u4 \
+        libmount1=2.38.1-5+deb12u4 \
+        libsmartcols1=2.38.1-5+deb12u4 \
+        libuuid1=2.38.1-5+deb12u4 \
+        mount=2.38.1-5+deb12u4 \
+        util-linux=2.38.1-5+deb12u4 \
+        util-linux-extra=2.38.1-5+deb12u4 \
         libpam0g libpam-modules libpam-modules-bin libpam-runtime \
         libzstd1 \
     && apt-get install -y --no-install-recommends \

@@ -14,6 +14,7 @@ follows [SemVer](https://semver.org/).
 
 ### Security
 
+- The Docker image upgrades Debian `util-linux` and the libraries built with it (`bsdutils`, `libblkid1`, `libmount1`, `libsmartcols1`, `libuuid1`, `mount`, `util-linux-extra`) to 2.38.1-5+deb12u4 so the image scan is not blocked by CVE-2026-53613.
 - The Docker image upgrades Debian `linux-libc-dev` to 6.1.194-1 so the image scan is not blocked by CVE-2026-139281. The 2.4.0 release scan reused an older image layer still on 6.1.192-3, so 2.4.0 did not publish its container image, Windows installer, or Debian package. 2.4.1 contains everything in 2.4.0 and publishes them.
 
 ## [2.4.0] - 2026-12-09
