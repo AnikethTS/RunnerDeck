@@ -8,6 +8,10 @@ follows [SemVer](https://semver.org/).
 
 ## [2.4.1] - 2026-12-09
 
+### Fixed
+
+- `runnerdeck update` installs the newest release that includes this copy's package. A newer tag that does not have the Debian package, Windows installer, Homebrew formula, or release zip yet is skipped, and the command names that tag. The copy stays put when no newer release has the package.
+
 ### Security
 
 - The Docker image upgrades Debian `linux-libc-dev` to 6.1.194-1 so the image scan is not blocked by CVE-2026-139281. The 2.4.0 release scan reused an older image layer still on 6.1.192-3, so 2.4.0 did not publish its container image, Windows installer, or Debian package. 2.4.1 contains everything in 2.4.0 and publishes them.

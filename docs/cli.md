@@ -136,7 +136,11 @@ runnerdeck update            # asks, then upgrades
 runnerdeck update --yes      # no prompt
 ```
 
-`update` only installs the latest release. To install an older one, see
+`update` installs the newest release that includes the package for this copy.
+A newer tag can be published before that package exists: the zip is attached
+first, and the Debian package, Windows installer, and Homebrew formula follow.
+That tag is skipped, the command names it, and the newest release that has
+the package is installed. To install an older one on purpose, see
 [Upgrading and rolling back](getting-started.md#upgrading-and-rolling-back).
 
 `update` reads the latest release from GitHub (through `gh`), works out how

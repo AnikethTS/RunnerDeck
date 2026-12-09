@@ -109,6 +109,98 @@ final class UpdaterTest extends TestCase
         $this->assertSame('deb', $data['method']);
     }
 
+    public function testAReleaseMissingThisPackageFallsBackToThePreviousOne(): void
+    {
+        $downloaded = null;
+        Shell::fake(function (array $cmd) use (&$downloaded): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, 'releases/latest')) {
+                return ['code' => 0, 'stdout' => '{"tag_name":"v99.1.0"}', 'stderr' => ''];
+            }
+            if (str_contains($joined, 'releases?per_page')) {
+                return ['code' => 0, 'stdout' => json_encode([
+                    ['tag' => 'v99.1.0', 'assets' => ['runnerdeck-v99.1.0.zip', 'runnerdeck-v99.1.0.zip.sha256']],
+                    [
+                        'tag' => 'v99.0.0',
+                        'assets' => [
+                            'RunnerDeck-99.0.0-linux-all.deb',
+                            'SHA256SUMS-linux-all',
+                            'runnerdeck.rb',
+                        ],
+                    ],
+                ]), 'stderr' => ''];
+            }
+            if (in_array('download', $cmd, true)) {
+                $downloaded = $joined;
+                $dir = $cmd[array_search('--dir', $cmd, true) + 1];
+                $name = 'RunnerDeck-99.0.0-linux-all.deb';
+                file_put_contents("$dir/$name", 'deb-bytes');
+                file_put_contents("$dir/SHA256SUMS-linux-all", hash('sha256', 'deb-bytes') . "  $name\n");
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            return ['code' => 0, 'stdout' => 'verified', 'stderr' => ''];
+        });
+
+        [$code, $out] = $this->update(['check' => true, 'json' => true], 'deb');
+        $data = json_decode($out, true);
+        $this->assertSame(0, $code);
+        $this->assertSame('99.0.0', $data['latest']);
+        $this->assertSame('99.1.0', $data['published']);
+
+        [$code, $out] = $this->update(['yes' => true], 'deb');
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('does not include the Debian package yet', $out);
+        $this->assertStringContainsString('Updating to 99.0.0', $out);
+        $this->assertIsString($downloaded);
+        $this->assertStringContainsString('v99.0.0', $downloaded);
+        $this->assertStringNotContainsString('v99.1.0', $downloaded);
+        $this->assertStringContainsString('RunnerDeck-99.0.0-linux-all.deb', implode(' ', $this->ran[0]));
+    }
+
+    public function testANewerTagWithNoPackageForThisInstallChangesNothing(): void
+    {
+        Shell::fake(function (array $cmd): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, 'releases/latest')) {
+                return ['code' => 0, 'stdout' => '{"tag_name":"v99.1.0"}', 'stderr' => ''];
+            }
+            if (str_contains($joined, 'releases?per_page')) {
+                return ['code' => 0, 'stdout' => json_encode([
+                    ['tag' => 'v99.1.0', 'assets' => ['runnerdeck-v99.1.0.zip']],
+                    ['tag' => 'v99.0.0', 'assets' => ['runnerdeck.rb']],
+                ]), 'stderr' => ''];
+            }
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+        [$code, $out, $err] = $this->update(['yes' => true], 'windows');
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('does not include the Windows installer yet', $out . $err);
+        $this->assertStringContainsString('stays on', $out . $err);
+        $this->assertSame([], $this->ran);
+    }
+
+    public function testHomebrewSkipsAReleaseThatHasNoFormula(): void
+    {
+        Shell::fake(function (array $cmd): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, 'releases/latest')) {
+                return ['code' => 0, 'stdout' => '{"tag_name":"v99.1.0"}', 'stderr' => ''];
+            }
+            if (str_contains($joined, 'releases?per_page')) {
+                return ['code' => 0, 'stdout' => json_encode([
+                    ['tag' => 'v99.1.0', 'assets' => ['runnerdeck-v99.1.0.zip']],
+                    ['tag' => 'v99.0.0', 'assets' => ['runnerdeck.rb']],
+                ]), 'stderr' => ''];
+            }
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+        [$code, $out] = $this->update(['yes' => true], 'brew');
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('does not include the Homebrew formula yet', $out);
+        $this->assertStringContainsString('Updating to 99.0.0', $out);
+        $this->assertSame(['brew', 'upgrade', 'anikethts/runnerdeck/runnerdeck'], $this->ran[0]);
+    }
+
     public function testJsonUpdateWithoutYesIsRefused(): void
     {
         $this->latest('99.0.0');
