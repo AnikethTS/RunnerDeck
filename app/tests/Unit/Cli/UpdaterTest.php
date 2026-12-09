@@ -201,6 +201,86 @@ final class UpdaterTest extends TestCase
         $this->assertSame(['brew', 'upgrade', 'anikethts/runnerdeck/runnerdeck'], $this->ran[0]);
     }
 
+    public function testAFailedReleaseListingKeepsThePublishedTag(): void
+    {
+        $downloaded = null;
+        Shell::fake(function (array $cmd) use (&$downloaded): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, 'releases/latest')) {
+                return ['code' => 0, 'stdout' => '{"tag_name":"v99.0.0"}', 'stderr' => ''];
+            }
+            if (str_contains($joined, 'releases?per_page')) {
+                return ['code' => 1, 'stdout' => '', 'stderr' => 'temporary failure'];
+            }
+            if (in_array('download', $cmd, true)) {
+                $downloaded = $joined;
+                $dir = $cmd[array_search('--dir', $cmd, true) + 1];
+                $name = 'RunnerDeck-99.0.0-linux-all.deb';
+                file_put_contents("$dir/$name", 'deb-bytes');
+                file_put_contents("$dir/SHA256SUMS-linux-all", hash('sha256', 'deb-bytes') . "  $name\n");
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            return ['code' => 0, 'stdout' => 'verified', 'stderr' => ''];
+        });
+        [$code, $out] = $this->update(['yes' => true], 'deb');
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('RunnerDeck 99.0.0 is available', $out);
+        $this->assertStringNotContainsString('does not include', $out);
+        $this->assertIsString($downloaded);
+        $this->assertStringContainsString('v99.0.0', $downloaded);
+    }
+
+    public function testTheReleaseListingSkipsRowsThatAreNotInstallableVersions(): void
+    {
+        Shell::fake(function (array $cmd): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, 'releases/latest')) {
+                return ['code' => 0, 'stdout' => '{"tag_name":"v99.1.0"}', 'stderr' => ''];
+            }
+            if (str_contains($joined, 'releases?per_page')) {
+                return ['code' => 0, 'stdout' => json_encode([
+                    'not-a-release',
+                    ['tag' => 'v99.2.0-RC1', 'assets' => ['runnerdeck.rb']],
+                    ['tag' => 'v1.0.0', 'assets' => 'not-a-list'],
+                    [
+                        'tag' => 'v99.0.0',
+                        'assets' => [99, 'runnerdeck-v99.0.0.zip', 'runnerdeck-v99.0.0.zip.sha256'],
+                    ],
+                ]), 'stderr' => ''];
+            }
+            if (in_array('download', $cmd, true)) {
+                $dir = $cmd[array_search('--dir', $cmd, true) + 1];
+                $name = 'runnerdeck-v99.0.0.zip';
+                file_put_contents("$dir/$name", 'zip-bytes');
+                file_put_contents("$dir/$name.sha256", hash('sha256', 'zip-bytes') . "  $name\n");
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            if (($cmd[0] ?? '') === 'unzip') {
+                $dest = $cmd[array_search('-d', $cmd, true) + 1] . '/runnerdeck-v99.0.0';
+                mkdir($dest, 0755, true);
+                file_put_contents($dest . '/runnerdeck', "#!/bin/sh\n");
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            return ['code' => 0, 'stdout' => 'verified', 'stderr' => ''];
+        });
+        $root = $this->tmp() . '/share';
+        mkdir($root, 0755, true);
+        [$code, $out] = $this->update(['yes' => true], 'zip', '', 0, $root);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('does not include the release zip yet', $out);
+        $this->assertStringContainsString('Updating to 99.0.0', $out);
+    }
+
+    public function testPackageGuardsRejectAnInstallTypeWithNoFiles(): void
+    {
+        $updater = new Updater(fopen('php://memory', 'w+'), fopen('php://memory', 'w+'), fopen('php://memory', 'r'));
+        $hasPackage = new \ReflectionMethod($updater, 'hasPackage');
+        $this->assertFalse($hasPackage->invoke(null, 'git', '1.2.3', ['runnerdeck.rb']));
+        $gap = new \ReflectionMethod($updater, 'packageGap');
+        $text = $gap->invoke($updater, 'git', '9.9.9', null, '1.0.0');
+        $this->assertSame('RunnerDeck 9.9.9 does not include the package yet, so this copy stays on 1.0.0.', $text);
+    }
+
     public function testJsonUpdateWithoutYesIsRefused(): void
     {
         $this->latest('99.0.0');
