@@ -1,0 +1,62 @@
+name: Published image scan
+
+# CI scans an image built from source and the release scans once before it
+# pushes. Neither sees a CVE disclosed after the release, so this pulls the
+# image people actually run and scans it again every week.
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Security · Published image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IMAGE: ghcr.io/anikethts/runnerdeck:latest
+    steps:
+      - name: Pull the published image
+        run: |
+          docker pull "$IMAGE"
+          {
+            echo "### Published image"
+            echo
+            echo "\`$IMAGE\` resolves to:"
+            echo
+            echo '```'
+            docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # A fixable HIGH or CRITICAL finding fails the run, which GitHub reports
+      # to the repository's maintainers as a failed scheduled workflow.
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: ${{ env.IMAGE }}
+          format: table
+          output: trivy-report.txt
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Show the findings in the run summary
+        if: always()
+        run: |
+          [ -s trivy-report.txt ] || exit 0
+          {
+            echo "### Trivy findings"
+            echo
+            echo '```'
+            cat trivy-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
