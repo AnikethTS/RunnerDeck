@@ -71,6 +71,12 @@ creates the GitHub release only after that push, the Windows installer, and
 the Debian package have all succeeded. A failed scan or package build does
 not publish a release.
 
+**Published image scan** (`.github/workflows/published-image-scan.yml`) pulls
+`ghcr.io/anikethts/runnerdeck:latest` every Monday and runs the same Trivy
+settings against it, so a CVE disclosed after a release still shows up. A
+fixable HIGH or CRITICAL finding fails the run, and the run summary lists the
+image digest and the findings. It can also be started from the Actions tab.
+
 The same workflow has a **dry run**. It starts from **Actions → Release → Run
 workflow** and on any pull request that changes the workflow, the `Dockerfile`,
 `bin/install.sh`, `tools/package/`, `packaging/` or `desktop/`. It builds the
