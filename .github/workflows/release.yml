@@ -4,9 +4,28 @@ on:
   push:
     tags:
       - "v*.*.*"
+  # A dry run: the same build, scan, packaging and hand-off to the publish job,
+  # with nothing pushed, attested or released. Run it before tagging.
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "Dockerfile"
+      - "bin/install.sh"
+      - "tools/package/**"
+      - "packaging/**"
+      - "desktop/**"
 
 permissions:
   contents: read
+
+env:
+  # A dry run has no tag, so it builds under a made-up one.
+  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0-dryrun' }}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
   release:
@@ -26,7 +45,7 @@ jobs:
 
       - name: Build release archive
         run: |
-          VERSION="${GITHUB_REF_NAME}"
+          VERSION="${RELEASE_TAG}"
           STAGE_DIR="$(mktemp -d)/runnerdeck-${VERSION}"
           mkdir -p "$STAGE_DIR"
           rsync -a \
@@ -44,42 +63,47 @@ jobs:
         with:
           path: .
           format: cyclonedx-json
-          output-file: runnerdeck-${{ github.ref_name }}.cdx.json
+          output-file: runnerdeck-${{ env.RELEASE_TAG }}.cdx.json
           upload-artifact: false
           upload-release-assets: false
 
       - name: Checksum the archive and the source SBOM
         run: |
           sha256sum \
-            "runnerdeck-${GITHUB_REF_NAME}.zip" \
-            "runnerdeck-${GITHUB_REF_NAME}.cdx.json" \
-            > "runnerdeck-${GITHUB_REF_NAME}.zip.sha256"
+            "runnerdeck-${RELEASE_TAG}.zip" \
+            "runnerdeck-${RELEASE_TAG}.cdx.json" \
+            > "runnerdeck-${RELEASE_TAG}.zip.sha256"
 
       - name: Attest build provenance
         id: attest
+        if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: "runnerdeck-${{ github.ref_name }}.zip"
+          subject-path: "runnerdeck-${{ env.RELEASE_TAG }}.zip"
 
       - name: Attach the attestation bundle as a release asset
         env:
           ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
-        run: cp "$ATTESTATION_BUNDLE" "runnerdeck-${GITHUB_REF_NAME}.zip.sigstore.json"
+        if: github.ref_type == 'tag'
+        run: cp "$ATTESTATION_BUNDLE" "runnerdeck-${RELEASE_TAG}.zip.sigstore.json"
 
       - name: Attest the source SBOM
         id: attest-sbom
+        if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: runnerdeck-${{ github.ref_name }}.cdx.json
+          subject-path: runnerdeck-${{ env.RELEASE_TAG }}.cdx.json
 
       - name: Save the source SBOM attestation
         env:
           ATTESTATION_BUNDLE: ${{ steps.attest-sbom.outputs.bundle-path }}
-        run: cp "$ATTESTATION_BUNDLE" "runnerdeck-${GITHUB_REF_NAME}.cdx.json.sigstore.json"
+        if: github.ref_type == 'tag'
+        run: cp "$ATTESTATION_BUNDLE" "runnerdeck-${RELEASE_TAG}.cdx.json.sigstore.json"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      - if: github.ref_type == 'tag'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -106,10 +130,11 @@ jobs:
           ignore-unfixed: true
 
       - name: Publish the image after the scan passes
+        if: github.ref_type == 'tag'
         run: |
-          docker tag runnerdeck:release "ghcr.io/anikethts/runnerdeck:${GITHUB_REF_NAME}"
+          docker tag runnerdeck:release "ghcr.io/anikethts/runnerdeck:${RELEASE_TAG}"
           docker tag runnerdeck:release ghcr.io/anikethts/runnerdeck:latest
-          docker push "ghcr.io/anikethts/runnerdeck:${GITHUB_REF_NAME}"
+          docker push "ghcr.io/anikethts/runnerdeck:${RELEASE_TAG}"
           docker push ghcr.io/anikethts/runnerdeck:latest
 
       - name: Generate the image SBOM
@@ -117,23 +142,26 @@ jobs:
         with:
           image: runnerdeck:release
           format: cyclonedx-json
-          output-file: runnerdeck-${{ github.ref_name }}-image.cdx.json
+          output-file: runnerdeck-${{ env.RELEASE_TAG }}-image.cdx.json
           upload-artifact: false
           upload-release-assets: false
 
       - name: Checksum and attest the image SBOM
         id: attest-image-sbom
+        if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: runnerdeck-${{ github.ref_name }}-image.cdx.json
+          subject-path: runnerdeck-${{ env.RELEASE_TAG }}-image.cdx.json
 
       - name: Save the image SBOM for the release
         env:
           ATTESTATION_BUNDLE: ${{ steps.attest-image-sbom.outputs.bundle-path }}
         run: |
-          sha256sum "runnerdeck-${GITHUB_REF_NAME}-image.cdx.json" \
-            >> "runnerdeck-${GITHUB_REF_NAME}.zip.sha256"
-          cp "$ATTESTATION_BUNDLE" "runnerdeck-${GITHUB_REF_NAME}-image.cdx.json.sigstore.json"
+          sha256sum "runnerdeck-${RELEASE_TAG}-image.cdx.json" \
+            >> "runnerdeck-${RELEASE_TAG}.zip.sha256"
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            cp "$ATTESTATION_BUNDLE" "runnerdeck-${RELEASE_TAG}-image.cdx.json.sigstore.json"
+          fi
           cp bin/install.sh install.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -141,13 +169,13 @@ jobs:
           name: release-source
           path: |
             install.sh
-            runnerdeck-${{ github.ref_name }}.zip
-            runnerdeck-${{ github.ref_name }}.zip.sha256
-            runnerdeck-${{ github.ref_name }}.zip.sigstore.json
-            runnerdeck-${{ github.ref_name }}.cdx.json
-            runnerdeck-${{ github.ref_name }}.cdx.json.sigstore.json
-            runnerdeck-${{ github.ref_name }}-image.cdx.json
-            runnerdeck-${{ github.ref_name }}-image.cdx.json.sigstore.json
+            runnerdeck-${{ env.RELEASE_TAG }}.zip
+            runnerdeck-${{ env.RELEASE_TAG }}.zip.sha256
+            runnerdeck-${{ env.RELEASE_TAG }}.zip.sigstore.json
+            runnerdeck-${{ env.RELEASE_TAG }}.cdx.json
+            runnerdeck-${{ env.RELEASE_TAG }}.cdx.json.sigstore.json
+            runnerdeck-${{ env.RELEASE_TAG }}-image.cdx.json
+            runnerdeck-${{ env.RELEASE_TAG }}-image.cdx.json.sigstore.json
 
   windows-package:
     name: Build and publish the Windows installer
@@ -176,6 +204,7 @@ jobs:
 
       - name: Attest build provenance
         id: attest
+        if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/RunnerDeck-*-windows-x64-setup.exe
@@ -184,6 +213,7 @@ jobs:
         shell: bash
         env:
           ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        if: github.ref_type == 'tag'
         run: cp "$ATTESTATION_BUNDLE" dist/RunnerDeck-windows-x64.sigstore.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -217,7 +247,7 @@ jobs:
         run: |
           python3 tools/package/test_package.py
           python3 tools/package/build.py --target linux-deb --target brew-formula \
-            --source-zip "${RUNNER_TEMP}/release-source/runnerdeck-${GITHUB_REF_NAME}.zip" --tag "${GITHUB_REF_NAME}"
+            --source-zip "${RUNNER_TEMP}/release-source/runnerdeck-${RELEASE_TAG}.zip" --tag "${RELEASE_TAG}"
 
       - name: Check the formula is valid Ruby
         run: ruby -c dist/runnerdeck.rb
@@ -227,6 +257,7 @@ jobs:
 
       - name: Attest build provenance
         id: attest
+        if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
@@ -236,6 +267,7 @@ jobs:
       - name: Save the package and the formula for the release
         env:
           ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        if: github.ref_type == 'tag'
         run: cp "$ATTESTATION_BUNDLE" dist/RunnerDeck-linux-all.sigstore.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -261,19 +293,49 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Check every release asset arrived
+        run: |
+          expected=(
+            install.sh
+            "runnerdeck-${RELEASE_TAG}.zip"
+            "runnerdeck-${RELEASE_TAG}.zip.sha256"
+            "runnerdeck-${RELEASE_TAG}.cdx.json"
+            "runnerdeck-${RELEASE_TAG}-image.cdx.json"
+            SHA256SUMS-windows-x64
+            SHA256SUMS-linux-all
+            runnerdeck.rb
+          )
+          ls dist/RunnerDeck-*-windows-x64-setup.exe dist/RunnerDeck-*-linux-all.deb > /dev/null
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            expected+=(
+              "runnerdeck-${RELEASE_TAG}.zip.sigstore.json"
+              "runnerdeck-${RELEASE_TAG}.cdx.json.sigstore.json"
+              "runnerdeck-${RELEASE_TAG}-image.cdx.json.sigstore.json"
+              RunnerDeck-windows-x64.sigstore.json
+              RunnerDeck-linux-all.sigstore.json
+            )
+          fi
+          missing=0
+          for f in "${expected[@]}"; do
+            [ -f "dist/$f" ] || { echo "::error::missing release asset: $f"; missing=1; }
+          done
+          exit "$missing"
+
       - name: Publish GitHub release
+        if: github.ref_type == 'tag'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # This job has no checkout, so gh cannot find the repository from a .git folder.
-          gh release create "${GITHUB_REF_NAME}" dist/* \
+          gh release create "${RELEASE_TAG}" dist/* \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "${GITHUB_REF_NAME}" \
+            --title "${RELEASE_TAG}" \
             --generate-notes \
-            --notes "Verify: \`sha256sum -c runnerdeck-${GITHUB_REF_NAME}.zip.sha256\`. Verify build provenance: \`gh attestation verify runnerdeck-${GITHUB_REF_NAME}.zip -o AnikethTS\` (or via the attached .sigstore.json bundle). Container: \`docker pull ghcr.io/anikethts/runnerdeck:${GITHUB_REF_NAME}\`."
+            --notes "Verify: \`sha256sum -c runnerdeck-${RELEASE_TAG}.zip.sha256\`. Verify build provenance: \`gh attestation verify runnerdeck-${RELEASE_TAG}.zip -o AnikethTS\` (or via the attached .sigstore.json bundle). Container: \`docker pull ghcr.io/anikethts/runnerdeck:${RELEASE_TAG}\`."
 
   homebrew-tap:
     name: Update the Homebrew tap
+    if: github.ref_type == 'tag'
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -290,7 +352,7 @@ jobs:
         if: env.TAP_TOKEN != ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release download "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --pattern runnerdeck.rb --dir "${RUNNER_TEMP}"
+        run: gh release download "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --pattern runnerdeck.rb --dir "${RUNNER_TEMP}"
 
       - name: Publish the formula to the tap
         if: env.TAP_TOKEN != ''
@@ -306,5 +368,5 @@ jobs:
             echo "The tap already has this formula."
             exit 0
           fi
-          git commit -m "runnerdeck ${GITHUB_REF_NAME}"
+          git commit -m "runnerdeck ${RELEASE_TAG}"
           git push origin HEAD:main

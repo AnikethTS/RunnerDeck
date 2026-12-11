@@ -6,6 +6,10 @@ follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The release workflow has a dry run, from the Actions tab or a pull request that changes release files. It builds, scans and packages everything and checks that every asset reaches the publish job, but pushes no image and creates no attestation or release.
+
 ### Security
 
 - The desktop module and the Docker image's Go toolchain move to 1.27.5, so govulncheck is no longer blocked by GO-2026-7052, GO-2026-7051, and GO-2026-7049 in the 1.27.4 standard library.
