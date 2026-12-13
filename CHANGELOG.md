@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- The container image is published for `linux/arm64` as well as `linux/amd64`. Each architecture is scanned before the image is pushed, and each has its own SBOM with a build-provenance attestation.
 - The release workflow has a dry run, from the Actions tab or a pull request that changes release files. It builds, scans and packages everything and checks that every asset reaches the publish job, but pushes no image and creates no attestation or release.
 
 ### Security

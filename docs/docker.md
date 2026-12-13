@@ -15,6 +15,9 @@ land in `../runnerdeck-data`). Mapping `-p 8090:8090` without TOTP no longer
 serves an open dashboard.
 
 Tagged releases publish `ghcr.io/anikethts/runnerdeck:<tag>` and `:latest`.
+Each tag covers `linux/amd64` and `linux/arm64` (ARM servers, Raspberry Pi
+with a 64-bit OS), and `docker pull` picks the one for the machine. Releases
+up to 2.4.0 are amd64 only.
 Compose uses that image. Building the `Dockerfile` on this machine is
 opt-in: comment in `build:` (that compiles `gh` and the PHP extensions
 and is what filled a small disk).

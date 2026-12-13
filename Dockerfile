@@ -1,7 +1,11 @@
-FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS gh
+# gh is cross-compiled on the build machine, so an arm64 image does not run Go
+# under emulation.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS gh
+ARG TARGETOS
+ARG TARGETARCH
 RUN apk add --no-cache git curl ca-certificates
 COPY tools/ci/build-gh.sh /tmp/build-gh.sh
-RUN sh /tmp/build-gh.sh /out/gh
+RUN GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" sh /tmp/build-gh.sh /out/gh
 
 # Debian, not Alpine. GitHub's runner is a glibc .NET program: config.sh
 # fails on Alpine looking for ld-linux-x86-64.so.2 and libicu.

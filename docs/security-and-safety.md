@@ -135,7 +135,8 @@ checksum, the downloaded file is still hashed against the pin.
 Each GitHub release also carries a CycloneDX SBOM.
 `runnerdeck-<version>.cdx.json` lists the PHP and JavaScript packages from
 the release zip (`app/composer.lock` and `package-lock.json`).
-`runnerdeck-<version>-image.cdx.json` lists the container image. Both are
+`runnerdeck-<version>-image.cdx.json` lists the amd64 container image and
+`runnerdeck-<version>-image-arm64.cdx.json` the arm64 one. All are
 named in `runnerdeck-v<version>.zip.sha256` and have a build-provenance
 attestation. Read one with `jq` or any CycloneDX tool (Grype,
 Dependency-Track). `runnerdeck update` checks the file's attestation with
