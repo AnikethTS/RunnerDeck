@@ -128,7 +128,7 @@ jobs:
           tags: runnerdeck:release
           build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           cache-from: type=gha,scope=release-amd64
-          cache-to: type=gha,mode=max,scope=release-amd64
+          cache-to: type=gha,mode=max,scope=release-amd64,ignore-error=true
 
       - name: Build the container image (arm64)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -140,7 +140,7 @@ jobs:
           tags: runnerdeck:release-arm64
           build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           cache-from: type=gha,scope=release-arm64
-          cache-to: type=gha,mode=max,scope=release-arm64
+          cache-to: type=gha,mode=max,scope=release-arm64,ignore-error=true
 
       - name: Scan the amd64 image before publishing
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
