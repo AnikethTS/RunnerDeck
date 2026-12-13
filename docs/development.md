@@ -65,7 +65,9 @@ CI (`.github/workflows/ci.yml`) also runs **Shellcheck** on `run.sh`,
 compares dashboard, Settings, Add Runner, and live-log screenshots to
 `.github/screenshots/` (and those files must match `docs/screenshots/`).
 `Smoke · Docker image` and `.github/workflows/release.yml` scan the
-image with Trivy 0.76.2 (CRITICAL/HIGH, unfixed ignored). The release workflow
+image with Trivy 0.76.2 (CRITICAL/HIGH, unfixed ignored). The release builds
+amd64 and arm64 (the latter under QEMU, with `gh` cross-compiled) and scans
+each one. The release workflow
 pushes `ghcr.io/anikethts/runnerdeck` only after that scan passes, and it
 creates the GitHub release only after that push, the Windows installer, and
 the Debian package have all succeeded. A failed scan or package build does
