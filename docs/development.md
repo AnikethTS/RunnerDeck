@@ -65,7 +65,10 @@ CI (`.github/workflows/ci.yml`) also runs **Shellcheck** on `run.sh`,
 compares dashboard, Settings, Add Runner, and live-log screenshots to
 `.github/screenshots/` (and those files must match `docs/screenshots/`).
 `Smoke · Docker image` and `.github/workflows/release.yml` scan the
-image with Trivy 0.76.2 (CRITICAL/HIGH, unfixed ignored). The release builds
+image with Trivy 0.76.2 (CRITICAL/HIGH, unfixed ignored). The image installs
+Debian security updates with `apt-get upgrade` and does not pin those package
+versions. Both builds pass a new `APT_REFRESH` on every run, so the apt layer
+is rebuilt instead of coming from the build cache. The release builds
 amd64 and arm64 (the latter under QEMU, with `gh` cross-compiled) and scans
 each one. The release workflow
 pushes `ghcr.io/anikethts/runnerdeck` only after that scan passes, and it

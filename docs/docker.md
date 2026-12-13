@@ -22,7 +22,8 @@ Compose uses that image. Building the `Dockerfile` on this machine is
 opt-in: comment in `build:` (that compiles `gh` and the PHP extensions
 and is what filled a small disk).
 
-The image is PHP 8.6.0 on Debian bookworm, with `gh` 2.105.0 built from
+The image is PHP 8.6.0 on Debian bookworm. Debian security updates are
+installed with `apt-get upgrade` and are not pinned to a version. `gh` 2.105.0 is built from
 the checksummed source and `golang.org/x/net` v0.63.0. GitHub's runner is
 a glibc program, so the image is not Alpine. It runs `./run.sh` (`php -S`,
 four workers) inside the container — same one-operator limits as a local

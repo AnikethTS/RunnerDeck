@@ -1153,6 +1153,7 @@ jobs:
           context: .
           load: true
           tags: runnerdeck:ci
+          build-args: APT_REFRESH=${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

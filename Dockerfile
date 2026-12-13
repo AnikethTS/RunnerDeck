@@ -11,20 +11,14 @@ RUN GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" sh /tmp/build-gh.sh /out/gh
 # fails on Alpine looking for ld-linux-x86-64.so.2 and libicu.
 FROM php:8.6.0-cli-bookworm@sha256:2f60422782f43c2c09507de56c8e9085aebcde8c8316b32332520383802115c4
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade \
-        linux-libc-dev=6.1.194-1 \
-        bsdutils=1:2.38.1-5+deb12u4 \
-        libblkid1=2.38.1-5+deb12u4 \
-        libmount1=2.38.1-5+deb12u4 \
-        libsmartcols1=2.38.1-5+deb12u4 \
-        libuuid1=2.38.1-5+deb12u4 \
-        mount=2.38.1-5+deb12u4 \
-        util-linux=2.38.1-5+deb12u4 \
-        util-linux-extra=2.38.1-5+deb12u4 \
-        libpam0g libpam-modules libpam-modules-bin libpam-runtime \
-        libzstd1 \
-    && apt-get install -y --no-install-recommends \
+# Security updates are taken from Debian as they are published. APT_REFRESH
+# changes on every CI and release build, so this layer is not reused from
+# the image cache after Debian has shipped a newer package.
+ARG APT_REFRESH=0
+RUN printf 'apt refresh %s\n' "${APT_REFRESH}" \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         bash ca-certificates curl tar git \
         libicu72 libkrb5-3 libssl3 zlib1g libsqlite3-0 \
         libsqlite3-dev \
