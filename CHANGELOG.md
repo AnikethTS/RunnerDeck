@@ -11,6 +11,10 @@ follows [SemVer](https://semver.org/).
 - The container image is published for `linux/arm64` as well as `linux/amd64`. Each architecture is scanned before the image is pushed, and each has its own SBOM with a build-provenance attestation.
 - The release workflow has a dry run, from the Actions tab or a pull request that changes release files. It builds, scans and packages everything and checks that every asset reaches the publish job, but pushes no image and creates no attestation or release.
 
+### Changed
+
+- The Docker image installs Debian security updates with `apt-get upgrade` instead of pinned package versions. CI and the release workflow rebuild that layer on every run, so a cached apt result cannot keep an old package.
+
 ### Security
 
 - A weekly workflow pulls the published `ghcr.io/anikethts/runnerdeck:latest` image and scans it with Trivy (fixable HIGH and CRITICAL findings), so a CVE disclosed after a release no longer goes unnoticed. A finding fails the run.

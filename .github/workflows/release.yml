@@ -22,6 +22,9 @@ permissions:
 env:
   # A dry run has no tag, so it builds under a made-up one.
   RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0-dryrun' }}
+  # New on every run, so the Dockerfile apt layer is rebuilt and then reused
+  # by the publish step that pushes the scanned image.
+  APT_REFRESH: ${{ github.run_id }}-${{ github.run_attempt }}
 
 concurrency:
   group: release-${{ github.ref }}
@@ -123,8 +126,9 @@ jobs:
           load: true
           push: false
           tags: runnerdeck:release
+          build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           cache-from: type=gha,scope=release-amd64
-          cache-to: type=gha,mode=max,scope=release-amd64
+          cache-to: type=gha,mode=max,scope=release-amd64,ignore-error=true
 
       - name: Build the container image (arm64)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -134,8 +138,9 @@ jobs:
           load: true
           push: false
           tags: runnerdeck:release-arm64
+          build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           cache-from: type=gha,scope=release-arm64
-          cache-to: type=gha,mode=max,scope=release-arm64
+          cache-to: type=gha,mode=max,scope=release-arm64,ignore-error=true
 
       - name: Scan the amd64 image before publishing
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -167,6 +172,7 @@ jobs:
           tags: |
             ghcr.io/anikethts/runnerdeck:${{ env.RELEASE_TAG }}
             ghcr.io/anikethts/runnerdeck:latest
+          build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           cache-from: |
             type=gha,scope=release-amd64
             type=gha,scope=release-arm64
