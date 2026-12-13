@@ -20,6 +20,10 @@ follows [SemVer](https://semver.org/).
 - A weekly workflow pulls the published `ghcr.io/anikethts/runnerdeck:latest` image and scans it with Trivy (fixable HIGH and CRITICAL findings), so a CVE disclosed after a release no longer goes unnoticed. A finding fails the run.
 - The desktop module and the Docker image's Go toolchain move to 1.27.5, so govulncheck is no longer blocked by GO-2026-7052, GO-2026-7051, and GO-2026-7049 in the 1.27.4 standard library.
 
+### Fixed
+
+- The one-line installer (`install.sh`) no longer stops with "checksum mismatch" on a good download. The release's checksum file also lists the SBOMs, which the installer does not download, so it now checks only the zip's line.
+
 ## [2.4.0] - 2026-12-09
 
 ### Added
