@@ -517,6 +517,22 @@ final class CrashWebhookTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testATelegramSendMessageWithoutAQueryStaysGeneric(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://api.telegram.org/bot123:abc/sendMessage');
+        $body = null;
+        \RunnerDeck\System\Shell::fake(function (array $cmd) use (&$body): array {
+            $body = $cmd[array_search('-d', $cmd, true) + 1];
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $decoded = json_decode((string) $body, true);
+        $this->assertSame('crash_loop', $decoded['event']);
+    }
+
+    #[RunInSeparateProcess]
     public function testAFailedTelegramDeliveryDoesNotLogTheBotToken(): void
     {
         mkdir($this->tmpDir, 0700, true);
