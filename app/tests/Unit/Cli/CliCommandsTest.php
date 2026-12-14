@@ -717,6 +717,14 @@ final class CliCommandsTest extends CliTestCase
 
     public function testWebhookTestSendsTheSavedUrlOrTheOneGiven(): void
     {
+        [$code, , $err] = $this->cli(['webhook']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck webhook test', $err);
+
+        [$code, , $err] = $this->cli(['webhook', 'test', 'https://example.com/a', 'extra']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck webhook test', $err);
+
         [$code, , $err] = $this->cli(['webhook', 'test']);
         $this->assertSame(1, $code);
         $this->assertStringContainsString('crash-webhook-url', $err);
