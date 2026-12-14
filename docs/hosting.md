@@ -133,8 +133,9 @@ localhost` request from a public IP is also refused. LAN Wi-Fi that
 uses the machine's own address is not skipped — add `192.168.0.0/16`
 (or your prefix) to the allowlist. `RUNNERDECK_TRUST_PROXY` still uses
 the left-most `X-Forwarded-For` hop for a non-loopback proxy; it is not
-a bypass. `health.php` and `metrics.php` stay HTTP 200 without the extra
-gate — restrict scrape sources at the proxy.
+a bypass. `health.php` and `metrics.php` use that same extra gate and
+still skip TOTP, so a local probe on `127.0.0.1` keeps working and a
+public hostname does not answer unless the allowlist or mTLS matches.
 
 Set the allowlist or “Require verified client certificate” on
 **Settings → Access**, or:
@@ -190,11 +191,13 @@ extra gate.
 
 `GET /health.php` returns `{"ok":true}` without TOTP and without the
 version string. Use it for a local uptime probe, not as a fingerprint
-of which release you run.
+of which release you run. On a public hostname it returns 403 until the
+IP allowlist or mTLS matches.
 
 `GET /metrics.php` is Prometheus text (pool size, pressure, queue cache,
-webhook outbox). Also unauthenticated. It does not call GitHub or fire
-webhooks. Restrict scrape sources the same way you restrict health.
+webhook outbox). It skips TOTP and does not call GitHub or fire
+webhooks. It uses the same extra gate as health, so scrape it from
+loopback or from an address on the allowlist.
 
 ## Docker
 

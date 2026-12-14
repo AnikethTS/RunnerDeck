@@ -77,11 +77,12 @@
   **Host pressure** also refuses
   new starts when the pool filesystem or free RAM (Linux MemAvailable, Windows FreePhysicalMemory) is below
   the Settings minimum (default 1 GiB disk, 256 MiB RAM). Running jobs
-  keep going. `app/public/health.php` stays an unauthenticated liveness
-  probe (`ok: true`) and adds `ready` plus `pressure` (and
-  `reboot_ready`) so a monitor can see the box should not take more
-  work. The pressure webhook is not sent from that probe.
-  `app/public/metrics.php` is a Prometheus scrape of local counters only.
+  keep going. `app/public/health.php` is a liveness probe (`ok: true`)
+  with `ready`, `pressure`, and `reboot_ready`, so a monitor can see
+  the box should not take more work. It skips TOTP. A public hostname
+  still needs the IP allowlist or mTLS. The pressure webhook is not
+  sent from that probe. `app/public/metrics.php` is a Prometheus scrape
+  of local counters only, with the same gate.
 - **Stop**, **Restart**, **Drain**, **Roll restart**, **Upgrade agents**,
   **Clear work**, and removing a GitHub-only runner ask before they run.
   The same dialog covers Stop all, Drain all, and the matching bulk

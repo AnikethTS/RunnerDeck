@@ -6,6 +6,9 @@ require __DIR__ . '/../src/bootstrap.php';
 
 use RunnerDeck\Host\HostMode;
 use RunnerDeck\Host\HostPressure;
+use RunnerDeck\Security\ClientGate;
+
+ClientGate::enforce('json');
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
