@@ -87,7 +87,14 @@ base="https://github.com/${REPO}/releases/download/${tag}"
 echo "Downloading RunnerDeck ${tag}..."
 curl -fsSL -o "$tmp/$zip" "${base}/${zip}"
 curl -fsSL -o "$tmp/$zip.sha256" "${base}/${zip}.sha256"
-(cd "$tmp" && sha_check "$zip.sha256") || {
+# The checksum file also lists files that are not downloaded here, so check only
+# the zip's line. No line for the zip fails, the same as a wrong one.
+(
+  cd "$tmp" &&
+    awk -v f="$zip" '$2 == f || $2 == "*" f' "$zip.sha256" >zip-only.sha256 &&
+    [ -s zip-only.sha256 ] &&
+    sha_check zip-only.sha256
+) || {
   echo "runnerdeck install: checksum mismatch; nothing was installed" >&2
   exit 1
 }

@@ -35,6 +35,8 @@ cat >"$fixture/runnerdeck-$tag/runnerdeck" <<'STUB'
 STUB
 chmod +x "$fixture/runnerdeck-$tag/runnerdeck"
 (cd "$fixture" && zip -qr "runnerdeck-$tag.zip" "runnerdeck-$tag")
+# The release's checksum file lists the SBOMs too, which the installer never
+# downloads, so the fixture has to list files that are not there.
 (
   cd "$fixture"
   if command -v sha256sum >/dev/null 2>&1; then
@@ -42,6 +44,9 @@ chmod +x "$fixture/runnerdeck-$tag/runnerdeck"
   else
     shasum -a 256 "runnerdeck-$tag.zip" >"runnerdeck-$tag.zip.sha256"
   fi
+  for sbom in "runnerdeck-$tag.cdx.json" "runnerdeck-$tag-image.cdx.json"; do
+    printf '%064d  %s\n' 0 "$sbom" >>"runnerdeck-$tag.zip.sha256"
+  done
 )
 
 cat >"$shims/curl" <<'SHIM'
@@ -57,7 +62,7 @@ while [ $# -gt 0 ]; do
 done
 case "$url" in
   */releases/latest) printf '{ "tag_name": "%s" }\n' "$FAKE_TAG" ;;
-  *.zip.sha256) cp "$FAKE_FIXTURE/runnerdeck-$FAKE_TAG.zip.sha256" "$out" ;;
+  *.zip.sha256) cp "$FAKE_FIXTURE/${FAKE_SUMS:-runnerdeck-$FAKE_TAG.zip.sha256}" "$out" ;;
   *.zip) cp "$FAKE_FIXTURE/runnerdeck-$FAKE_TAG.zip" "$out" ;;
   *) exit 22 ;;
 esac
@@ -126,5 +131,16 @@ pass "installs with one line when gh is signed out"
 run signedout-strict 1 FAKE_GH_AUTH=1 RUNNERDECK_REQUIRE_ATTESTATION=1
 installed signedout-strict && fail "signedout-strict: installed while signed out in strict mode"
 pass "strict mode refuses when gh is signed out"
+
+printf '%064d  runnerdeck-%s.zip\n' 0 "$tag" >"$fixture/wrong.sha256"
+run badsum 1 FAKE_SUMS=wrong.sha256
+installed badsum && fail "badsum: installed despite a wrong checksum"
+said "checksum mismatch; nothing was installed" badsum
+pass "installs nothing when the zip does not match its checksum"
+
+printf '%064d  runnerdeck-%s.cdx.json\n' 0 "$tag" >"$fixture/nozip.sha256"
+run nozip 1 FAKE_SUMS=nozip.sha256
+installed nozip && fail "nozip: installed with no checksum for the zip"
+pass "installs nothing when the checksum file does not list the zip"
 
 printf 'install smoke passed\n'
