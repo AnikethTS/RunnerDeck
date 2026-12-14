@@ -4,11 +4,12 @@ RunnerDeck's UI is just a client of its own API — `app/public/api.php`, plus
 standalone endpoints (`app/public/log_stream.php`, `app/public/download_log.php`,
 `app/public/download_applog.php`, `app/public/download_settings.php`,
 `app/public/download_bundle.php`)
-for streaming and downloading logs, `app/public/health.php` for an unauthenticated
-uptime probe (`ok` is always true if PHP ran; `ready` is false in
+for streaming and downloading logs, `app/public/health.php` for a liveness
+probe that skips TOTP (`ok` is always true if PHP ran; `ready` is false in
 maintenance, when host pressure refuses starts, or when
 `reboot_ready` is set), and `app/public/metrics.php` for Prometheus text
-(local only: no GitHub, no webhook). Everything here is `127.0.0.1`-only by
+(local only: no GitHub, no webhook, no TOTP). A public hostname 403s both
+until the IP allowlist or mTLS matches. Everything here is `127.0.0.1`-only by
 default (see [Safety notes](docs/security-and-safety.md#safety-notes)). Off
 loopback, TOTP is required in code — not only as a warning. On loopback with
 login off, "who can call this" is "who can reach this port". With TOTP on,
