@@ -96,6 +96,7 @@ final class AppLog
         $text = preg_replace('/--token\s+\S+/', '--token [redacted]', $text) ?? $text;
         $text = preg_replace('/\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{8,}/', '[redacted]', $text) ?? $text;
         $text = preg_replace('/\bgithub_pat_[A-Za-z0-9_]{8,}/', '[redacted]', $text) ?? $text;
+        $text = preg_replace('#(https?://api\.telegram\.org/bot)[^/\s]+#i', '$1[redacted]', $text) ?? $text;
         return $text;
     }
 

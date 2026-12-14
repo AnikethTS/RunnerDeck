@@ -84,6 +84,16 @@ final class AppLogTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testRedactStripsATelegramBotToken(): void
+    {
+        $raw = 'failed https://api.telegram.org/bot123456:AAH-secret/sendMessage?chat_id=1';
+        $this->assertSame(
+            'failed https://api.telegram.org/bot[redacted]/sendMessage?chat_id=1',
+            \RunnerDeck\Logging\AppLog::redact($raw)
+        );
+    }
+
+    #[RunInSeparateProcess]
     public function testErrorNeverWritesSecretsToTheFile(): void
     {
         putenv('RUNNERDECK_AUTH_TOTP_SECRET=JBSWY3DPEHPK3PXP');

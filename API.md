@@ -395,6 +395,7 @@ ids for the `bulk_*` actions).
 | `resize` | `count` (optional, default `10`, max `30`) | Same as `start_all` |
 | `clear_work` | `runner` | Deletes `_work` in the slot; `409` if the process is running |
 | `clear_applog` | — | Truncates `storage/runnerdeck.log` and `.1`, then writes `log.cleared` |
+| `test_webhook` | `crash_webhook_url` (`http://` or `https://`) | Sends one test notification to that URL and does not save it. `200` `{"ok":true,"message":"Test notification sent."}`, `422` when the URL is missing or not http(s), `502` `{"ok":false,"message":"Delivery failed: ..."}` when the post fails |
 
 Every action here responds `{"ok": true, "message": "..."}` on success (or
 `{"ok": true, "id": "runner-2", "message": "..."}` for `add_runner`

@@ -474,4 +474,79 @@ final class CrashWebhookTest extends TestCase
         $this->assertArrayHasKey('text', $decoded);
         $this->assertArrayNotHasKey('event', $decoded);
     }
+
+    #[RunInSeparateProcess]
+    public function testTelegramSendMessageGetsTextAndIsUnsigned(): void
+    {
+        $token = '123456789:AAH-telegram-token';
+        $url = 'https://api.telegram.org/bot' . $token . '/sendMessage?chat_id=42';
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=' . $url);
+        putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET=test-secret');
+        $cmd = null;
+        \RunnerDeck\System\Shell::fake(function (array $command) use (&$cmd): array {
+            $cmd = $command;
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $this->assertIsArray($cmd);
+        $this->assertStringNotContainsString('X-RunnerDeck-Signature', implode("\n", $cmd));
+        $body = $cmd[array_search('-d', $cmd, true) + 1];
+        $decoded = json_decode($body, true);
+        $this->assertSame(['text'], array_keys($decoded));
+        $this->assertArrayNotHasKey('event', $decoded);
+        $this->assertStringContainsString('acme-1', $decoded['text']);
+        $this->assertSame($url, $cmd[array_key_last($cmd)]);
+    }
+
+    #[RunInSeparateProcess]
+    public function testATelegramUrlWithoutChatIdStaysGeneric(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://api.telegram.org/bot123:abc/getMe');
+        $body = null;
+        \RunnerDeck\System\Shell::fake(function (array $cmd) use (&$body): array {
+            $body = $cmd[array_search('-d', $cmd, true) + 1];
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $decoded = json_decode((string) $body, true);
+        $this->assertSame('crash_loop', $decoded['event']);
+    }
+
+    #[RunInSeparateProcess]
+    public function testATelegramSendMessageWithoutAQueryStaysGeneric(): void
+    {
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://api.telegram.org/bot123:abc/sendMessage');
+        $body = null;
+        \RunnerDeck\System\Shell::fake(function (array $cmd) use (&$body): array {
+            $body = $cmd[array_search('-d', $cmd, true) + 1];
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $decoded = json_decode((string) $body, true);
+        $this->assertSame('crash_loop', $decoded['event']);
+    }
+
+    #[RunInSeparateProcess]
+    public function testAFailedTelegramDeliveryDoesNotLogTheBotToken(): void
+    {
+        mkdir($this->tmpDir, 0700, true);
+        $token = '123456789:AAH-telegram-token';
+        $url = 'https://api.telegram.org/bot' . $token . '/sendMessage?chat_id=-100';
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=' . $url);
+        \RunnerDeck\System\Shell::fake(function () use ($url): array {
+            return ['code' => 22, 'stdout' => '', 'stderr' => 'curl: (22) ' . $url . ' returned 401'];
+        });
+
+        \RunnerDeck\Alerting\CrashWebhook::notify('runner-1', 'acme-1');
+
+        $raw = (string) file_get_contents($this->tmpDir . '/runnerdeck.log');
+        $this->assertStringNotContainsString($token, $raw);
+        $this->assertStringContainsString('/bot[redacted]/', $raw);
+    }
 }

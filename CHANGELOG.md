@@ -8,6 +8,8 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- Crash alerts can go to a Telegram bot. A `sendMessage` URL gets `{"text":"..."}` and is not signed. The bot token is redacted from the app log. [Alerts](docs/alerts.md) covers Slack, Discord, ntfy, and Telegram, including which events fire, how to test, retries, and how to check a signed generic webhook.
+- `API.md` documents `test_webhook`. A unit test fails when a registered API action is missing from that file.
 - The container image is published for `linux/arm64` as well as `linux/amd64`. Each architecture is scanned before the image is pushed, and each has its own SBOM with a build-provenance attestation.
 - The release workflow has a dry run, from the Actions tab or a pull request that changes release files. It builds, scans and packages everything and checks that every asset reaches the publish job, but pushes no image and creates no attestation or release.
 
