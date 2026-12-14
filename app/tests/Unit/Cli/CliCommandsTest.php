@@ -18,7 +18,7 @@ final class CliCommandsTest extends CliTestCase
         [, $out] = $this->cli(['help']);
         foreach (
             ['rolling-restart', 'upgrade-agents', 'drain', 'resize', 'rename', 'force-idle',
-            'maintenance', 'setup', 'config',
+            'maintenance', 'setup', 'config', 'webhook',
             'auth', 'update', 'install', 'completion', '--watch', '--quiet', '--no-color', '--dry-run'] as $word
         ) {
             $this->assertStringContainsString($word, $out);
@@ -713,5 +713,49 @@ final class CliCommandsTest extends CliTestCase
 
         $this->assertSame(0, $code);
         $this->assertFileDoesNotExist($this->pool . '-storage/runnerdeck.log');
+    }
+
+    public function testWebhookTestSendsTheSavedUrlOrTheOneGiven(): void
+    {
+        [$code, , $err] = $this->cli(['webhook']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck webhook test', $err);
+
+        [$code, , $err] = $this->cli(['webhook', 'test', 'https://example.com/a', 'extra']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck webhook test', $err);
+
+        [$code, , $err] = $this->cli(['webhook', 'test']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('crash-webhook-url', $err);
+
+        [$code, , $err] = $this->cli(['webhook', 'test', 'not-a-url']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('crash-webhook-url', $err);
+
+        $posted = null;
+        Shell::fake(function (array $cmd) use (&$posted): array {
+            $posted = $cmd;
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+        putenv('RUNNERDECK_CRASH_WEBHOOK_URL=https://example.com/saved');
+        try {
+            [$code, $out] = $this->cli(['webhook', 'test']);
+            $this->assertSame(0, $code);
+            $this->assertStringContainsString('Test notification sent.', $out);
+            $this->assertIsArray($posted);
+            $body = $posted[array_search('-d', $posted, true) + 1];
+            $this->assertStringContainsString('from the command line', $body);
+            $this->assertSame('https://example.com/saved', $posted[array_key_last($posted)]);
+
+            [$code, $json] = $this->cli(['webhook', 'test', 'https://example.com/given', '--json']);
+        } finally {
+            putenv('RUNNERDECK_CRASH_WEBHOOK_URL');
+            Shell::fake(null);
+        }
+        $this->assertSame(0, $code);
+        $decoded = json_decode($json, true);
+        $this->assertTrue($decoded['ok']);
+        $this->assertSame('https://example.com/given', $posted[array_key_last($posted)]);
     }
 }

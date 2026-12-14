@@ -129,6 +129,12 @@ has "$out" "drain-timeout" "config list --all"
 case "$out" in *totp*) fail "the TOTP secret is listed" ;; esac
 pass "setup and config validate, save, list and clear settings"
 
+expect 1 "webhook test" webhook test
+has "$err" "crash-webhook-url" "webhook test"
+expect 1 "webhook bad url" webhook test not-a-url
+has "$err" "crash-webhook-url" "webhook bad url"
+pass "webhook test refuses a missing or invalid URL"
+
 # maintenance and quiet
 expect 0 "maintenance status" maintenance
 has "$out" "Maintenance is off" "maintenance status"

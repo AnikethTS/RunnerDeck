@@ -12,7 +12,7 @@ final class Completion
         'run', 'list', 'ls', 'status', 'start', 'stop', 'restart', 'rolling-restart', 'upgrade-agents',
         'drain', 'resize',
         'rename', 'force-idle', 'maintenance', 'add', 'delete', 'rm', 'logs', 'config', 'setup', 'auth',
-        'update', 'upgrade', 'doctor', 'install', 'uninstall', 'completion', 'version', 'help',
+        'update', 'upgrade', 'doctor', 'install', 'uninstall', 'completion', 'version', 'help', 'webhook',
     ];
 
     private const RUNNER_COMMANDS = [
@@ -22,6 +22,7 @@ final class Completion
 
     private const SUBCOMMANDS = [
         'config' => ['list', 'get', 'set', 'unset'],
+        'webhook' => ['test'],
         'auth' => ['status', 'login', 'totp'],
         'maintenance' => ['on', 'off', 'status'],
         'completion' => self::SHELLS,
