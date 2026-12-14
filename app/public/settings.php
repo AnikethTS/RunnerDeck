@@ -744,7 +744,7 @@ Layout::stickyHeadEnd();
             <p id="settings-test-webhook-result" class="muted" hidden></p>
           <?php endif; ?>
           <p class="settings-hint">
-            Slack and Discord URLs get a native payload; anything else gets JSON.
+            Slack, Discord, and Telegram URLs get a native payload; ntfy gets plain text; anything else gets JSON.
             Test sends the URL as typed — no need to save first.
           </p>
           <?= SettingsOverride::note('RUNNERDECK_CRASH_WEBHOOK_URL') ?>

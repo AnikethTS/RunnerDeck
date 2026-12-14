@@ -197,6 +197,7 @@ Curious exactly how any of that works under the hood? See
 - [Terraform](terraform/README.md) — create that Ubuntu VM on EC2, Google Cloud, or Azure
 - [Hosting](docs/hosting.md) — php-fpm, TLS, IP allowlist / mTLS
 - [Configuration](docs/configuration.md) — every environment variable
+- [Alerts](docs/alerts.md) — Slack, Discord, ntfy, and Telegram
 - [Security & safety](docs/security-and-safety.md) — hosting remotely,
   what this trusts, what it doesn't
 - [Development](docs/development.md) — running tests, CI, directory layout

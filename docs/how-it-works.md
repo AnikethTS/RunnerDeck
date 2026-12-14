@@ -154,9 +154,10 @@
   you can debug a flaky runner without turning the pool setting off.
 - An optional **crash-loop webhook** (Settings, `RUNNERDECK_CRASH_WEBHOOK_URL`)
   POSTs a notification the moment a crash-loop is flagged, so you find out
-  even with no dashboard tab open. Slack and Discord incoming webhook URLs
-  are detected automatically and get their native payload shape; anything
-  else gets a plain JSON payload, e.g. for a webhook-to-email/push relay.
+  even with no dashboard tab open. Slack, Discord, and Telegram URLs
+  are detected automatically and get their native payload shape; ntfy gets
+  plain text; anything else gets a plain JSON payload. Setup steps are in
+  [Alerts](alerts.md).
   The same URL also fires once when a local/GitHub **mismatch** is first
   flagged (three disagreeing polls), when **host pressure** starts
   refusing starts, when a queued job first exceeds the optional

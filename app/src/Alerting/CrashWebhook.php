@@ -198,6 +198,9 @@ final class CrashWebhook
                 'priority' => self::ntfyPriority($event),
             ];
         }
+        if (self::isTelegram($url)) {
+            return ['text' => $message];
+        }
 
         $payload = ['event' => $event, 'message' => $message, 'time' => gmdate('c')];
         if ($runnerId !== null) {
@@ -217,7 +220,7 @@ final class CrashWebhook
         return $payload;
     }
 
-    /** Slack, Discord, and ntfy keep their own body and are not signed. */
+    /** Slack, Discord, ntfy, and Telegram keep their own body and are not signed. */
     private static function signs(string $url): bool
     {
         if (str_contains($url, 'hooks.slack.com')) {
@@ -226,7 +229,30 @@ final class CrashWebhook
         if (str_contains($url, 'discord.com/api/webhooks') || str_contains($url, 'discordapp.com/api/webhooks')) {
             return false;
         }
+        if (self::isTelegram($url)) {
+            return false;
+        }
         return !self::isNtfy($url);
+    }
+
+    /** `https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>`. */
+    private static function isTelegram(string $url): bool
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+        $path = parse_url($url, PHP_URL_PATH);
+        if (!is_string($host) || strcasecmp($host, 'api.telegram.org') !== 0 || !is_string($path)) {
+            return false;
+        }
+        if (preg_match('#/bot[^/]+/sendMessage$#', $path) !== 1) {
+            return false;
+        }
+        $query = parse_url($url, PHP_URL_QUERY);
+        if (!is_string($query)) {
+            return false;
+        }
+        parse_str($query, $params);
+        $chat = $params['chat_id'] ?? null;
+        return is_string($chat) && $chat !== '';
     }
 
     private static function isNtfy(string $url): bool
