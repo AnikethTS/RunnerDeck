@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- `runnerdeck webhook test` sends one test alert from the terminal. With no URL it uses the saved `crash-webhook-url`. The message says it came from the command line.
 - Crash alerts can go to a Telegram bot. A `sendMessage` URL gets `{"text":"..."}` and is not signed. The bot token is redacted from the app log. [Alerts](docs/alerts.md) covers Slack, Discord, ntfy, and Telegram, including which events fire, how to test, retries, and how to check a signed generic webhook.
 - `API.md` documents `test_webhook`. A unit test fails when a registered API action is missing from that file.
 - The container image is published for `linux/arm64` as well as `linux/amd64`. Each architecture is scanned before the image is pushed, and each has its own SBOM with a build-provenance attestation.

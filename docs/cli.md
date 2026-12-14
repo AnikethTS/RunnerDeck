@@ -69,6 +69,7 @@ anything runs.
 | `runnerdeck config get <name>` | One saved value. |
 | `runnerdeck config set <name> <value>` | Change a setting. Values are checked by the same rules as the dashboard's Settings screen. On/off settings take `on` or `off`. |
 | `runnerdeck config unset <name>` | Clear a setting back to its default. |
+| `runnerdeck webhook test [url]` | Send one test alert. With no URL it uses the saved `crash-webhook-url`. The message says it came from the command line. `--json` prints `{ok, message}`. |
 | `runnerdeck auth status` | Whether `gh` is signed in. |
 | `runnerdeck auth login` | Run `gh auth login` for you. |
 | `runnerdeck auth totp` | Set up the dashboard's TOTP login (needed to bind off localhost). A terminal shows a QR code to scan, plus the key. |
@@ -104,7 +105,7 @@ Flags:
 
 | Flag | Meaning |
 |---|---|
-| `--json` | Machine-readable output for the runner commands, `config`, `maintenance` and `update --check`. Errors are JSON too, with `"ok": false`. |
+| `--json` | Machine-readable output for the runner commands, `config`, `webhook test`, `maintenance` and `update --check`. Errors are JSON too, with `"ok": false`. |
 | `--force` | Skip the GitHub "is a job running?" check. This can interrupt a job. |
 | `--timeout S` | How long `drain`, `rolling-restart`, `upgrade-agents` and `maintenance on` wait for a job to finish. Defaults to the `drain-timeout` setting. |
 | `--yes`, `-y` | Do not ask before `update` installs or `uninstall` removes the link. |

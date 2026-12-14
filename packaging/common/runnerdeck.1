@@ -64,6 +64,9 @@ Choose what RunnerDeck manages. Asks for anything not given.
 .B config list|get|set|unset
 Read and change settings. "config list --all" shows every name.
 .TP
+.B webhook test [\fIurl\fR]
+Send one test alert. With no URL, uses the saved crash-webhook-url.
+.TP
 .B auth status|login|totp
 Check or start the GitHub sign-in; set up the dashboard TOTP login.
 .TP

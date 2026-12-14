@@ -35,6 +35,15 @@ to the address in the field. You do not have to save first.
 The same call is `POST action=test_webhook` with `crash_webhook_url`.
 See [API.md](../API.md).
 
+From a terminal, save the URL and send the same kind of test. That message
+says it came from the command line:
+
+```bash
+runnerdeck config set crash-webhook-url 'https://hooks.slack.com/services/...'
+runnerdeck webhook test
+runnerdeck webhook test 'https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>'
+```
+
 ## Slack
 
 1. In Slack, open the channel, then **Integrations**, then **Incoming Webhooks**, and add the channel.

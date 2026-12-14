@@ -94,9 +94,9 @@ final class CrashWebhook
     }
 
     /** @return array{ok: bool, message: string} */
-    public static function sendTest(string $url): array
+    public static function sendTest(string $url, string $via = 'Settings'): array
     {
-        $message = 'RunnerDeck: this is a test notification from Settings.';
+        $message = 'RunnerDeck: this is a test notification from ' . ($via !== '' ? $via : 'Settings') . '.';
         $payload = self::payloadFor($url, 'test', $message, null, null);
         [$ok, $stderr] = self::post($url, $payload);
 

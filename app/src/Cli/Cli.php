@@ -52,6 +52,8 @@ Setup:
   setup [--scope S] [--org O | --repo OWNER/REPO]
                                Choose what RunnerDeck manages
   config list|get|set|unset    Read and change settings (see --all for names)
+  webhook test [url]           Send one test alert. Uses crash-webhook-url
+                               when the URL is left out
   auth status|login|totp       GitHub sign-in and dashboard TOTP login
   doctor [--json]              Check this machine's setup
 
@@ -159,6 +161,7 @@ TXT;
             'maintenance' => $this->maintenance($flags, $args),
             'setup' => $this->setup($flags),
             'config' => $this->config($flags, $args),
+            'webhook' => $this->webhook($args),
             'auth' => $this->auth($args),
             'completion' => $this->completion($args),
             '__complete' => $this->complete($args),
@@ -889,6 +892,26 @@ TXT;
             return $this->say((string) $result['value']);
         }
         return $this->report($result);
+    }
+
+    /** @param list<string> $args */
+    private function webhook(array $args): int
+    {
+        if (($args[0] ?? '') !== 'test' || count($args) > 2) {
+            return $this->report(['ok' => false, 'message' => 'usage: runnerdeck webhook test [url]']);
+        }
+        $url = trim($args[1] ?? '');
+        if ($url === '') {
+            $saved = Config::crashWebhookUrl();
+            $url = $saved ?? '';
+        }
+        if ($url === '' || !\RunnerDeck\Alerting\CrashWebhook::isValidUrl($url)) {
+            return $this->report([
+                'ok' => false,
+                'message' => 'Pass a URL, or set one with: runnerdeck config set crash-webhook-url <url>',
+            ]);
+        }
+        return $this->report(\RunnerDeck\Alerting\CrashWebhook::sendTest($url, 'the command line'));
     }
 
     /** @return array<string, mixed> */
