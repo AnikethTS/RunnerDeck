@@ -274,14 +274,12 @@ final class DashboardView
             . '      <td>' . "\n"
             . '        <pre class="log-preview">' . self::e($logPreview) . '</pre>' . "\n"
             . '        <button class="log-link" data-action="view-log"'
-            . Layout::hoverHelp('Open a live tail of this slot’s runner.log.')
             . '>View live log &rarr;</button>' . "\n"
             . '      </td>' . "\n"
             . '      <td>' . "\n"
             . '        <div class="row-actions">' . "\n"
             . '          <button class="btn btn-sm btn-good" data-action="start"'
             . $startDis
-            . Layout::hoverHelp('Start this slot’s runner process.')
             . '>Start</button>' . "\n"
             . '          <button class="btn btn-sm btn-critical" data-action="stop"'
             . $stopDis
@@ -292,7 +290,6 @@ final class DashboardView
             . Layout::hoverHelp('Wait until GitHub shows idle, then stop. Keeps the current job.')
             . '>Drain</button>' . "\n"
             . '          <a class="btn btn-sm runner-more" href="runner.php?id=' . $id . '"'
-            . Layout::hoverHelp('Open this runner: status, log, and the rest of its actions.')
             . '>More</a>' . "\n"
             . '        </div>' . "\n"
             . '      </td>' . "\n"
@@ -345,8 +342,7 @@ final class DashboardView
             . '    <div class="runner-log-head">' . "\n"
             . "      <h3>Log</h3>\n"
             . '      <input type="search" id="runner-log-search" class="filter-input"'
-            . ' aria-label="Search this log" placeholder="Search log…"'
-            . Layout::hoverHelp('Highlight matches in the log on this page.') . " />\n"
+            . ' aria-label="Search this log" placeholder="Search log…" />' . "\n"
             . '      <span id="runner-log-search-status" class="muted" role="status"></span>' . "\n"
             . "    </div>\n"
             . '    <pre id="runner-log" class="runner-log">' . self::e(self::logText($runner)) . "</pre>\n"
@@ -371,7 +367,7 @@ final class DashboardView
 
         return ''
             . '    <button class="btn btn-sm btn-good" data-action="start"' . $startDis
-            . Layout::hoverHelp('Start this slot’s runner process.') . ">Start</button>\n"
+            . ">Start</button>\n"
             . '    <button class="btn btn-sm btn-critical" data-action="stop"' . $stopDis
             . Layout::hoverHelp('Stop this slot now. An in-progress job is interrupted.') . ">Stop</button>\n"
             . '    <button class="btn btn-sm" data-action="drain"' . $drainDis
@@ -385,7 +381,7 @@ final class DashboardView
             . '    <button class="btn btn-sm" data-action="pause-auto-restart"'
             . Layout::hoverHelp($pauseHelp) . '>' . $pauseLabel . "</button>\n"
             . '    <button class="btn btn-sm" data-action="rename"'
-            . Layout::hoverHelp('Change the GitHub runner name for this slot.') . ">Rename</button>\n"
+            . ">Rename</button>\n"
             . '    <button class="btn btn-sm" data-action="clear-work"' . $clearDis
             . Layout::hoverHelp('Delete this slot’s _work directory. Refuses while running.')
             . ">Clear work</button>\n"
@@ -396,7 +392,6 @@ final class DashboardView
             . Layout::hoverHelp('Deregister on GitHub and remove this slot from the host.')
             . ">Delete</button>\n"
             . '    <button class="btn btn-sm" data-action="view-log"'
-            . Layout::hoverHelp('Open a live tail of this slot’s runner.log.')
             . ">View live log</button>\n";
     }
 
@@ -597,7 +592,6 @@ final class DashboardView
         $text = $count === 1 ? '1 crash (7d)' : $count . ' crashes (7d)';
         return '<div class="row-flag"><button type="button" class="crash-history-btn" data-action="crash-history" '
             . 'aria-label="Show crash times for the last 7 days"'
-            . Layout::hoverHelp('Show when this slot crashed in the last 7 days.')
             . '>'
             . self::badge($text, 'warning') . '</button></div>';
     }
@@ -763,7 +757,6 @@ final class DashboardView
                 . ' <span class="muted">' . $status . $busy . '</span>'
                 . ' <button type="button" class="btn btn-sm btn-critical" data-action="remove-orphan" data-name="'
                 . $name . '"'
-                . Layout::hoverHelp('Deregister this name on GitHub. No local slot on this host.')
                 . '>Remove from GitHub</button></li>';
         }
         if ($items === '') {

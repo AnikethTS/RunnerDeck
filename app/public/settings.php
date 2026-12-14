@@ -214,9 +214,6 @@ $help = [
     'syslog' => Layout::infoIcon(
         'RFC5424 datagram to /dev/log. Fail-open if the socket is missing.'
     ),
-    'test' => Layout::hoverHelp(
-        'POST a test payload to the URL as typed. Not retried. No need to save first.'
-    ),
     'dlSettings' => Layout::hoverHelp('JSON of settings only. Omits TOTP and the crash webhook URL.'),
     'dlBundle' => Layout::hoverHelp(
         'Settings plus slot flags, Pause AR, roster, host mode, and 7-day crashes. No TOTP.'
@@ -227,7 +224,6 @@ $help = [
     'import' => Layout::hoverHelp(
         'Merge a settings or host-bundle JSON onto this box. Does not replace login or binaries.'
     ),
-    'save' => Layout::hoverHelp('Write these settings to storage/settings.json and apply them.'),
 ];
 
 Layout::htmlOpen('RunnerDeck — Settings');
@@ -731,8 +727,7 @@ Layout::stickyHeadEnd();
               name="test_webhook"
               value="1"
               id="settings-test-webhook"
-              class="btn btn-sm help-hover"
-              <?= $help['test'] ?>
+              class="btn btn-sm"
             >Test</button>
           </div>
           <?php if (is_array($webhookResult)) : ?>
@@ -978,7 +973,7 @@ Layout::stickyHeadEnd();
     </div>
 
     <div class="settings-actions">
-      <button type="submit" form="settings-form" id="settings-save" class="btn btn-good help-hover"<?= $help['save'] ?>>
+      <button type="submit" form="settings-form" id="settings-save" class="btn btn-good">
         Save
       </button>
       <?php if ($error !== null) : ?>

@@ -63,11 +63,6 @@ $tip = [
     ),
     'sysRam' => Layout::infoIcon('Whole-machine RAM used. Same pressure check as System CPU.'),
     'poolDisk' => Layout::infoIcon('Disk used by runner slot directories on this host, including _work.'),
-    'refresh' => Layout::hoverHelp('Reload pool status from this host and GitHub.'),
-    'export' => Layout::hoverHelp('Download the current dashboard snapshot as JSON.'),
-    'exportCsv' => Layout::hoverHelp('Download the same snapshot as CSV for a spreadsheet.'),
-    'add' => Layout::hoverHelp('Create a new slot and install GitHub’s runner package on this host.'),
-    'startAll' => Layout::hoverHelp('Start every stopped slot that is allowed to run.'),
     'stopAll' => Layout::hoverHelp(
         'SIGTERM every local runner process now. Jobs in progress are interrupted.'
     ),
@@ -87,9 +82,9 @@ $tip = [
     'poolSize' => Layout::infoIcon(
         'How many runner slots this host should have (1–30). Apply adds or removes slots.'
     ),
-    'apply' => Layout::hoverHelp('Add or remove slots so the pool matches this size.'),
-    'bulkStart' => Layout::hoverHelp('Start the selected stopped slots.'),
-    'bulkStop' => Layout::hoverHelp('Stop the selected slots now.'),
+    'bulkStop' => Layout::hoverHelp(
+        'Stop the selected slots now. Jobs in progress are interrupted.'
+    ),
     'bulkDrain' => Layout::hoverHelp('Wait for GitHub idle, then stop the selected slots.'),
     'bulkRoll' => Layout::hoverHelp('Drain and start the selected slots one at a time.'),
     'bulkDelete' => Layout::hoverHelp('Deregister and remove the selected slots from this host.'),
@@ -122,19 +117,23 @@ Layout::topbarEnd(!$needsSetup);
   <?php if ($needsSetup) : ?>
     <main class="setup-main">
       <div class="setup-card">
-        <h2>Set up RunnerDeck</h2>
-        <p class="muted">
-          Choose how runners should be managed. GitHub has no
-          personal-account-level runner — pick an org you admin, or a
-          single repo you own.
-        </p>
+        <div class="setup-card-head">
+          <h2>Set up RunnerDeck</h2>
+          <p class="muted">
+            Choose how runners should be managed. GitHub has no
+            personal-account-level runner — pick an org you admin, or a
+            single repo you own.
+          </p>
+        </div>
         <form id="setup-form" class="settings-form" method="post">
           <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>" />
-          <label for="setup-scope">Scope</label>
-          <select id="setup-scope" name="scope">
-            <option value="org" <?= $setupValues['scope'] === 'org' ? 'selected' : '' ?>>Organization</option>
-            <option value="repo" <?= $setupValues['scope'] === 'repo' ? 'selected' : '' ?>>Single repo</option>
-          </select>
+          <div class="settings-field">
+            <label for="setup-scope">Scope</label>
+            <select id="setup-scope" name="scope">
+              <option value="org" <?= $setupValues['scope'] === 'org' ? 'selected' : '' ?>>Organization</option>
+              <option value="repo" <?= $setupValues['scope'] === 'repo' ? 'selected' : '' ?>>Single repo</option>
+            </select>
+          </div>
 
           <div id="setup-org-field" class="settings-field">
             <label for="setup-org">GitHub org</label>
@@ -147,9 +146,11 @@ Layout::topbarEnd(!$needsSetup);
                    value="<?= htmlspecialchars($setupValues['repo']) ?>" />
           </div>
 
-          <label for="setup-label">Runner label (optional)</label>
-          <input type="text" id="setup-label" name="label" placeholder="self-hosted-runnerdeck"
-                 value="<?= htmlspecialchars($setupValues['label']) ?>" />
+          <div class="settings-field">
+            <label for="setup-label">Runner label (optional)</label>
+            <input type="text" id="setup-label" name="label" placeholder="self-hosted-runnerdeck"
+                   value="<?= htmlspecialchars($setupValues['label']) ?>" />
+          </div>
 
           <button type="submit" class="btn btn-good">Save &amp; continue</button>
           <?php if ($setupError !== null) : ?>
@@ -312,13 +313,12 @@ Layout::topbarEnd(!$needsSetup);
           <span id="action-status" class="muted action-status" hidden></span>
         </div>
         <div class="dash-actions">
-          <button id="btn-add-runner" class="btn btn-good help-hover"<?= $tip['add'] ?>>Add runner</button>
-          <button id="btn-start-all" class="btn help-hover"<?= $tip['startAll'] ?>>Start all</button>
+          <button id="btn-add-runner" class="btn btn-good">Add runner</button>
+          <button id="btn-start-all" class="btn">Start all</button>
           <button id="btn-stop-all" class="btn btn-critical help-hover"<?= $tip['stopAll'] ?>>Stop all</button>
-          <button id="btn-refresh" class="btn btn-quiet help-hover"<?= $tip['refresh'] ?>>Refresh</button>
-          <button id="btn-export" type="button" class="btn btn-quiet help-hover"<?= $tip['export'] ?>>Export</button>
-          <button id="btn-export-csv" type="button" class="btn btn-quiet help-hover"<?= $tip['exportCsv'] ?>
-            >CSV</button>
+          <button id="btn-refresh" class="btn btn-quiet">Refresh</button>
+          <button id="btn-export" type="button" class="btn btn-quiet">Export</button>
+          <button id="btn-export-csv" type="button" class="btn btn-quiet">CSV</button>
           <details class="pool-menu">
             <summary class="btn">Pool</summary>
             <div class="pool-menu-panel">
@@ -331,7 +331,7 @@ Layout::topbarEnd(!$needsSetup);
               <form id="pool-size-form" class="pool-form">
                 <label for="pool-size">Pool size <?= $tip['poolSize'] ?></label>
                 <input type="number" id="pool-size" name="count" min="1" max="30" value="10" />
-                <button type="submit" class="btn btn-quiet help-hover"<?= $tip['apply'] ?>>Apply</button>
+                <button type="submit" class="btn btn-quiet">Apply</button>
               </form>
             </div>
           </details>
@@ -341,7 +341,7 @@ Layout::topbarEnd(!$needsSetup);
       <div id="bulk-actions-bar" class="bulk-actions-bar" hidden>
         <span id="bulk-actions-count" class="muted"></span>
         <span class="spacer"></span>
-        <button id="btn-bulk-start" class="btn btn-sm btn-good help-hover"<?= $tip['bulkStart'] ?>>Start</button>
+        <button id="btn-bulk-start" class="btn btn-sm btn-good">Start</button>
         <button id="btn-bulk-stop" class="btn btn-sm btn-critical help-hover"<?= $tip['bulkStop'] ?>>Stop</button>
         <button id="btn-bulk-drain" class="btn btn-sm help-hover"<?= $tip['bulkDrain'] ?>>Drain</button>
         <button id="btn-bulk-rolling-restart" class="btn btn-sm help-hover"<?= $tip['bulkRoll'] ?>>Roll restart</button>

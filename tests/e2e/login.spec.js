@@ -183,6 +183,26 @@ test.beforeEach(async () => {
   await rm(path.join(tempDir, 'auth_lockout.json'), { force: true });
 });
 
+test('sign-in hover tips are only the theme switch', async ({ page }) => {
+  await page.goto(`${serverUrl}/login.php`);
+  const tips = page.locator('[data-help]');
+  await expect(tips).toHaveCount(1);
+  await expect(tips).toHaveAttribute(
+    'data-help',
+    'Switch between light and dark. Saved in a cookie.',
+  );
+  await tips.hover();
+  await expect(page.locator('#help-float')).toHaveText(
+    'Switch between light and dark. Saved in a cookie.',
+  );
+  for (const selector of ['.topbar-enterprise', 'button:has-text("Log in")', 'button:has-text("Use recovery code")']) {
+    const control = page.locator(selector).first();
+    await expect(control).not.toHaveAttribute('data-help', /.+/);
+    await control.hover();
+    await expect(page.locator('#help-float')).toBeHidden();
+  }
+});
+
 test('sign-in page renders, focuses the code field, and includes its CSRF token', async ({ page }) => {
   await page.goto(`${serverUrl}/login.php`);
 
@@ -208,6 +228,10 @@ test('a computed TOTP code signs in and opens the dashboard', async ({ page }) =
 
   await expect(page).toHaveURL(/\/index\.php$/);
   await expect(page.locator('#runner-filter')).toBeVisible();
+  const logout = page.locator('.logout-form button');
+  await expect(logout).not.toHaveAttribute('data-help', /.+/);
+  await logout.hover();
+  await expect(page.locator('#help-float')).toBeHidden();
 });
 
 test('five incorrect TOTP codes trigger the lockout message', async ({ page }) => {

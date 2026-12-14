@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- The header has a Try Enterprise link. It opens an email about hosted RunnerDeck, the same contact as the Cloud plan on the docs site.
 - `runnerdeck webhook test` sends one test alert from the terminal. With no URL it uses the saved `crash-webhook-url`. The message says it came from the command line.
 - Crash alerts can go to a Telegram bot. A `sendMessage` URL gets `{"text":"..."}` and is not signed. The bot token is redacted from the app log. [Alerts](docs/alerts.md) covers Slack, Discord, ntfy, and Telegram, including which events fire, how to test, retries, and how to check a signed generic webhook.
 - `API.md` documents `test_webhook`. A unit test fails when a registered API action is missing from that file.
@@ -16,6 +17,9 @@ follows [SemVer](https://semver.org/).
 
 ### Changed
 
+- The dashboard, settings, and sign-in pages use one lighter visual system: system fonts, shared card shadows, and short color transitions. No extra font or script is downloaded. Phone layouts keep larger tap targets, and `prefers-reduced-motion` turns the motion off.
+- Sign-in, first-run setup, and TOTP setup center in the space under the header. Their fields, buttons, recovery codes, and the settings passphrase and PEM boxes share one control size.
+- Hover tips stay on the info marks and on actions whose label hides a consequence, such as Stop, Drain, and Safe reboot. Navigation, Refresh, Export, and Log out no longer pop a tip.
 - The Docker image installs Debian security updates with `apt-get upgrade` instead of pinned package versions. CI and the release workflow rebuild that layer on every run, so a cached apt result cannot keep an old package.
 
 ### Security

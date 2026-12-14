@@ -394,14 +394,10 @@ function initDashboard() {
       hintBtn.hidden = false;
       hintBtn.textContent = 'Start idle slots';
       hintBtn.dataset.queueHint = 'start';
-      hintBtn.classList.add('help-hover');
-      hintBtn.dataset.help = 'Start stopped slots that can pick up these queued jobs.';
     } else if (data.hint_action === 'add') {
       hintBtn.hidden = false;
       hintBtn.textContent = 'Add runner';
       hintBtn.dataset.queueHint = 'add';
-      hintBtn.classList.add('help-hover');
-      hintBtn.dataset.help = 'Add a slot if this host can take another runner.';
     } else {
       hintBtn.hidden = true;
       delete hintBtn.dataset.queueHint;

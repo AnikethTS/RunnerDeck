@@ -74,6 +74,9 @@ final class LayoutTest extends TestCase
         $this->assertStringContainsString('id="theme-icon-moon"', $html);
         $this->assertStringContainsString('<h1 class="topbar-name">RunnerDeck</h1>', $html);
         $this->assertStringContainsString('class="edition-tag"', $html);
+        $this->assertStringContainsString('class="btn btn-sm topbar-enterprise"', $html);
+        $this->assertStringContainsString('>Try Enterprise</a>', $html);
+        $this->assertStringContainsString('subject=RunnerDeck%20Enterprise', $html);
         $this->assertStringContainsString('id="update-available"', $html);
         $this->assertStringContainsString('update-badge-icon', $html);
         $this->assertStringContainsString('update-badge-label', $html);
@@ -96,8 +99,8 @@ final class LayoutTest extends TestCase
         $this->assertStringContainsString('href="crashes.php"', $html);
         $this->assertStringContainsString('href="outbox.php"', $html);
         $this->assertStringContainsString('href="bundles.php"', $html);
-        $this->assertStringContainsString('class="page-nav-link help-hover"', $html);
-        $this->assertStringContainsString('24-hour CPU', $html);
+        $this->assertStringContainsString('class="page-nav-link"', $html);
+        $this->assertStringNotContainsString('data-help=', $html);
         $this->assertStringNotContainsString('class="help-tip"', $html);
     }
 
