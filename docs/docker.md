@@ -24,7 +24,7 @@ and is what filled a small disk).
 
 The image is PHP 8.6.0 on Debian bookworm. Debian security updates are
 installed with `apt-get upgrade` and are not pinned to a version. `gh` 2.105.0 is built from
-the checksummed source and `golang.org/x/net` v0.63.0. GitHub's runner is
+the checksummed source and `golang.org/x/net` v0.64.0. GitHub's runner is
 a glibc program, so the image is not Alpine. It runs `./run.sh` (`php -S`,
 four workers) inside the container — same one-operator limits as a local
 install. `restart` is off: the first start without TOTP prints

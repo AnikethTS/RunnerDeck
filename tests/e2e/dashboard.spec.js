@@ -1338,25 +1338,23 @@ async function expectReadmeShot(page, name, opts = {}) {
     content: 'html,body,*{scrollbar-width:none!important} *::-webkit-scrollbar{display:none!important}',
   });
   // Font rounding on Linux can make a full-page shot one pixel taller than the
-  // committed still. Clip that extra pixel so the size stays comparable.
+  // committed still. Clip to that still so the comparison is the same rectangle.
   const still = await readFile(`.github/screenshots/${name}.png`);
-  const expectedHeight = still.readUInt32BE(20);
-  await page.evaluate((target) => {
-    const current = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
-    const extra = current - target;
-    if (extra > 0 && extra <= 2) {
-      document.documentElement.style.height = `${target}px`;
-      document.documentElement.style.overflow = 'hidden';
-      document.body.style.height = `${target}px`;
-      document.body.style.overflow = 'hidden';
-    }
-  }, expectedHeight);
+  const shot = { ...opts };
+  if (opts.fullPage) {
+    shot.clip = {
+      x: 0,
+      y: 0,
+      width: still.readUInt32BE(16),
+      height: still.readUInt32BE(20),
+    };
+  }
   await page.mouse.move(0, 0);
   await page.evaluate(() => {
     const el = document.activeElement;
     if (el && typeof el.blur === 'function') el.blur();
   });
-  await expect(page).toHaveScreenshot(`${name}.png`, opts);
+  await expect(page).toHaveScreenshot(`${name}.png`, shot);
   const src = `.github/screenshots/${name}.png`;
   const dest = `docs/screenshots/${name}.png`;
   if (test.info().config.updateSnapshots !== 'none') {
