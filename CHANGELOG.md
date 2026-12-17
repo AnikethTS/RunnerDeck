@@ -9,6 +9,7 @@ follows [SemVer](https://semver.org/).
 ### Added
 
 - The header has a Try Enterprise link. It opens an email about hosted RunnerDeck, the same contact as the Cloud plan on the docs site.
+- `RUNNERDECK_ENV_FILE` selects a dotenv other than the checkout `.env`. A missing path loads no dotenv.
 - `runnerdeck webhook test` sends one test alert from the terminal. With no URL it uses the saved `crash-webhook-url`. The message says it came from the command line.
 - Crash alerts can go to a Telegram bot. A `sendMessage` URL gets `{"text":"..."}` and is not signed. The bot token is redacted from the app log. [Alerts](docs/alerts.md) covers Slack, Discord, ntfy, and Telegram, including which events fire, how to test, retries, and how to check a signed generic webhook.
 - `API.md` documents `test_webhook`. A unit test fails when a registered API action is missing from that file.

@@ -45,13 +45,26 @@ export default defineConfig({
     navigationTimeout: 10_000,
   },
   webServer: {
-    command: `php -S 127.0.0.1:${PORT} -t app/public`,
+    // Drop the developer's RunnerDeck env and .env so screenshots match CI.
+    command: [
+      'env',
+      ...Object.keys(process.env)
+        .filter((key) => /^RUNNERDECK_[A-Z0-9_]+$/.test(key) && ![
+          'RUNNERDECK_SETTINGS_FILE',
+          'RUNNERDECK_HISTORY_FILE',
+          'RUNNERDECK_POOL_DIR',
+          'RUNNERDECK_ENV_FILE',
+        ].includes(key))
+        .flatMap((key) => ['-u', key]),
+      'php', '-S', `127.0.0.1:${PORT}`, '-t', 'app/public',
+    ].join(' '),
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: false,
     env: {
       RUNNERDECK_SETTINGS_FILE: path.join(tmpRoot, 'settings.json'),
       RUNNERDECK_HISTORY_FILE: path.join(tmpRoot, 'history.sqlite'),
       RUNNERDECK_POOL_DIR: poolDir,
+      RUNNERDECK_ENV_FILE: path.join(tmpRoot, 'no.env'),
     },
   },
 });

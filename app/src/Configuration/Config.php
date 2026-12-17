@@ -58,7 +58,14 @@ final class Config
     /** @return array<string, string> */
     private static function readEnvFile(): array
     {
-        $envFile = self::$envFileFake ?? dirname(__DIR__, 3) . '/.env';
+        $envFile = self::$envFileFake;
+        if ($envFile === null) {
+            // Lets tests and other hosts skip this checkout's .env.
+            $fromProcess = getenv('RUNNERDECK_ENV_FILE');
+            $envFile = is_string($fromProcess) && $fromProcess !== ''
+                ? $fromProcess
+                : dirname(__DIR__, 3) . '/.env';
+        }
         if (!is_file($envFile)) {
             return [];
         }
