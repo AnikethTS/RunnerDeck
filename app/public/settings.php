@@ -690,7 +690,8 @@ Layout::stickyHeadEnd();
       <section class="settings-card">
         <h3>Notifications</h3>
         <p class="settings-hint">Optional webhook for crash-loop, host mode, queue/long-job alerts, and disk.
-          Failed posts retry with backoff. Prometheus is <code>GET /metrics.php</code> (no TOTP, no GitHub).
+          Failed posts retry with backoff. Prometheus is <code>GET /metrics.php</code>
+          (no TOTP, no GitHub; a public hostname needs the allowlist or mTLS).
         </p>
 
         <label class="checkbox-label">

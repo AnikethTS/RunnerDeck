@@ -259,8 +259,8 @@ runnerdeck/
     download_settings.php redacted settings.json download
     download_bundle.php   host disaster-recovery JSON (optional webhook via POST)
     totp_setup.php  optional TOTP enroll / rotate
-    health.php      unauthenticated `{"ok":true}` probe (no version; `ready` / `pressure` / `reboot_ready`)
-    metrics.php     Prometheus text (local pool/pressure/queue cache/outbox; no GitHub)
+    health.php      liveness probe, no TOTP (public Host needs the allowlist or mTLS)
+    metrics.php     Prometheus text, no TOTP, same extra gate as health.php
     assets/         app.js (live dashboard), js/theme.js (theme and help tips), style.css
                     (shared --page-gutter / --page-max; 900 / 720 / 520 breakpoints), logo.png
   src/

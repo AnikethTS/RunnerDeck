@@ -178,17 +178,41 @@ final class ClientGateTest extends TestCase
     }
 
     #[RunInSeparateProcess]
-    public function testHealthAndMetricsDoNotCallClientGate(): void
+    public function testHealthAndMetricsUseTheExtraGateAndSkipLogin(): void
     {
         $root = dirname(__DIR__, 3);
         $health = (string) file_get_contents($root . '/public/health.php');
         $metrics = (string) file_get_contents($root . '/public/metrics.php');
         $login = (string) file_get_contents($root . '/public/login.php');
-        $this->assertStringNotContainsString('ClientGate', $health);
+        $this->assertStringContainsString("ClientGate::enforce('json')", $health);
         $this->assertStringNotContainsString('Auth::', $health);
-        $this->assertStringNotContainsString('ClientGate', $metrics);
+        $this->assertStringContainsString("ClientGate::enforce('plain')", $metrics);
         $this->assertStringNotContainsString('Auth::', $metrics);
         $this->assertStringContainsString('ClientGate::enforce', $login);
+    }
+
+    #[RunInSeparateProcess]
+    public function testHealthRefusesAPublicHostBeforeTheBody(): void
+    {
+        $this->expectProbeDenied('/public/health.php', 'denied:json');
+    }
+
+    #[RunInSeparateProcess]
+    public function testMetricsRefusesAPublicHostBeforeTheBody(): void
+    {
+        $this->expectProbeDenied('/public/metrics.php', 'denied:plain');
+    }
+
+    private function expectProbeDenied(string $script, string $message): void
+    {
+        $_SERVER['HTTP_HOST'] = 'runnerdeck.example.com';
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+        \RunnerDeck\Security\ClientGate::$denyHandler = static function (string $format): void {
+            throw new \RuntimeException('denied:' . $format);
+        };
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage($message);
+        require dirname(__DIR__, 3) . $script;
     }
 
     #[RunInSeparateProcess]

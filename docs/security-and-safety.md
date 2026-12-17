@@ -9,8 +9,8 @@ another device (a VPS, a home server you SSH into from your phone), that's
 supported, but it's opt-in and has two parts, both required together:
 
 1. **Require a login.** Off loopback this is enforced: `./run.sh` will
-   not bind `0.0.0.0` without TOTP, and PHP refuses the dashboard/API
-   (except `/health.php` and `/metrics.php`) until you run `php app/bin/setup-totp.php` on the
+   not bind `0.0.0.0` without TOTP, and PHP refuses the dashboard and API
+   until you run `php app/bin/setup-totp.php` on the
    machine. On loopback you can still open **Settings → Login → Set up
    login** in the dashboard. Both paths generate a TOTP secret for an
    authenticator app (Google Authenticator, Authy, 1Password, etc.) via
@@ -37,9 +37,10 @@ supported, but it's opt-in and has two parts, both required together:
    Proxying `./run.sh` (`php -S`) is the same TLS story with a four-worker
    cap. Full steps: **[Hosting](hosting.md)**. Without TLS, the login code
    and session cookie both travel the network in the clear, which defeats
-   the point of requiring a login at all. PHP 403s a public client unless
-   an IP allowlist or verified mTLS is actually on (Settings → Access, or
-   env). A same-machine proxy to `php -S` is included: a public Host is
+   the point of requiring a login at all. PHP 403s a public client, including
+   `/health.php` and `/metrics.php`, unless an IP allowlist or verified mTLS
+   is actually on (Settings → Access, or env). Those two probes still skip
+   TOTP, so a scraper on an allowed address does not need a session. A same-machine proxy to `php -S` is included: a public Host is
    refused until `X-Forwarded-For` (the hop the proxy appended) matches
    the allowlist, or mTLS is verified. `http://127.0.0.1` and `localhost`
    from this machine stay open. Proxy examples remain defense in depth.

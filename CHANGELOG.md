@@ -24,6 +24,7 @@ follows [SemVer](https://semver.org/).
 
 ### Security
 
+- `/health.php` and `/metrics.php` use the same extra gate as the dashboard. A public hostname gets 403 until the IP allowlist or mTLS matches. Loopback and the tailnet still skip the gate, and neither probe asks for TOTP.
 - The image rebuilds GitHub CLI 2.105.0 with `golang.org/x/net` v0.64.0, so the image scan is no longer blocked by CVE-2026-97044 and CVE-2026-97047.
 - A weekly workflow pulls the published `ghcr.io/anikethts/runnerdeck:latest` image and scans it with Trivy (fixable HIGH and CRITICAL findings), so a CVE disclosed after a release no longer goes unnoticed. A finding fails the run.
 - The desktop module and the Docker image's Go toolchain move to 1.27.5, so govulncheck is no longer blocked by GO-2026-7052, GO-2026-7051, and GO-2026-7049 in the 1.27.4 standard library.
