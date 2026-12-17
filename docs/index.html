@@ -19,6 +19,7 @@
     --gridline: #e1e0d9;
     --border: rgba(11, 11, 11, 0.12);
     --brand: #8a7038;
+    --brand-fill: #866c36;
     --brand-hover: #6e5a2c;
     --brand-wash: rgba(138, 112, 56, 0.10);
     --status-good: #0ca30c;
@@ -37,6 +38,7 @@
       --gridline: #2c2c2a;
       --border: rgba(255, 255, 255, 0.12);
       --brand: #c7a35c;
+      --brand-fill: #c7a35c;
       --brand-hover: #dbbb80;
       --brand-wash: rgba(199, 163, 92, 0.14);
       --shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
@@ -51,6 +53,7 @@
     --gridline: #2c2c2a;
     --border: rgba(255, 255, 255, 0.12);
     --brand: #c7a35c;
+    --brand-fill: #c7a35c;
     --brand-hover: #dbbb80;
     --brand-wash: rgba(199, 163, 92, 0.14);
     --shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
@@ -118,7 +121,7 @@
     cursor: pointer;
   }
   .btn:hover { border-color: var(--brand); color: var(--brand-hover); }
-  .btn-brand { background: var(--brand); border-color: var(--brand); color: var(--page-plane); }
+  .btn-brand { background: var(--brand-fill); border-color: var(--brand-fill); color: var(--page-plane); }
   .btn-brand:hover { background: var(--brand-hover); border-color: var(--brand-hover); color: var(--page-plane); }
 
   .status-dot {

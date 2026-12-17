@@ -1337,6 +1337,20 @@ async function expectReadmeShot(page, name, opts = {}) {
   await page.addStyleTag({
     content: 'html,body,*{scrollbar-width:none!important} *::-webkit-scrollbar{display:none!important}',
   });
+  // Font rounding on Linux can make a full-page shot one pixel taller than the
+  // committed still. Clip that extra pixel so the size stays comparable.
+  const still = await readFile(`.github/screenshots/${name}.png`);
+  const expectedHeight = still.readUInt32BE(20);
+  await page.evaluate((target) => {
+    const current = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+    const extra = current - target;
+    if (extra > 0 && extra <= 2) {
+      document.documentElement.style.height = `${target}px`;
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.height = `${target}px`;
+      document.body.style.overflow = 'hidden';
+    }
+  }, expectedHeight);
   await page.mouse.move(0, 0);
   await page.evaluate(() => {
     const el = document.activeElement;

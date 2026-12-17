@@ -19,6 +19,7 @@
   --gridline: #e1e0d9;
   --border: rgb(11 11 11 / 10%);
   --brand: #8a7038;
+  --brand-fill: #866c36;
   --brand-hover: #6e5a2c;
 
   --status-good: #0ca30c;
@@ -40,6 +41,7 @@
     --gridline: #2c2c2a;
     --border: rgb(255 255 255 / 10%);
     --brand: #c7a35c;
+    --brand-fill: #c7a35c;
     --brand-hover: #dbbb80;
 
     --status-good: #0ca30c;
@@ -65,6 +67,7 @@
   --gridline: #2c2c2a;
   --border: rgb(255 255 255 / 10%);
   --brand: #c7a35c;
+  --brand-fill: #c7a35c;
   --brand-hover: #dbbb80;
 
   --status-good: #0ca30c;
@@ -89,6 +92,7 @@
   --gridline: #e1e0d9;
   --border: rgb(11 11 11 / 10%);
   --brand: #8a7038;
+  --brand-fill: #866c36;
   --brand-hover: #6e5a2c;
 
   --status-good: #0ca30c;
@@ -786,8 +790,8 @@ main {
 .btn-critical { border-color: var(--status-critical); color: var(--status-critical-text); }
 .btn-sm { padding: 3px 8px; font-size: 12px; min-width: 60px; text-align: center; }
 .btn.topbar-enterprise {
-  border-color: var(--brand);
-  background: var(--brand);
+  border-color: var(--brand-fill);
+  background: var(--brand-fill);
   color: var(--page-plane);
   text-decoration: none;
   white-space: nowrap;

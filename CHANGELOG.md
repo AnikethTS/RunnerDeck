@@ -29,6 +29,7 @@ follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- The Try Enterprise label clears the contrast minimum on a light background.
 - The one-line installer (`install.sh`) no longer stops with "checksum mismatch" on a good download. The release's checksum file also lists the SBOMs, which the installer does not download, so it now checks only the zip's line.
 
 ## [2.4.0] - 2026-12-09
