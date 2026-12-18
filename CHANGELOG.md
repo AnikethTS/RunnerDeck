@@ -22,6 +22,7 @@ follows [SemVer](https://semver.org/).
 - Sign-in, first-run setup, and TOTP setup center in the space under the header. Their fields, buttons, recovery codes, and the settings passphrase and PEM boxes share one control size.
 - Hover tips stay on the info marks and on actions whose label hides a consequence, such as Stop, Drain, and Safe reboot. Navigation, Refresh, Export, and Log out no longer pop a tip.
 - The Docker image installs Debian security updates with `apt-get upgrade` instead of pinned package versions. CI and the release workflow rebuild that layer on every run, so a cached apt result cannot keep an old package.
+- Browser CI runs in the Playwright 1.66.0 image, the same release as `@playwright/test`.
 
 ### Security
 
