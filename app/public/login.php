@@ -62,44 +62,52 @@ Layout::stickyHeadEnd();
 
   <main class="setup-main">
     <div class="setup-card">
-      <h2>Log in</h2>
-      <p class="muted">Enter the code from your authenticator app.</p>
+      <div class="setup-card-head">
+        <h2>Log in</h2>
+        <p class="muted">Enter the code from your authenticator app.</p>
+      </div>
       <form method="post" class="settings-form">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>" />
-        <label for="code">Code</label>
-        <input
-          type="text"
-          id="code"
-          name="code"
-          inputmode="numeric"
-          pattern="[0-9]*"
-          maxlength="6"
-          autocomplete="one-time-code"
-          autofocus
-          required
-        />
+        <div class="settings-field">
+          <label for="code">Code</label>
+          <input
+            type="text"
+            id="code"
+            name="code"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="one-time-code"
+            autofocus
+            required
+          />
+        </div>
         <button type="submit" class="btn btn-good">Log in</button>
         <?php if ($error !== null && !$usingRecovery) : ?>
           <p class="setup-error"><?= htmlspecialchars($error) ?></p>
         <?php endif; ?>
       </form>
-      <p class="muted">Phone gone? Use a one-time recovery code from setup.</p>
-      <form method="post" class="settings-form">
-        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>" />
-        <label for="recovery_code">Recovery code</label>
-        <input
-          type="text"
-          id="recovery_code"
-          name="recovery_code"
-          autocomplete="off"
-          spellcheck="false"
-          required
-        />
-        <button type="submit" class="btn btn-sm">Use recovery code</button>
-        <?php if ($error !== null && $usingRecovery) : ?>
-          <p class="setup-error"><?= htmlspecialchars($error) ?></p>
-        <?php endif; ?>
-      </form>
+      <div class="setup-split">
+        <p class="muted">Phone gone? Use a one-time recovery code from setup.</p>
+        <form method="post" class="settings-form">
+          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>" />
+          <div class="settings-field">
+            <label for="recovery_code">Recovery code</label>
+            <input
+              type="text"
+              id="recovery_code"
+              name="recovery_code"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+          </div>
+          <button type="submit" class="btn">Use recovery code</button>
+          <?php if ($error !== null && $usingRecovery) : ?>
+            <p class="setup-error"><?= htmlspecialchars($error) ?></p>
+          <?php endif; ?>
+        </form>
+      </div>
     </div>
   </main>
 <?php

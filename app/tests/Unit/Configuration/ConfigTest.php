@@ -415,4 +415,62 @@ final class ConfigTest extends TestCase
         putenv('RUNNERDECK_ORG=acme');
         $this->assertFalse(\RunnerDeck\Configuration\Config::isConfigured());
     }
+
+    public function testEnvFileSettingReplacesTheRepositoryDotenv(): void
+    {
+        $missing = sys_get_temp_dir() . '/runnerdeck-missing-' . bin2hex(random_bytes(4)) . '.env';
+        $clean = $this->launchConfig(['RUNNERDECK_ENV_FILE' => $missing]);
+        $this->assertSame(0, $clean[0], $clean[2]);
+        $decoded = json_decode($clean[1], true);
+        $this->assertSame('self-hosted-runnerdeck', $decoded['label'] ?? null);
+        $this->assertFalse($decoded['override'] ?? true);
+
+        $file = sys_get_temp_dir() . '/runnerdeck-dotenv-' . bin2hex(random_bytes(4)) . '.env';
+        file_put_contents($file, "RUNNERDECK_LABEL=from-dotenv\n");
+        try {
+            $loaded = $this->launchConfig(['RUNNERDECK_ENV_FILE' => $file]);
+        } finally {
+            unlink($file);
+        }
+        $this->assertSame(0, $loaded[0], $loaded[2]);
+        $decoded = json_decode($loaded[1], true);
+        $this->assertSame('from-dotenv', $decoded['label'] ?? null);
+        $this->assertTrue($decoded['override'] ?? false);
+    }
+
+    /** @param array<string, string> $extra
+     *  @return array{0: int, 1: string, 2: string}
+     */
+    private function launchConfig(array $extra): array
+    {
+        $env = getenv() ?: [];
+        foreach (array_keys($env) as $key) {
+            if (str_starts_with($key, 'RUNNERDECK_')) {
+                unset($env[$key]);
+            }
+        }
+        $env['RUNNERDECK_SETTINGS_FILE'] = sys_get_temp_dir() . '/runnerdeck-no-settings.json';
+        foreach ($extra as $key => $value) {
+            $env[$key] = $value;
+        }
+        $script = 'require ' . var_export(dirname(__DIR__, 3) . '/src/bootstrap.php', true) . ';'
+            . 'echo json_encode(['
+            . '"label"=>\\RunnerDeck\\Configuration\\Config::label(),'
+            . '"override"=>\\RunnerDeck\\Configuration\\Config::overriddenByEnv("RUNNERDECK_LABEL")'
+            . ']);';
+        $proc = proc_open(
+            [PHP_BINARY, '-r', $script],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+            null,
+            $env
+        );
+        $this->assertIsResource($proc);
+        $out = stream_get_contents($pipes[1]);
+        $err = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        return [proc_close($proc), is_string($out) ? $out : '', is_string($err) ? $err : ''];
+    }
 }

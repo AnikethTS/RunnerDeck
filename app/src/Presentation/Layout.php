@@ -95,37 +95,18 @@ final class Layout
     public static function pageNav(string $current): void
     {
         $links = [
-            'index.php' => [
-                'Dashboard',
-                'This host’s runner pool, GitHub jobs, and start/stop.',
-            ],
-            'history.php' => [
-                'History',
-                '24-hour CPU, memory, and pool disk-free charts from local samples.',
-            ],
-            'crashes.php' => [
-                'Crashes',
-                'Seven UTC days of crash counts and the recent crash list. No GitHub.',
-            ],
-            'outbox.php' => [
-                'Outbox',
-                'Failed crash-webhook posts waiting to retry. This page does not send.',
-            ],
-            'bundles.php' => [
-                'Bundles',
-                'Daily host-bundle JSON files. Download or delete. TOTP is never included.',
-            ],
-            'settings.php' => [
-                'Settings',
-                'Org/repo, automation, webhook, GitHub App, login, and host copy.',
-            ],
+            'index.php' => 'Dashboard',
+            'history.php' => 'History',
+            'crashes.php' => 'Crashes',
+            'outbox.php' => 'Outbox',
+            'bundles.php' => 'Bundles',
+            'settings.php' => 'Settings',
         ];
         echo '      <nav class="page-nav" aria-label="Host pages">' . "\n";
-        foreach ($links as $href => [$label, $help]) {
+        foreach ($links as $href => $label) {
             $currentAttr = $current === $href ? ' aria-current="page"' : '';
             echo '        <a href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8')
-                . '" class="page-nav-link help-hover"' . $currentAttr
-                . self::hoverHelp($help) . '>'
+                . '" class="page-nav-link"' . $currentAttr . '>'
                 . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . "</a>\n";
         }
         echo "      </nav>\n";
@@ -168,8 +149,7 @@ final class Layout
         echo '      <form method="post" action="logout.php" class="logout-form">' . "\n";
         echo '        <input type="hidden" name="csrf_token" value="'
             . htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') . '" />' . "\n";
-        echo '        <button type="submit" class="btn btn-sm help-hover"'
-            . self::hoverHelp('End this TOTP session.') . '>Log out</button>' . "\n";
+        echo '        <button type="submit" class="btn btn-sm">Log out</button>' . "\n";
         echo "      </form>\n";
     }
 
@@ -201,6 +181,9 @@ final class Layout
         echo '        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>' . "\n";
         echo "      </svg>\n";
         echo "    </button>\n";
+        echo '    <a class="btn btn-sm topbar-enterprise"'
+            . ' href="mailto:anikethtsts@gmail.com?subject=RunnerDeck%20Enterprise"'
+            . '>Try Enterprise</a>' . "\n";
         echo "    </div>\n";
         echo "    </div>\n";
         echo "  </header>\n";

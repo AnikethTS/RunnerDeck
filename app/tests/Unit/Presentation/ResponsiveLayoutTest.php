@@ -20,6 +20,8 @@ final class ResponsiveLayoutTest extends TestCase
         $css = $this->css();
         $this->assertStringContainsString('--page-gutter:', $css);
         $this->assertStringContainsString('--page-max:', $css);
+        $this->assertStringContainsString('--font-sans:', $css);
+        $this->assertStringContainsString('--shadow-card:', $css);
         $this->assertStringContainsString('.page-shell', $css);
         $this->assertStringContainsString('.topbar-inner', $css);
         $this->assertStringContainsString('position: sticky;', $css);

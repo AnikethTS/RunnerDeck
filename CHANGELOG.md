@@ -8,6 +8,8 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- The header has a Try Enterprise link. It opens an email about hosted RunnerDeck, the same contact as the Cloud plan on the docs site.
+- `RUNNERDECK_ENV_FILE` selects a dotenv other than the checkout `.env`. A missing path loads no dotenv.
 - `runnerdeck webhook test` sends one test alert from the terminal. With no URL it uses the saved `crash-webhook-url`. The message says it came from the command line.
 - Crash alerts can go to a Telegram bot. A `sendMessage` URL gets `{"text":"..."}` and is not signed. The bot token is redacted from the app log. [Alerts](docs/alerts.md) covers Slack, Discord, ntfy, and Telegram, including which events fire, how to test, retries, and how to check a signed generic webhook.
 - `API.md` documents `test_webhook`. A unit test fails when a registered API action is missing from that file.
@@ -16,16 +18,21 @@ follows [SemVer](https://semver.org/).
 
 ### Changed
 
+- The dashboard, settings, and sign-in pages use one lighter visual system: system fonts, shared card shadows, and short color transitions. No extra font or script is downloaded. Phone layouts keep larger tap targets, and `prefers-reduced-motion` turns the motion off.
+- Sign-in, first-run setup, and TOTP setup center in the space under the header. Their fields, buttons, recovery codes, and the settings passphrase and PEM boxes share one control size.
+- Hover tips stay on the info marks and on actions whose label hides a consequence, such as Stop, Drain, and Safe reboot. Navigation, Refresh, Export, and Log out no longer pop a tip.
 - The Docker image installs Debian security updates with `apt-get upgrade` instead of pinned package versions. CI and the release workflow rebuild that layer on every run, so a cached apt result cannot keep an old package.
 
 ### Security
 
 - `/health.php` and `/metrics.php` use the same extra gate as the dashboard. A public hostname gets 403 until the IP allowlist or mTLS matches. Loopback and the tailnet still skip the gate, and neither probe asks for TOTP.
+- The image rebuilds GitHub CLI 2.105.0 with `golang.org/x/net` v0.64.0, so the image scan is no longer blocked by CVE-2026-97044 and CVE-2026-97047.
 - A weekly workflow pulls the published `ghcr.io/anikethts/runnerdeck:latest` image and scans it with Trivy (fixable HIGH and CRITICAL findings), so a CVE disclosed after a release no longer goes unnoticed. A finding fails the run.
 - The desktop module and the Docker image's Go toolchain move to 1.27.5, so govulncheck is no longer blocked by GO-2026-7052, GO-2026-7051, and GO-2026-7049 in the 1.27.4 standard library.
 
 ### Fixed
 
+- The Try Enterprise label clears the contrast minimum on a light background.
 - The one-line installer (`install.sh`) no longer stops with "checksum mismatch" on a good download. The release's checksum file also lists the SBOMs, which the installer does not download, so it now checks only the zip's line.
 
 ## [2.4.0] - 2026-12-09

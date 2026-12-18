@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 
 // This suite drives the real PHP backend (php -S) and the real app.js in a
 // real browser. It does NOT talk to GitHub: `gh` isn't authenticated in CI,
@@ -120,8 +120,8 @@ function fixtureRowHtml(r) {
     <td><pre class="log-preview">${log}</pre><button class="log-link" data-action="view-log">View live log</button></td>
     <td><div class="row-actions">
       <button class="btn btn-sm btn-good" data-action="start"${startDis}>Start</button>
-      <button class="btn btn-sm btn-critical" data-action="stop"${stopDis}>Stop</button>
-      <button class="btn btn-sm" data-action="drain"${drainDis}>Drain</button>
+      <button class="btn btn-sm btn-critical" data-action="stop"${stopDis} data-help="Stop this slot now. An in-progress job is interrupted.">Stop</button>
+      <button class="btn btn-sm" data-action="drain"${drainDis} data-help="Wait until GitHub shows idle, then stop. Keeps the current job.">Drain</button>
       <a class="btn btn-sm runner-more" href="runner.php?id=${id}">More</a>
     </div></td>
   </tr>`;
@@ -1262,7 +1262,7 @@ test('dashboard layout stays aligned and does not overflow at 1280px', async ({ 
   const statCols = await page.locator('.stat-grid').evaluate(
     (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
   );
-  expect(statCols).toBe(6);
+  expect(statCols).toBe(7);
   await assertNoHorizontalOverflow(page);
 });
 
@@ -1337,12 +1337,24 @@ async function expectReadmeShot(page, name, opts = {}) {
   await page.addStyleTag({
     content: 'html,body,*{scrollbar-width:none!important} *::-webkit-scrollbar{display:none!important}',
   });
+  // Font rounding on Linux can make a full-page shot one pixel taller than the
+  // committed still. Clip to that still so the comparison is the same rectangle.
+  const still = await readFile(`.github/screenshots/${name}.png`);
+  const shot = { ...opts };
+  if (opts.fullPage) {
+    shot.clip = {
+      x: 0,
+      y: 0,
+      width: still.readUInt32BE(16),
+      height: still.readUInt32BE(20),
+    };
+  }
   await page.mouse.move(0, 0);
   await page.evaluate(() => {
     const el = document.activeElement;
     if (el && typeof el.blur === 'function') el.blur();
   });
-  await expect(page).toHaveScreenshot(`${name}.png`, opts);
+  await expect(page).toHaveScreenshot(`${name}.png`, shot);
   const src = `.github/screenshots/${name}.png`;
   const dest = `docs/screenshots/${name}.png`;
   if (test.info().config.updateSnapshots !== 'none') {
@@ -1356,6 +1368,279 @@ async function expectReadmeShot(page, name, opts = {}) {
     `${name}.png must be identical in .github/screenshots and docs/screenshots`,
   ).toBe(true);
 }
+
+const THEME_TIP = 'Switch between light and dark. Saved in a cookie.';
+
+async function helpTexts(page) {
+  return page.locator('[data-help]').evaluateAll(
+    (els) => els.map((el) => el.getAttribute('data-help')),
+  );
+}
+
+async function expectExactTips(page, texts) {
+  const actual = await helpTexts(page);
+  expect([...actual].sort()).toEqual([...texts].sort());
+}
+
+async function hoverEveryVisibleTip(page) {
+  const tips = page.locator('[data-help]');
+  const count = await tips.count();
+  for (let i = 0; i < count; i += 1) {
+    const tip = tips.nth(i);
+    if (!(await tip.isVisible()) || await tip.isDisabled()) {
+      continue;
+    }
+    const text = await tip.getAttribute('data-help');
+    await tip.hover();
+    const float = page.locator('#help-float');
+    await expect(float).toBeVisible();
+    await expect(float).toHaveText(text);
+    const box = await float.boundingBox();
+    const view = page.viewportSize();
+    expect(box).not.toBeNull();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(view.width + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(view.height + 1);
+  }
+}
+
+async function expectQuiet(page, selector) {
+  const loc = page.locator(selector);
+  const count = await loc.count();
+  expect(count, selector).toBeGreaterThan(0);
+  for (let i = 0; i < count; i += 1) {
+    const el = loc.nth(i);
+    await expect(el).not.toHaveAttribute('data-help', /.+/);
+    if ((await el.isVisible()) && !(await el.isDisabled())) {
+      await el.hover();
+      await expect(page.locator('#help-float')).toBeHidden();
+    }
+  }
+}
+
+test('hover tips show only where the label hides a consequence', async ({ page }) => {
+  test.setTimeout(60_000);
+  const runner = fixtureRunner({
+    id: 'runner-1',
+    agent_name: 'e2e-1',
+    local_running: true,
+    crash_count_7d: 2,
+  });
+  await mockStatus(page, [runner]);
+  await page.goto('/');
+  await page.locator('#btn-refresh').click();
+  await openPool(page);
+  await page.locator('tr[data-runner="runner-1"] input.row-select').check();
+  await expect(page.locator('#bulk-actions-bar')).toBeVisible();
+  await page.locator('#app-log summary').click();
+
+  const dashboardTips = [
+    THEME_TIP,
+    'How many slots on this host have a local runner process up.',
+    'Whether org/repo is reachable. Subtitle is remaining GitHub API quota when known.',
+    'Average CPU across running runner processes, not the whole machine.',
+    'RSS of running runner processes added together.',
+    'Whole-machine CPU. New starts are refused when this host is under pressure.',
+    'Whole-machine RAM used. Same pressure check as System CPU.',
+    'Disk used by runner slot directories on this host, including _work.',
+    'SIGTERM every local runner process now. Jobs in progress are interrupted.',
+    'Wait until each slot is idle on GitHub, then stop it. Busy slots keep the job.',
+    'Drain and start slots one at a time so the pool is not all-offline at once.',
+    'Replace each slot’s runner package with GitHub’s current download, one at a time.',
+    'Refuse new starts until you resume. Running slots keep going.',
+    'Drain the pool, then mark this host safe to reboot. Does not reboot the OS.',
+    'How many runner slots this host should have (1–30). Apply adds or removes slots.',
+    'Stop the selected slots now. Jobs in progress are interrupted.',
+    'Wait for GitHub idle, then stop the selected slots.',
+    'Drain and start the selected slots one at a time.',
+    'Deregister and remove the selected slots from this host.',
+    'Clear _work on selected idle slots. Refuses while the process is running.',
+    'Stop this slot now. An in-progress job is interrupted.',
+    'Wait until GitHub shows idle, then stop. Keeps the current job.',
+    'Wipe current and rotated app logs, then write one cleared line.',
+  ];
+  await expectExactTips(page, dashboardTips);
+  await hoverEveryVisibleTip(page);
+  await expectQuiet(page, '#pool-size-form button[type="submit"]');
+  await page.locator('details.pool-menu').evaluate((el) => {
+    el.open = false;
+  });
+
+  for (const selector of [
+    '.page-nav-link',
+    '.topbar-enterprise',
+    '#btn-add-runner',
+    '#btn-start-all',
+    '#btn-refresh',
+    '#btn-export',
+    '#btn-export-csv',
+    '#btn-bulk-start',
+    '#runner-filter',
+    '#runner-state-filter',
+    'tr[data-runner] button[data-action="start"]',
+    'tr[data-runner] button[data-action="view-log"]',
+    'tr[data-runner] a.runner-more',
+    '.crash-history-btn',
+    '#app-log-download',
+    '#app-log-level',
+  ]) {
+    await expectQuiet(page, selector);
+  }
+
+  const info = page.locator('.stat-grid .help-tip').first();
+  await info.click();
+  await expect(info).toHaveClass(/help-open/);
+  await expect(page.locator('#help-float')).toBeVisible();
+  await info.click();
+  await expect(info).not.toHaveClass(/help-open/);
+  await expect(page.locator('#help-float')).toBeHidden();
+  await info.click();
+  await page.locator('#btn-refresh').click();
+  await expect(info).not.toHaveClass(/help-open/);
+
+  await page.locator('#btn-stop-all').focus();
+  await expect(page.locator('#help-float')).toHaveText(dashboardTips[8]);
+  await page.locator('#runner-filter').focus();
+  await expect(page.locator('#help-float')).toBeHidden();
+
+  await page.unroute('**/api.php*action=status*');
+  await mockStatus(page, [runner], { maintenance: true });
+  await page.locator('#btn-refresh').click();
+  await openPool(page);
+  const maint = page.locator('#btn-maintenance');
+  await expect(maint).toHaveText('Resume host');
+  await expect(maint).toHaveAttribute('data-help', 'Allow this host to start runners again.');
+  await maint.hover();
+  await expect(page.locator('#help-float')).toHaveText('Allow this host to start runners again.');
+
+  await page.unroute('**/api.php*action=queue*');
+  for (const [action, label] of [['start', 'Start idle slots'], ['add', 'Add runner']]) {
+    await page.unroute('**/api.php*action=queue*').catch(() => {});
+    await page.route('**/api.php*action=queue*', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: true,
+        label: 'self-hosted-runnerdeck',
+        count: 1,
+        truncated: false,
+        hint: 'Jobs are waiting.',
+        hint_action: action,
+        jobs: [],
+        live: [],
+        message: '',
+      }),
+    }));
+    await page.locator('#btn-refresh').click();
+    const hintBtn = page.locator('#queue-hint-btn');
+    await expect(hintBtn).toBeVisible();
+    await expect(hintBtn).toHaveText(label);
+    await expectQuiet(page, '#queue-hint-btn');
+  }
+
+  const pool = process.env.RUNNERDECK_POOL_DIR;
+  mkdirSync(path.join(pool, 'runner-1'), { recursive: true });
+  await writeFile(path.join(pool, 'runner-1', '.runner'), JSON.stringify({ agentName: 'e2e-1' }));
+  await page.goto('/runner.php?id=runner-1');
+  await expect(page.locator('#runner-page')).toBeVisible();
+  await expectExactTips(page, [
+    THEME_TIP,
+    'Stop this slot now. An in-progress job is interrupted.',
+    'Wait until GitHub shows idle, then stop. Keeps the current job.',
+    'Stop then start this slot immediately.',
+    'Wait for idle, then start again so this slot is not double-busy.',
+    'Hold auto-restart for this slot only. Crashes still flag.',
+    'Delete this slot’s _work directory. Refuses while running.',
+    'GitHub still says busy but the process is gone. Clear that stuck flag.',
+    'Deregister on GitHub and remove this slot from the host.',
+  ]);
+  await hoverEveryVisibleTip(page);
+  for (const selector of [
+    '.page-nav-link',
+    '.topbar-enterprise',
+    '#runner-page button[data-action="start"]',
+    '#runner-page button[data-action="rename"]',
+    '#runner-page button[data-action="view-log"]',
+    '#runner-log-search',
+    '.runner-back a',
+  ]) {
+    await expectQuiet(page, selector);
+  }
+
+  await page.goto('/settings.php');
+  await expectExactTips(page, [
+    THEME_TIP,
+    'Watch starts a slot whose process died if you did not stop it. Pause AR skips that slot.',
+    'Needs watch-auto-restart.php. Starts idle slots when GitHub jobs wait on this label.',
+    'RFC5424 datagram to /dev/log. Fail-open if the socket is missing.',
+    'JSON of settings only. Omits TOTP and the crash webhook URL.',
+    'Settings plus slot flags, Pause AR, roster, host mode, and 7-day crashes. No TOTP.',
+    'Same host bundle, with the crash webhook URL if you tick the box and a passphrase if you set one.',
+    'Merge a settings or host-bundle JSON onto this box. Does not replace login or binaries.',
+  ]);
+  for (const tab of ['pool', 'alerts', 'host']) {
+    await page.locator(`#tab-${tab}`).click();
+    await hoverEveryVisibleTip(page);
+  }
+  for (const selector of [
+    '.page-nav-link',
+    '.topbar-enterprise',
+    '#settings-save',
+    '#settings-test-webhook',
+  ]) {
+    await expectQuiet(page, selector);
+  }
+
+  for (const href of ['history.php', 'crashes.php']) {
+    await page.goto(`/${href}`);
+    await expectExactTips(page, [THEME_TIP]);
+    await hoverEveryVisibleTip(page);
+    await expectQuiet(page, '.page-nav-link');
+    await expectQuiet(page, '.topbar-enterprise');
+  }
+
+  const storage = path.dirname(pool);
+  const outboxPath = path.join(storage, 'webhook_outbox.json');
+  const bundleDir = path.join(storage, 'bundles');
+  const bundlePath = path.join(bundleDir, 'host-2026-12-01.json');
+  mkdirSync(bundleDir, { recursive: true });
+  await writeFile(outboxPath, JSON.stringify({
+    items: [{
+      id: 'a'.repeat(64),
+      url: 'https://hooks.example.test/webhook',
+      event: 'crash',
+      message: 'down',
+      runner: 'runner-1',
+      attempts: 1,
+      next_at: Math.floor(Date.now() / 1000) + 30,
+      created_at: Math.floor(Date.now() / 1000),
+      last_error: 'timeout',
+    }],
+  }));
+  await writeFile(bundlePath, '{}\n');
+  try {
+    await page.goto('/outbox.php');
+    await expectExactTips(page, [
+      THEME_TIP,
+      'Remove this item so it will not retry. A later real event can enqueue again.',
+    ]);
+    await hoverEveryVisibleTip(page);
+    await expectQuiet(page, '.page-nav-link');
+
+    await page.goto('/bundles.php');
+    await expectExactTips(page, [
+      THEME_TIP,
+      'Download this day’s JSON. TOTP is never in the file.',
+      'Delete this snapshot file. Does not change running settings.',
+    ]);
+    await hoverEveryVisibleTip(page);
+    await expectQuiet(page, '.page-nav-link');
+  } finally {
+    await rm(outboxPath, { force: true });
+    await rm(bundlePath, { force: true });
+  }
+});
 
 test('README dashboard screenshot stays current', async ({ page }) => {
   await enableDarkMode(page);

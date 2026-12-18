@@ -6,6 +6,8 @@ Three layers, highest priority first: **real environment variables** (e.g.
 a systemd unit's `Environment=`) → **`.env`** (see `.env.example`) →
 **settings saved through the UI** (`storage/settings.json`). You only need
 one of these — most people will just use the in-app setup screen.
+`RUNNERDECK_ENV_FILE` selects a dotenv other than the checkout `.env`.
+A path that does not exist loads no dotenv.
 
 Setting up Slack, Discord, ntfy, or Telegram is in [Alerts](alerts.md).
 

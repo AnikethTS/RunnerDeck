@@ -1,11 +1,11 @@
 #!/bin/sh
 # Rebuild the pinned GitHub CLI with a patched golang.org/x/net.
-# gh 2.105.0 still vendors x/net v0.62.0. Trivy fails the release image on
-# CVE-2026-78661, which is fixed from v0.62.0; this build uses v0.63.0.
+# gh 2.105.0 still vendors an older x/net. Trivy fails the release image on
+# CVE-2026-97044 and CVE-2026-97047, which are fixed in v0.64.0.
 set -eu
 GH_VERSION=2.105.0
 GH_SRC_SHA256=3a8fddd2ca0f7c96983a251d3971a84ef042b230b26ca696e5e6ed811cd0ed8d
-XNET_VERSION=v0.63.0
+XNET_VERSION=v0.64.0
 DEST="${1:-/usr/local/bin/gh}"
 # GOOS and GOARCH name the machine gh is built for. They are cleared while the
 # build script itself compiles, because that has to run here, then handed to it.

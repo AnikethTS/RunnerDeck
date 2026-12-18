@@ -147,11 +147,13 @@ final class Auth
         Layout::topbarEndStart();
         Layout::topbarEnd();
         echo '  <main class="setup-main"><div class="setup-card">';
+        echo '<div class="setup-card-head">';
         echo '<h2>Login required</h2>';
         echo '<p class="muted">This request is not from loopback, and TOTP login is not configured. ';
         echo 'Anyone who can reach this port would have full control of the runners. ';
         echo 'Set up login from a shell on this machine, then reload:</p>';
-        echo '<p><code>php app/bin/setup-totp.php</code></p>';
+        echo '</div>';
+        echo '<p class="setup-command"><code>php app/bin/setup-totp.php</code></p>';
         echo '</div></main>';
         Layout::htmlClose(['assets/js/theme.js']);
         Halt::now();
