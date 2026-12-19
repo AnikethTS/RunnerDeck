@@ -138,4 +138,39 @@ final class JobHistoryTest extends TestCase
         JobHistory::tick();
         $this->assertFileDoesNotExist($blocked . '/job_history.json');
     }
+
+    public function testUnreadableLogsAndPartialHistoryAreSkipped(): void
+    {
+        $pool = $this->dir . '/pool';
+        mkdir($pool . '/runner-1', 0700, true);
+        mkdir($pool . '/runner-2', 0700, true);
+        file_put_contents($pool . '/runner-1/.runner', '{"agentName":"acme-1"}');
+        file_put_contents($pool . '/runner-2/.runner', '{"agentName":"acme-2"}');
+        file_put_contents(
+            $pool . '/runner-2/runner.log',
+            "2026-12-21 10:00:00Z: Running job: build\n"
+            . "2026-12-21 10:00:10Z: Job build completed with result: Succeeded\n"
+        );
+        file_put_contents($pool . '/runner-1/runner.log', "unreadable\n");
+        chmod($pool . '/runner-1/runner.log', 0000);
+        putenv('RUNNERDECK_POOL_DIR=' . $pool);
+        file_put_contents($this->dir . '/job_history.json', json_encode([
+            'runner-2' => 'nope',
+            'runner-1' => [[
+                'name' => 'old',
+                'repo' => 'acme/app',
+                'started_at' => 1,
+                'duration_seconds' => 9,
+                'result' => 'succeeded',
+            ]],
+        ]));
+        try {
+            $slot = JobHistory::forSlot('runner-2');
+            $this->assertSame('build', $slot['jobs'][0]['name']);
+            $kept = JobHistory::forSlot('runner-1');
+            $this->assertSame('old', $kept['jobs'][0]['name']);
+        } finally {
+            chmod($pool . '/runner-1/runner.log', 0600);
+        }
+    }
 }
