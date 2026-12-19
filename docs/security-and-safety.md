@@ -68,7 +68,8 @@ and a second operator account are out of scope.
 
 The UI is not the asset. On this machine sit the `gh` token
 (`~/.config/gh` or the container mount), optional GitHub App PEM
-(`storage/github_app.pem`), the runner pool, and each
+(`storage/github_app.pem`), the verified runner-package cache in
+`storage/runner-packages/`, the runner pool, and each
 slot’s `_work` (job checkout, sometimes workflow secrets on disk).
 Anyone with a shell as the operator — or root on the VPS — can drive
 GitHub as that token and read the same files the dashboard can. Treat a

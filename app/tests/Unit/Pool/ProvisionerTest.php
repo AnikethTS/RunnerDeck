@@ -36,7 +36,7 @@ final class ProvisionerTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function packageMeta(?string $sha = 'abc'): array
+    private function packageMeta(?string $sha = null): array
     {
         $meta = [
             'download_url' => 'https://example.test/runner.tar.gz',
@@ -49,8 +49,11 @@ final class ProvisionerTest extends TestCase
     }
 
     /** @return list<array<string, mixed>> every GitHub os/arch pair so pickDownload works on CI hosts */
-    private function downloadsForAnyHost(?string $sha = 'abc'): array
+    private function downloadsForAnyHost(?string $sha = null): array
     {
+        if ($sha === null && func_num_args() === 0) {
+            $sha = hash('sha256', 'abc');
+        }
         $meta = $this->packageMeta($sha);
         $out = [];
         foreach (['linux', 'osx', 'win'] as $os) {
@@ -289,6 +292,71 @@ final class ProvisionerTest extends TestCase
         $this->assertStringContainsString('runner binaries installed', $result['message']);
         $this->assertFileExists($this->dir . '/config.sh');
         $this->assertFileDoesNotExist($this->dir . '/actions-runner-linux-x64.tar.gz');
+        $cached = glob($this->dir . '/storage/runner-packages/*actions-runner-linux-x64.tar.gz');
+        $this->assertIsArray($cached);
+        $this->assertCount(1, $cached);
+    }
+
+    #[RunInSeparateProcess]
+    public function testASecondInstallReusesTheCachedPackage(): void
+    {
+        $payload = 'cached-archive';
+        $sha = hash('sha256', $payload);
+        $curls = 0;
+        \RunnerDeck\System\Shell::fake(function (array $cmd) use ($payload, $sha, &$curls): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, '/actions/runners/downloads')) {
+                return [
+                    'code' => 0,
+                    'stdout' => json_encode($this->downloadsForAnyHost($sha)),
+                    'stderr' => '',
+                ];
+            }
+            if (($cmd[0] ?? '') === 'curl') {
+                $curls++;
+                $out = $cmd[array_search('-o', $cmd, true) + 1];
+                file_put_contents($out, $payload);
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            if (($cmd[0] ?? '') === 'tar') {
+                $this->plantPackage($cmd);
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            if (($cmd[0] ?? '') === 'chmod') {
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            self::fail('unexpected command: ' . $joined);
+        });
+
+        $first = $this->dir . '/slot-a';
+        $second = $this->dir . '/slot-b';
+        $this->assertTrue(\RunnerDeck\Pool\Provisioner::ensureInstalled($first)['ok']);
+        $this->assertTrue(\RunnerDeck\Pool\Provisioner::ensureInstalled($second)['ok']);
+        $this->assertSame(1, $curls);
+        $this->assertFileExists($second . '/config.sh');
+    }
+
+    #[RunInSeparateProcess]
+    public function testEnsureInstalledRefusesAnUnusablePackageName(): void
+    {
+        $sha = hash('sha256', 'pkg');
+        \RunnerDeck\System\Shell::fake(function (array $cmd) use ($sha): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, '/actions/runners/downloads')) {
+                $rows = $this->downloadsForAnyHost($sha);
+                foreach ($rows as &$row) {
+                    $row['filename'] = '../actions-runner-linux-x64.tar.gz';
+                }
+                unset($row);
+                return ['code' => 0, 'stdout' => json_encode($rows), 'stderr' => ''];
+            }
+            self::fail('unexpected command: ' . $joined);
+        });
+
+        $result = \RunnerDeck\Pool\Provisioner::ensureInstalled($this->dir);
+
+        $this->assertFalse($result['ok']);
+        $this->assertStringContainsString('not usable', $result['message']);
     }
 
     #[RunInSeparateProcess]

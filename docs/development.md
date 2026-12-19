@@ -275,7 +275,7 @@ runnerdeck/
     Host/           host mode, resource pressure, system stats, per-slot cgroup and disk limits
     Telemetry/      CPU/RAM/disk history, Prometheus metrics, watcher heartbeat
     Backup/         host disaster-recovery bundle and its daily snapshot
-    Pool/           runner dirs, start/stop, provisioning, process control, log retention
+    Pool/           runner dirs, start/stop, provisioning, runner-package cache, process control, log retention
     Lifecycle/      auto-restart, drain, idle state, rolling restart/upgrade, crash state and history
     Alerting/       crash webhook, disk alert, outbox retry, syslog, queue/long-job alerts
     Http/           API router (`RunnerDeck\Http\Api`)

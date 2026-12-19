@@ -150,6 +150,7 @@ final class HostileArchiveTest extends TestCase
         $slot = sys_get_temp_dir() . '/rd-hostile-sum-' . bin2hex(random_bytes(4));
         mkdir($slot);
         file_put_contents($slot . '/keep-me.txt', 'kept');
+        putenv('RUNNERDECK_SETTINGS_FILE=' . $slot . '-settings/settings.json');
         Shell::fake(function (array $cmd): array {
             $joined = implode(' ', $cmd);
             if (str_contains($joined, '/actions/runners/downloads')) {
@@ -170,7 +171,9 @@ final class HostileArchiveTest extends TestCase
             $this->assertDirectoryDoesNotExist($slot . '/.runnerdeck-extract');
             $this->assertFileDoesNotExist($slot . '/run.sh');
         } finally {
+            putenv('RUNNERDECK_SETTINGS_FILE');
             $this->wipe($slot);
+            $this->wipe($slot . '-settings');
         }
     }
 
@@ -180,6 +183,7 @@ final class HostileArchiveTest extends TestCase
         $slot = sys_get_temp_dir() . '/rd-hostile-trunc-' . bin2hex(random_bytes(4));
         mkdir($slot);
         file_put_contents($slot . '/keep-me.txt', 'kept');
+        putenv('RUNNERDECK_SETTINGS_FILE=' . $slot . '-settings/settings.json');
         $body = 'not-a-tarball';
         Shell::fake(function (array $cmd) use ($body): array {
             $joined = implode(' ', $cmd);
@@ -204,7 +208,9 @@ final class HostileArchiveTest extends TestCase
             $this->assertDirectoryDoesNotExist($slot . '/.runnerdeck-extract');
             $this->assertFileDoesNotExist($slot . '/run.sh');
         } finally {
+            putenv('RUNNERDECK_SETTINGS_FILE');
             $this->wipe($slot);
+            $this->wipe($slot . '-settings');
         }
     }
 

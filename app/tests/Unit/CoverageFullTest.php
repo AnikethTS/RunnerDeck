@@ -482,7 +482,12 @@ final class CoverageFullTest extends TestCase
 
         Platform::fakeWindows(true);
         $commands = new \ReflectionMethod(Provisioner::class, 'extractCommands');
-        $list = $commands->invoke(null, $slot . '/runner.zip', 'actions-runner-win-x64-2.1.0.zip');
+        $list = $commands->invoke(
+            null,
+            $slot . '/runner.zip',
+            'actions-runner-win-x64-2.1.0.zip',
+            $slot . '/.runnerdeck-extract'
+        );
         $this->assertSame('tar', $list[0][0]);
 
         $fallback = new \ReflectionMethod(Provisioner::class, 'extractWithFallback');

@@ -69,40 +69,62 @@ final class Provisioner
             return self::fail('provision.mkdir', "failed to create {$dir}");
         }
 
-        $archivePath = "$dir/" . $download['filename'];
-        $fetch = Shell::exec(['curl', '-fsSL', '-o', $archivePath, $download['download_url']], 180);
-        if ($fetch['code'] !== 0 || !is_file($archivePath)) {
-            $message = 'failed to download runner package: ' . trim($fetch['stderr']);
-            return self::fail('provision.download', $message, stderr: $fetch['stderr']);
-        }
-
         $expectedSha = $download['sha256_checksum'] ?? null;
         $ghSha = is_string($expectedSha) && $expectedSha !== '' ? $expectedSha : null;
+        $pin = Config::agentSha();
         if ($ghSha === null && $pin === null) {
-            @unlink($archivePath);
             return self::fail(
                 'provision.checksum_missing',
                 'GitHub did not provide a runner package checksum; set RUNNERDECK_AGENT_SHA '
                 . 'to the expected SHA-256 — aborted'
             );
         }
-        if (!self::checksumMatches($archivePath, $ghSha)) {
-            @unlink($archivePath);
-            return self::fail('provision.checksum', 'downloaded runner package failed checksum verification — aborted');
+        $verifySha = $ghSha ?? $pin;
+
+        $filename = (string) ($download['filename'] ?? '');
+        if (RunnerPackageCache::path($filename, $verifySha) === null) {
+            return self::fail('provision.cache', 'runner package name or checksum is not usable');
         }
-        $pin = Config::agentSha();
-        if ($pin !== null && $ghSha === null && !self::checksumMatches($archivePath, $pin)) {
-            @unlink($archivePath);
-            return self::fail(
-                'provision.pin',
-                'downloaded runner package does not match RUNNERDECK_AGENT_SHA — aborted'
-            );
+        $lock = RunnerPackageCache::lock();
+        try {
+            $archivePath = RunnerPackageCache::verifiedPath($filename, $verifySha);
+            if ($archivePath === null) {
+                $temporary = RunnerPackageCache::temporaryPath();
+                if ($temporary === null) {
+                    return self::fail('provision.cache', 'failed to create the runner package cache');
+                }
+                $fetch = Shell::exec(['curl', '-fsSL', '-o', $temporary, $download['download_url']], 180);
+                if ($fetch['code'] !== 0 || !is_file($temporary)) {
+                    RunnerPackageCache::discard($temporary);
+                    $message = 'failed to download runner package: ' . trim($fetch['stderr']);
+                    return self::fail('provision.download', $message, stderr: $fetch['stderr']);
+                }
+                if (!self::checksumMatches($temporary, $ghSha)) {
+                    RunnerPackageCache::discard($temporary);
+                    return self::fail(
+                        'provision.checksum',
+                        'downloaded runner package failed checksum verification — aborted'
+                    );
+                }
+                if ($pin !== null && $ghSha === null && !self::checksumMatches($temporary, $pin)) {
+                    RunnerPackageCache::discard($temporary);
+                    return self::fail(
+                        'provision.pin',
+                        'downloaded runner package does not match RUNNERDECK_AGENT_SHA — aborted'
+                    );
+                }
+                $archivePath = RunnerPackageCache::commit($temporary, $filename, $verifySha);
+                if ($archivePath === null) {
+                    return self::fail('provision.cache', 'failed to store the runner package cache');
+                }
+            }
+        } finally {
+            RunnerPackageCache::unlock($lock);
         }
 
         $stage = $dir . '/.runnerdeck-extract';
-        $commands = self::extractCommands($archivePath, $download['filename']);
+        $commands = self::extractCommands($archivePath, $filename, $stage);
         $extracted = self::extractWithFallback($archivePath, $stage, $commands);
-        @unlink($archivePath);
 
         if (!$extracted['ok'] || !self::binariesPresent($stage)) {
             $stderr = $extracted['ok']
@@ -415,17 +437,16 @@ final class Provisioner
     /**
      * @return list<list<string>>
      */
-    private static function extractCommands(string $archive, string $filename): array
+    private static function extractCommands(string $archive, string $filename, string $dest): array
     {
         if (Platform::isWindows() || self::isZipArchive($filename)) {
             return [
                 Platform::isWindows()
-                    ? ['tar', '-xf', $archive, '-C', dirname($archive) . '/.runnerdeck-extract']
-                    : ['unzip', '-q', $archive, '-d', dirname($archive) . '/.runnerdeck-extract'],
-                ['bsdtar', '-xf', $archive, '-C', dirname($archive) . '/.runnerdeck-extract'],
+                    ? ['tar', '-xf', $archive, '-C', $dest]
+                    : ['unzip', '-q', $archive, '-d', $dest],
+                ['bsdtar', '-xf', $archive, '-C', $dest],
             ];
         }
-        $dest = dirname($archive) . '/.runnerdeck-extract';
         return [
             ['tar', 'xzf', $archive, '-C', $dest],
             ['bsdtar', '-xzf', $archive, '-C', $dest],
