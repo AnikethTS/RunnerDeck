@@ -1720,3 +1720,65 @@ test('runner page shows the fixture runner and a missing id', async ({ page }) =
   await expect(page.getByText('missing is not a slot on this host.')).toBeVisible();
   await expect(page.locator('body')).not.toContainText('Fatal error');
 });
+
+test('browser notifications fire once after the toggle is turned on', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__notes = [];
+    window.__permissionAsks = 0;
+    class FakeNotification {
+      static permission = 'default';
+      static requestPermission() {
+        window.__permissionAsks += 1;
+        FakeNotification.permission = 'granted';
+        return Promise.resolve('granted');
+      }
+      constructor(title, opts) {
+        window.__notes.push({ title, body: opts && opts.body ? opts.body : '' });
+      }
+    }
+    window.Notification = FakeNotification;
+  });
+  const crashed = fixtureRunner({
+    id: 'runner-1',
+    agent_name: 'e2e-1',
+    crash_flagged: true,
+    local_running: false,
+    pid: null,
+  });
+  await mockStatus(page, [crashed]);
+  await page.route('**/api.php*action=queue*', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      ok: true,
+      label: 'self-hosted-runnerdeck',
+      count: 1,
+      truncated: false,
+      hint: '',
+      hint_action: '',
+      wait_alert_minutes: 5,
+      jobs: [{ name: 'slow-job', repo: 'e2e-org/e2e-repo', workflow: 'CI', waited: '6m', waited_sec: 360 }],
+      live: [],
+      message: '',
+    }),
+  }));
+
+  await page.goto('/');
+  await page.locator('#btn-refresh').click();
+  await expect(page.locator('#notify-toggle')).not.toBeChecked();
+  expect(await page.evaluate(() => window.__permissionAsks)).toBe(0);
+  expect(await page.evaluate(() => window.__notes)).toEqual([]);
+
+  await page.locator('#notify-toggle').check();
+  await expect(page.locator('#notify-toggle')).toBeChecked();
+  expect(await page.evaluate(() => window.__permissionAsks)).toBe(1);
+
+  await page.locator('#btn-refresh').click();
+  await expect.poll(() => page.evaluate(() => window.__notes.length)).toBe(2);
+  const notes = await page.evaluate(() => window.__notes);
+  expect(notes.map((note) => note.title).sort()).toEqual(['Queue wait', 'Runner crashed']);
+
+  await page.locator('#btn-refresh').click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__notes.length)).toBe(2);
+});

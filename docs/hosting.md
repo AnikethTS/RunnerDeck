@@ -197,7 +197,16 @@ IP allowlist or mTLS matches.
 `GET /metrics.php` is Prometheus text (pool size, pressure, queue cache,
 webhook outbox). It skips TOTP and does not call GitHub or fire
 webhooks. It uses the same extra gate as health, so scrape it from
-loopback or from an address on the allowlist.
+loopback or from an address on the allowlist. Anyone who can open the
+URL can read slot names, CPU, and disk, so do not publish it on a
+hostname without that gate.
+
+A Grafana dashboard is in [`deploy/grafana/runnerdeck.json`](../deploy/grafana/runnerdeck.json).
+Import it in Grafana and point it at the Prometheus datasource that
+scrapes this host. A scrape job is in
+[`deploy/prometheus.yml.example`](../deploy/prometheus.yml.example), and
+two alert rules (a slot down, maintenance left on) are in
+[`deploy/prometheus-alerts.yml`](../deploy/prometheus-alerts.yml).
 
 ## Docker
 

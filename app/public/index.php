@@ -335,6 +335,10 @@ Layout::topbarEnd(!$needsSetup);
               </form>
             </div>
           </details>
+          <label class="checkbox-label" for="notify-toggle">
+            <input type="checkbox" id="notify-toggle" />
+            Notify me
+          </label>
         </div>
       </div>
 

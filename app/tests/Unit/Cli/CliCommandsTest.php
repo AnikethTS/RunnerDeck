@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Cli;
 
+use RunnerDeck\Backup\BundleCrypto;
 use RunnerDeck\Cli\Cli;
 use RunnerDeck\Host\HostMode;
 use RunnerDeck\Pool\ProcessControl;
@@ -18,7 +19,7 @@ final class CliCommandsTest extends CliTestCase
         [, $out] = $this->cli(['help']);
         foreach (
             ['rolling-restart', 'upgrade-agents', 'drain', 'resize', 'rename', 'force-idle',
-            'maintenance', 'setup', 'config', 'webhook',
+            'maintenance', 'setup', 'config', 'webhook', 'metrics', 'bundle',
             'auth', 'update', 'install', 'completion', '--watch', '--quiet', '--no-color', '--dry-run'] as $word
         ) {
             $this->assertStringContainsString($word, $out);
@@ -757,5 +758,110 @@ final class CliCommandsTest extends CliTestCase
         $decoded = json_decode($json, true);
         $this->assertTrue($decoded['ok']);
         $this->assertSame('https://example.com/given', $posted[array_key_last($posted)]);
+    }
+
+    public function testMetricsPrintsThePrometheusText(): void
+    {
+        [$code, $out] = $this->cli(['metrics']);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('runnerdeck_info', $out);
+        $this->assertStringContainsString('runnerdeck_runners{state="total"}', $out);
+
+        [$code, , $err] = $this->cli(['metrics', 'extra']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck metrics', $err);
+
+        [$code, $json] = $this->cli(['metrics', '--json']);
+        $this->assertSame(0, $code);
+        $decoded = json_decode($json, true);
+        $this->assertIsArray($decoded);
+        $this->assertTrue($decoded['ok']);
+        $this->assertStringContainsString('runnerdeck_info', (string) ($decoded['metrics'] ?? ''));
+    }
+
+    public function testBundleExportAndImportRoundTrip(): void
+    {
+        $settings = $this->pool . '-storage/settings.json';
+        file_put_contents($settings, json_encode([
+            'RUNNERDECK_ORG' => 'acme',
+            'RUNNERDECK_SCOPE' => 'org',
+            'RUNNERDECK_LABEL' => 'bundle-cli',
+        ]));
+        $file = $this->pool . '-storage/host-bundle.json';
+        [$code, $out] = $this->cli(['bundle', 'export', $file]);
+        $this->assertSame(0, $code, $out);
+        $this->assertFileExists($file);
+        $decoded = json_decode((string) file_get_contents($file), true);
+        $this->assertIsArray($decoded);
+        $this->assertSame('runnerdeck-host-bundle', $decoded['kind'] ?? null);
+        $this->assertArrayNotHasKey('secrets', $decoded);
+
+        file_put_contents($settings, json_encode([
+            'RUNNERDECK_ORG' => 'other',
+            'RUNNERDECK_SCOPE' => 'org',
+            'RUNNERDECK_LABEL' => 'other-label',
+        ]));
+        [$code, $out] = $this->cli(['bundle', 'import', $file]);
+        $this->assertSame(0, $code, $out);
+        $saved = json_decode((string) file_get_contents($settings), true);
+        $this->assertIsArray($saved);
+        $this->assertSame('bundle-cli', $saved['RUNNERDECK_LABEL'] ?? null);
+
+        [$code, , $err] = $this->cli(['bundle', 'export', '--passphrase', 'short']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('at least 8', $err);
+
+        $encrypted = $this->pool . '-storage/host-bundle.encrypted.json';
+        [$code] = $this->cli(['bundle', 'export', $encrypted, '--passphrase', 'long-enough']);
+        $this->assertSame(0, $code);
+        $envelope = json_decode((string) file_get_contents($encrypted), true);
+        $this->assertIsArray($envelope);
+        $this->assertNotSame('runnerdeck-host-bundle', $envelope['kind'] ?? null);
+
+        [$code, , $err] = $this->cli(['bundle', 'import', $encrypted]);
+        $this->assertSame(1, $code);
+        $this->assertNotSame('', trim($err));
+
+        [$code, $out] = $this->cli(['bundle', 'import', $encrypted, '--passphrase', 'long-enough']);
+        $this->assertSame(0, $code, $out);
+
+        [$code, , $err] = $this->cli(['bundle']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck bundle', $err);
+
+        [$code, $printed] = $this->cli(['bundle', 'export']);
+        $this->assertSame(0, $code, $printed);
+        $this->assertStringContainsString('runnerdeck-host-bundle', $printed);
+
+        [$code, , $err] = $this->cli(['bundle', 'export', $file, 'extra']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck bundle export', $err);
+
+        [$code, , $err] = $this->cli(['bundle', 'export', $this->pool]);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('could not write', $err);
+
+        BundleCrypto::fakeAvailable(false);
+        try {
+            [$code, , $err] = $this->cli(['bundle', 'export', '--passphrase', 'long-enough']);
+            $this->assertSame(1, $code);
+            $this->assertStringContainsString('openssl', $err);
+        } finally {
+            BundleCrypto::fakeAvailable(null);
+        }
+
+        [$code, , $err] = $this->cli(['bundle', 'import']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck bundle import', $err);
+
+        [$code, , $err] = $this->cli(['bundle', 'import', $this->pool . '-storage/missing-bundle.json']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('could not read', $err);
+
+        $bad = $this->pool . '-storage/not-json.json';
+        file_put_contents($bad, 'not-json');
+        [$code, , $err] = $this->cli(['bundle', 'import', $bad]);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('not JSON', $err);
     }
 }

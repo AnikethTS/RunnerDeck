@@ -67,6 +67,15 @@ Read and change settings. "config list --all" shows every name.
 .B webhook test [\fIurl\fR]
 Send one test alert. With no URL, uses the saved crash-webhook-url.
 .TP
+.B metrics
+Print the same Prometheus text as /metrics.php.
+.TP
+.B bundle export [\fIfile\fR]
+Write a host bundle. --secrets includes the webhook URL. --passphrase encrypts the file.
+.TP
+.B bundle import \fIfile\fR
+Import a host bundle. --passphrase opens an encrypted file. Does not replace login.
+.TP
 .B auth status|login|totp
 Check or start the GitHub sign-in; set up the dashboard TOTP login.
 .TP

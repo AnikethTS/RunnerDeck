@@ -70,6 +70,9 @@ anything runs.
 | `runnerdeck config set <name> <value>` | Change a setting. Values are checked by the same rules as the dashboard's Settings screen. On/off settings take `on` or `off`. |
 | `runnerdeck config unset <name>` | Clear a setting back to its default. |
 | `runnerdeck webhook test [url]` | Send one test alert. With no URL it uses the saved `crash-webhook-url`. The message says it came from the command line. `--json` prints `{ok, message}`. |
+| `runnerdeck metrics` | Print the same Prometheus text as `GET /metrics.php`. `--json` wraps that text in `{ok, metrics}`. |
+| `runnerdeck bundle export [file]` | Write a host bundle. With no file, print it. `--secrets` includes the crash webhook URL and signing secret. `--passphrase` encrypts the file. The passphrase must be at least 8 characters. |
+| `runnerdeck bundle import <file>` | Import a host bundle. `--passphrase` opens an encrypted file. Login on this machine stays as it is. |
 | `runnerdeck auth status` | Whether `gh` is signed in. |
 | `runnerdeck auth login` | Run `gh auth login` for you. |
 | `runnerdeck auth totp` | Set up the dashboard's TOTP login (needed to bind off localhost). A terminal shows a QR code to scan, plus the key. |
@@ -105,7 +108,7 @@ Flags:
 
 | Flag | Meaning |
 |---|---|
-| `--json` | Machine-readable output for the runner commands, `config`, `webhook test`, `maintenance` and `update --check`. Errors are JSON too, with `"ok": false`. |
+| `--json` | Machine-readable output for the runner commands, `config`, `webhook test`, `metrics`, `bundle`, `maintenance` and `update --check`. Errors are JSON too, with `"ok": false`. |
 | `--force` | Skip the GitHub "is a job running?" check. This can interrupt a job. |
 | `--timeout S` | How long `drain`, `rolling-restart`, `upgrade-agents` and `maintenance on` wait for a job to finish. Defaults to the `drain-timeout` setting. |
 | `--yes`, `-y` | Do not ask before `update` installs or `uninstall` removes the link. |

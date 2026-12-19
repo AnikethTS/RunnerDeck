@@ -1,0 +1,8 @@
+# Scrape a RunnerDeck host. /metrics.php skips TOTP and has no login.
+# Keep the target on loopback, or put the scraper on the IP allowlist.
+# A public hostname returns 403 until that extra gate matches.
+scrape_configs:
+  - job_name: runnerdeck
+    metrics_path: /metrics.php
+    static_configs:
+      - targets: ['127.0.0.1:8090']

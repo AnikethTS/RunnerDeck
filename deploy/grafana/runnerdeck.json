@@ -1,0 +1,78 @@
+{
+  "title": "RunnerDeck",
+  "uid": "runnerdeck",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Running slots",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "runnerdeck_runners{state=\"running\"}", "legendFormat": "running" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Slots",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "expr": "runnerdeck_runners{state=\"total\"}", "legendFormat": "total" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Maintenance",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "runnerdeck_maintenance", "legendFormat": "maintenance" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Host pressure",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "runnerdeck_host_pressure", "legendFormat": "pressure" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Slot running",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [{ "expr": "runnerdeck_slot_running", "legendFormat": "{{id}}" }]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Slot CPU percent",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [{ "expr": "runnerdeck_slot_cpu_percent", "legendFormat": "{{id}}" }]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Disk free",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 12 },
+      "fieldConfig": { "defaults": { "unit": "bytes" } },
+      "targets": [{ "expr": "runnerdeck_disk_free_bytes", "legendFormat": "disk free" }]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "RAM available",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 12 },
+      "fieldConfig": { "defaults": { "unit": "bytes" } },
+      "targets": [{ "expr": "runnerdeck_ram_available_bytes", "legendFormat": "RAM available" }]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Queue and webhook outbox",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 12 },
+      "targets": [
+        { "expr": "runnerdeck_queue_jobs", "legendFormat": "queued jobs" },
+        { "expr": "runnerdeck_webhook_outbox", "legendFormat": "webhook retries" }
+      ]
+    }
+  ]
+}

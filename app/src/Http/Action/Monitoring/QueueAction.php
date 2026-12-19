@@ -15,6 +15,8 @@ final class QueueAction
         if (!Config::isConfigured()) {
             JsonApi::respond(['ok' => false, 'message' => 'RunnerDeck is not configured yet'], 409);
         }
-        JsonApi::respond(QueuedJobs::snapshot());
+        $snapshot = QueuedJobs::snapshot();
+        $snapshot['wait_alert_minutes'] = Config::queueWaitMinutes();
+        JsonApi::respond($snapshot);
     }
 }

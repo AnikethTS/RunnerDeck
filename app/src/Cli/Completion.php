@@ -13,6 +13,7 @@ final class Completion
         'drain', 'resize',
         'rename', 'force-idle', 'maintenance', 'add', 'delete', 'rm', 'logs', 'config', 'setup', 'auth',
         'update', 'upgrade', 'doctor', 'install', 'uninstall', 'completion', 'version', 'help', 'webhook',
+        'metrics', 'bundle',
     ];
 
     private const RUNNER_COMMANDS = [
@@ -23,6 +24,7 @@ final class Completion
     private const SUBCOMMANDS = [
         'config' => ['list', 'get', 'set', 'unset'],
         'webhook' => ['test'],
+        'bundle' => ['export', 'import'],
         'auth' => ['status', 'login', 'totp'],
         'maintenance' => ['on', 'off', 'status'],
         'completion' => self::SHELLS,
@@ -30,6 +32,7 @@ final class Completion
 
     private const FLAGS = [
         '--all', '--force', '--dry-run', '--json', '--yes', '--quiet', '--no-color', '--timeout', '--help',
+        '--secrets', '--passphrase',
     ];
 
     private const LIST_COMMANDS = ['list', 'ls', 'status'];
