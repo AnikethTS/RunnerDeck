@@ -555,8 +555,10 @@ final class QueuedJobs
         $targets = \RunnerDeck\Configuration\Targets::all();
         if ($targets === []) {
             // Same failure the single-target scan used to raise.
-            Config::scope() === 'repo' ? Config::repo() : Config::org();
-            return [];
+            throw new \RuntimeException(
+                (Config::scope() === 'repo' ? 'RUNNERDECK_REPO' : 'RUNNERDECK_ORG')
+                . ' is not set — see README'
+            );
         }
         $out = [];
         foreach ($targets as $target) {

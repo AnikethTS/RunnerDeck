@@ -106,11 +106,12 @@ final class Dashboard
         if (!$orgAccessOk) {
             $login = GithubClient::checkLogin();
             $loggedIn = $login['logged_in'];
+            if (!$loggedIn) {
+                $message = $login['message'];
+            }
             if ($loggedIn && $defaultError !== null) {
                 $scopeLabel = Config::scope() === 'repo' ? 'repo' : 'org';
                 $message = "Logged in, but cannot read {$scopeLabel} runners: " . $defaultError->getMessage();
-            } elseif (!$loggedIn) {
-                $message = $login['message'];
             }
         }
 
