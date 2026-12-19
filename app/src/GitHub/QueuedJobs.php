@@ -34,6 +34,7 @@ final class QueuedJobs
      *     jobs: list<array<string, mixed>>,
      *     live: list<array<string, mixed>>,
      *     recent: list<array<string, mixed>>,
+     *     by_target?: array<string, int>,
      *     message: string
      * }
      */
@@ -71,6 +72,7 @@ final class QueuedJobs
      *     jobs?: list<array<string, mixed>>,
      *     live?: list<array<string, mixed>>,
      *     recent?: list<array<string, mixed>>,
+     *     by_target?: array<string, int>,
      *     message?: string
      * } $payload
      * @return array{
@@ -83,6 +85,7 @@ final class QueuedJobs
      *     jobs: list<array<string, mixed>>,
      *     live: list<array<string, mixed>>,
      *     recent: list<array<string, mixed>>,
+     *     by_target?: array<string, int>,
      *     message: string
      * }
      */
@@ -114,6 +117,9 @@ final class QueuedJobs
             'recent' => is_array($payload['recent'] ?? null) ? $payload['recent'] : [],
             'message' => (string) ($payload['message'] ?? ''),
         ];
+        if (isset($payload['by_target'])) {
+            $out['by_target'] = $payload['by_target'];
+        }
         QueueAlert::check($out['jobs']);
         LongJobAlert::check($out['live']);
         return $out;
@@ -312,6 +318,7 @@ final class QueuedJobs
      *     jobs: list<array<string, mixed>>,
      *     live: list<array<string, mixed>>,
      *     recent: list<array<string, mixed>>,
+     *     by_target?: array<string, int>,
      *     message: string
      * }
      */
@@ -336,13 +343,16 @@ final class QueuedJobs
             return $empty;
         }
 
-        $repos = self::reposToScan();
+        $scans = self::scans();
         $jobs = [];
         $live = [];
         $recent = [];
         $seenRuns = [];
-        $truncated = count($repos) >= self::MAX_REPOS;
-        foreach ($repos as $repo) {
+        $byTarget = [];
+        $truncated = count($scans) >= self::MAX_REPOS;
+        foreach ($scans as $scan) {
+            $repo = $scan['repo'];
+            $target = $scan['target'];
             $runs = self::runsForRepo($repo);
             if (count($runs) >= self::MAX_RUNS) {
                 $truncated = true;
@@ -372,33 +382,76 @@ final class QueuedJobs
                 }
                 foreach (self::pickQueuedJobs($payload, $repo, $label) as $job) {
                     $jobs[] = $job;
+                    $byTarget[$target] = ($byTarget[$target] ?? 0) + 1;
                     if (count($jobs) >= self::MAX_JOBS) {
-                        self::appendOrgInProgress($live, $seenRuns);
-                        return [
-                            'ok' => true,
-                            'label' => $label,
-                            'count' => count($jobs),
-                            'truncated' => true,
-                            'jobs' => $jobs,
-                            'live' => $live,
-                            'recent' => $recent,
-                            'message' => '',
-                        ];
+                        self::appendOrgProgress($live, $seenRuns);
+                        return self::fetched($label, $jobs, true, $live, $recent, $byTarget);
                     }
                 }
             }
         }
 
-        self::appendOrgInProgress($live, $seenRuns);
+        self::appendOrgProgress($live, $seenRuns);
 
+        return self::fetched($label, $jobs, $truncated || self::$timedOut, $live, $recent, $byTarget);
+    }
+
+    /**
+     * Org scope has no waiting-jobs list, and the queued scan only walks a
+     * few recently pushed repos. In-progress runs are listed on the org so a
+     * busy row still gets its job when that repo was not in the scan.
+     *
+     * @param list<array<string, mixed>> $live
+     * @param array<string, true> $seenRuns
+     */
+    /**
+     * @param list<array<string, mixed>> $live
+     * @param array<string, true> $seenRuns
+     */
+    private static function appendOrgProgress(array &$live, array $seenRuns): void
+    {
+        foreach (\RunnerDeck\Configuration\Targets::all() as $target) {
+            if (\RunnerDeck\Configuration\Targets::isRepo($target)) {
+                continue;
+            }
+            self::appendOrgInProgress($live, $seenRuns, $target);
+        }
+    }
+
+    /**
+     * @param list<array<string, mixed>> $jobs
+     * @param list<array<string, mixed>> $live
+     * @param list<array<string, mixed>> $recent
+     * @param array<string, int> $byTarget
+     * @return array{
+     *     ok: bool,
+     *     label: string,
+     *     count: int,
+     *     truncated: bool,
+     *     jobs: list<array<string, mixed>>,
+     *     live: list<array<string, mixed>>,
+     *     recent: list<array<string, mixed>>,
+     *     by_target: array<string, int>,
+     *     message: string
+     * }
+     */
+    private static function fetched(
+        string $label,
+        array $jobs,
+        bool $truncated,
+        array $live,
+        array $recent,
+        array $byTarget
+    ): array {
         return [
             'ok' => true,
             'label' => $label,
             'count' => count($jobs),
-            'truncated' => $truncated || self::$timedOut,
+            'truncated' => $truncated,
             'jobs' => $jobs,
             'live' => $live,
             'recent' => $recent,
+            'by_target' => $byTarget,
             'message' => '',
         ];
     }
@@ -411,12 +464,17 @@ final class QueuedJobs
      * @param list<array<string, mixed>> $live
      * @param array<string, true> $seenRuns
      */
-    private static function appendOrgInProgress(array &$live, array $seenRuns): void
+    private static function appendOrgInProgress(array &$live, array $seenRuns, ?string $org = null): void
     {
-        if (Config::scope() !== 'org') {
+        if ($org === null) {
+            if (Config::scope() !== 'org') {
+                return;
+            }
+            $org = Config::org();
+        }
+        if ($org === '' || str_contains($org, '/')) {
             return;
         }
-        $org = Config::org();
         $payload = self::tryGetJson(
             'orgs/' . $org . '/actions/runs?status=in_progress&per_page=20'
         );
@@ -489,14 +547,37 @@ final class QueuedJobs
         }
     }
 
-    /** @return list<string> owner/repo */
-    private static function reposToScan(): array
+    /**
+     * @return list<array{target: string, repo: string}>
+     */
+    private static function scans(): array
     {
-        if (Config::scope() === 'repo') {
-            return [Config::repo()];
+        $targets = \RunnerDeck\Configuration\Targets::all();
+        if ($targets === []) {
+            // Same failure the single-target scan used to raise.
+            throw new \RuntimeException(
+                (Config::scope() === 'repo' ? 'RUNNERDECK_REPO' : 'RUNNERDECK_ORG')
+                . ' is not set — see README'
+            );
         }
+        $out = [];
+        foreach ($targets as $target) {
+            if (\RunnerDeck\Configuration\Targets::isRepo($target)) {
+                $out[] = ['target' => $target, 'repo' => $target];
+                continue;
+            }
+            foreach (self::orgRepos($target) as $repo) {
+                $out[] = ['target' => $target, 'repo' => $repo];
+            }
+        }
+        return $out;
+    }
+
+    /** @return list<string> owner/repo */
+    private static function orgRepos(string $org): array
+    {
         $payload = self::tryGetJson(
-            'orgs/' . Config::org() . '/repos?sort=pushed&per_page=' . self::MAX_REPOS . '&type=all'
+            'orgs/' . $org . '/repos?sort=pushed&per_page=' . self::MAX_REPOS . '&type=all'
         );
         if ($payload === null) {
             return [];

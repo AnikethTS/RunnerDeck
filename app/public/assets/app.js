@@ -55,7 +55,8 @@ function initDashboard() {
     const total = lastSnapshot && Array.isArray(lastSnapshot.runners) ? lastSnapshot.runners.length : 0;
     const query = (document.getElementById('runner-filter')?.value || '').trim();
     const state = document.getElementById('runner-state-filter')?.value || '';
-    const narrowed = query !== '' || state !== '';
+    const target = document.getElementById('runner-target-filter')?.value || '';
+    const narrowed = query !== '' || state !== '' || target !== '';
     el.textContent = narrowed ? `${visible.length} of ${total}` : '';
     el.hidden = !narrowed;
   }
@@ -80,8 +81,46 @@ function initDashboard() {
     shell.textContent = text;
   }
 
+  function uniqueTargets(values) {
+    const ids = [];
+    (Array.isArray(values) ? values : []).forEach((value) => {
+      const id = typeof value === 'string' ? value : (value && value.target) || '';
+      if (id && !ids.includes(id)) ids.push(id);
+    });
+    return ids;
+  }
+
+  function syncTargetChoices(snapshot) {
+    const configured = uniqueTargets(snapshot && snapshot.targets);
+    const present = uniqueTargets(snapshot && snapshot.runners);
+    const filterIds = present.length > 1 ? present : configured;
+    const filter = document.getElementById('runner-target-filter');
+    if (filter) {
+      const current = filter.value;
+      filter.hidden = filterIds.length < 2;
+      filter.replaceChildren(new Option('All targets', ''));
+      filterIds.forEach((id) => filter.append(new Option(id, id)));
+      if (filterIds.includes(current)) filter.value = current;
+    }
+    const add = document.getElementById('add-runner-target');
+    const addLabel = document.getElementById('add-runner-target-label');
+    if (add && addLabel) {
+      const addIds = configured.length > 1 ? configured : present;
+      const show = addIds.length > 1;
+      add.hidden = !show;
+      addLabel.hidden = !show;
+      if (show) {
+        const current = add.value;
+        add.replaceChildren();
+        addIds.forEach((id) => add.append(new Option(id, id)));
+        if (addIds.includes(current)) add.value = current;
+      }
+    }
+  }
+
   function render(snapshot) {
     lastSnapshot = snapshot;
+    syncTargetChoices(snapshot);
     paintTabTitle(snapshot.runners);
     exportBtn.disabled = false;
     const h = snapshot.health;
@@ -126,6 +165,7 @@ function initDashboard() {
       runners: snapshot.view && snapshot.view.rows_html ? snapshot.view.rows_html : snapshot.runners,
       filter: document.getElementById('runner-filter').value,
       state: document.getElementById('runner-state-filter').value,
+      target: document.getElementById('runner-target-filter')?.value || '',
       sort: sortState,
       selected: [...selectedRunners],
     });
@@ -277,7 +317,7 @@ function initDashboard() {
   }
 
   const VIEW_KEY = 'runnerdeck-dashboard-view';
-  const SORT_KEYS = new Set(['id', 'status', 'cpu', 'uptime', 'crashes', 'disk']);
+  const SORT_KEYS = new Set(['id', 'target', 'status', 'cpu', 'uptime', 'crashes', 'disk']);
 
   function saveView() {
     const filter = document.getElementById('runner-filter');
@@ -323,6 +363,7 @@ function initDashboard() {
 
   document.getElementById('runner-filter').addEventListener('input', rerenderFromFilters);
   document.getElementById('runner-state-filter').addEventListener('change', rerenderFromFilters);
+  document.getElementById('runner-target-filter')?.addEventListener('change', rerenderFromFilters);
 
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.repeat) return;

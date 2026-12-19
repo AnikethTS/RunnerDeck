@@ -42,6 +42,20 @@ use RunnerDeck\Presentation\SettingsOverride;
           <?= SettingsOverride::note('RUNNERDECK_REPO') ?>
         </div>
 
+        <label for="settings-targets">More targets (optional)</label>
+        <input
+          type="text"
+          id="settings-targets"
+          name="targets"
+          placeholder="other-org, owner/repo"
+          value="<?= htmlspecialchars($current['targets'] ?? '') ?>"
+        />
+        <?= SettingsOverride::note('RUNNERDECK_TARGETS') ?>
+        <p class="settings-hint">
+          Extra orgs or owner/repo values, comma-separated. A new runner can be added to any of them.
+          Existing runners stay on the target they were registered with.
+        </p>
+
         <label for="settings-label">Runner label (optional)</label>
         <input
           type="text"

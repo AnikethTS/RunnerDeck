@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- One install can register runners on more than one org or repository. Extra targets are set in Settings, each slot keeps the target it was added with, and the dashboard and `runnerdeck list --target` can filter by that target. A pool with only the original org or repo is unchanged.
 - A daily run schedule drain-stops runners outside the chosen hours and starts only those runners when the hours open. The dashboard shows the next change.
 - Alert email over SMTP uses the same events and retry backoff as the webhook. **Test email** and `runnerdeck email test` send one message. The password is not logged, and a host bundle includes it only with secrets.
 - Each runner page keeps a bounded history of finished jobs from that runner's log, with a success rate. `runnerdeck jobs` prints the same history as JSON.

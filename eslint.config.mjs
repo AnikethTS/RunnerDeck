@@ -18,6 +18,7 @@ export default [
         localStorage: 'readonly',
         EventSource: 'readonly',
         Event: 'readonly',
+        Option: 'readonly',
         URLSearchParams: 'readonly',
         setInterval: 'readonly',
         clearInterval: 'readonly',

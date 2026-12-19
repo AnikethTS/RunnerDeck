@@ -34,6 +34,9 @@ final class SaveSettingsAction
         $repo = trim((string) ($post['repo'] ?? ''));
         $label = trim((string) ($post['label'] ?? ''));
         $extraLabelsRaw = trim((string) ($post['extra_labels'] ?? ''));
+        $targetsRaw = array_key_exists('targets', $post)
+            ? trim((string) $post['targets'])
+            : implode(',', \RunnerDeck\Configuration\Targets::extras());
         $webhookUrl = trim((string) ($post['crash_webhook_url'] ?? ''));
         $webhookThreshold = trim((string) ($post['crash_webhook_threshold'] ?? ''));
         $drainTimeout = trim((string) ($post['drain_timeout'] ?? ''));
@@ -73,6 +76,10 @@ final class SaveSettingsAction
         }
         if ($scope === 'repo' && !str_contains($repo, '/')) {
             return ['ok' => false, 'message' => "repo must be in 'owner/repo' format"];
+        }
+        $targets = \RunnerDeck\Configuration\Targets::parse($targetsRaw);
+        if ($targets === null) {
+            return ['ok' => false, 'message' => 'targets must be org names or owner/repo values'];
         }
         $extraLabels = Config::parseLabels($extraLabelsRaw);
         if ($extraLabels === null) {
@@ -229,6 +236,7 @@ final class SaveSettingsAction
             'RUNNERDECK_SCOPE' => $scope,
             'RUNNERDECK_ORG' => $scope === 'org' ? $org : '',
             'RUNNERDECK_REPO' => $scope === 'repo' ? $repo : '',
+            'RUNNERDECK_TARGETS' => implode(',', $targets),
             'RUNNERDECK_LABEL' => $label,
             'RUNNERDECK_EXTRA_LABELS' => implode(',', $extraLabels),
             'RUNNERDECK_CHECK_UPDATES' => ($post['check_updates'] ?? '') === '1' ? '1' : '',

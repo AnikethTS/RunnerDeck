@@ -178,8 +178,12 @@ final class Provisioner
         }
 
         try {
-            $registrationUrl = self::registrationUrl();
-            $token = GithubClient::registrationToken();
+            $target = \RunnerDeck\Configuration\Targets::forSlot($dir);
+            if ($target === '') {
+                $target = \RunnerDeck\Configuration\Targets::defaultId();
+            }
+            $registrationUrl = \RunnerDeck\Configuration\Targets::registrationUrl($target);
+            $token = GithubClient::registrationToken($target);
         } catch (\RuntimeException $e) {
             return self::fail('provision.registration_token', $e->getMessage(), $name);
         }
@@ -386,12 +390,6 @@ final class Provisioner
         foreach (['.runner', '.credentials', '.credentials_rsaparams'] as $file) {
             @unlink("$dir/$file");
         }
-    }
-
-    private static function registrationUrl(): string
-    {
-        $owner = Config::scope() === 'repo' ? Config::repo() : Config::org();
-        return 'https://github.com/' . $owner;
     }
 
     public static function binariesPresent(string $dir): bool

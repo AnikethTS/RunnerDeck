@@ -37,6 +37,7 @@ final class CliTest extends TestCase
         putenv('RUNNERDECK_ORG');
         putenv('RUNNERDECK_SCOPE');
         putenv('RUNNERDECK_SETTINGS_FILE');
+        putenv('RUNNERDECK_TARGETS');
     }
 
     /** @param list<string> $argv @return array{0: int, 1: string, 2: string} */
@@ -127,6 +128,27 @@ final class CliTest extends TestCase
 
         putenv('RUNNERDECK_LABEL');
         putenv('RUNNERDECK_EXTRA_LABELS');
+    }
+
+    public function testListTargetKeepsSlotsOnThatTarget(): void
+    {
+        putenv('RUNNERDECK_TARGETS=widgets');
+        \RunnerDeck\Configuration\Targets::setForSlot($this->pool . '/runner-2', 'widgets');
+
+        [$code, $out] = $this->cli(['list']);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('@acme', $out);
+        $this->assertStringContainsString('@widgets', $out);
+
+        [$code, $json] = $this->cli(['list', '--target', 'widgets', '--json']);
+        $data = json_decode($json, true);
+        $this->assertSame(0, $code);
+        $this->assertSame(['runner-2'], array_column($data['runners'], 'id'));
+        $this->assertSame('widgets', $data['runners'][0]['target']);
+
+        [$code, , $err] = $this->cli(['list', '--target', 'other']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('unknown target: other', $err);
     }
 
     public function testListWithNoRunnersPointsAtAdd(): void

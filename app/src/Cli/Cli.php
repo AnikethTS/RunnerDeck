@@ -22,10 +22,11 @@ final class Cli
 Usage: runnerdeck <command> [options]
 
 Runners:
-  list, ls [--watch] [--label L]
+  list, ls [--watch] [--label L] [--target T]
                                Show the runners on this machine, with the
                                installed runner package and the current one
-  status [--watch] [--label L] Like list, plus what GitHub reports for each
+  status [--watch] [--label L] [--target T]
+                               Like list, plus what GitHub reports for each
   start <runner...|--all>      Start runners
   stop <runner...|--all> [--dry-run]
                                Stop runners (asks GitHub first; --force skips)
@@ -37,7 +38,7 @@ Runners:
                                Replace the runner package, one slot at a time
   drain <runner...|--all> [--dry-run]
                                Wait until idle, then stop and clear work folders
-  add [--name N] [--ephemeral] [--label L]
+  add [--name N] [--ephemeral] [--label L] [--target T]
                                Add and start a new runner
   delete <runner...> [--dry-run]
                                Stop, deregister and remove runners
@@ -195,7 +196,7 @@ TXT;
     {
         $valued = [
             'name' => true, 'label' => true, 'n' => true, 'lines' => true, 'timeout' => true,
-            'interval' => true, 'scope' => true, 'org' => true, 'repo' => true, 'dir' => true,
+            'interval' => true, 'scope' => true, 'org' => true, 'repo' => true, 'target' => true, 'dir' => true,
             'passphrase' => true,
         ];
         $flags = [];
@@ -298,8 +299,12 @@ TXT;
         if ($labels === null) {
             return 1;
         }
+        $target = $this->requestedTarget($flags);
+        if ($target === false) {
+            return 1;
+        }
         if (!isset($flags['watch'])) {
-            return $this->listOnce($withGithub, $labels);
+            return $this->listOnce($withGithub, $labels, $target);
         }
         if ($this->json) {
             return $this->fail('--watch does not combine with --json');
@@ -309,7 +314,7 @@ TXT;
             if ($this->color) {
                 fwrite($this->out, "\033[H\033[2J");
             }
-            $this->listOnce($withGithub, $labels);
+            $this->listOnce($withGithub, $labels, $target);
             usleep($this->keepFollowing === null ? $interval * 1000000 : 1000);
         }
         return 0;
@@ -359,21 +364,36 @@ TXT;
         ));
     }
 
-    /** @param list<string> $labels */
-    private function listOnce(bool $withGithub, array $labels): int
+    /**
+     * @param list<string> $labels
+     */
+    private function listOnce(bool $withGithub, array $labels, ?string $onlyTarget = null): int
     {
-        $github = $withGithub ? $this->githubRunners() : null;
         $rows = array_map(
             static fn (RunnerInfo $r): array => $r->toArray(),
             array_values(RunnerPool::discover(0))
         );
         $rows = $this->matchingExtraLabels($rows, $labels);
-        $target = AgentTarget::latest();
+        if ($onlyTarget !== null) {
+            $rows = array_values(array_filter(
+                $rows,
+                static fn (array $row): bool => ($row['target'] ?? '') === $onlyTarget
+            ));
+        }
+        $package = AgentTarget::latest();
+        $githubByTarget = [];
         foreach ($rows as &$row) {
-            $row['agent_target'] = $target;
+            $row['agent_target'] = $package;
             $row['state'] = !$row['configured'] ? 'new' : ($row['local_running'] ? 'running' : 'stopped');
             if ($withGithub) {
-                $row['github'] = $github === null ? '?' : self::githubState($github[$row['agent_name']] ?? null);
+                $slotTarget = (string) ($row['target'] ?? '');
+                if (!array_key_exists($slotTarget, $githubByTarget)) {
+                    $githubByTarget[$slotTarget] = $this->githubRunners($slotTarget);
+                }
+                $github = $githubByTarget[$slotTarget];
+                $row['github'] = $github === null
+                    ? '?'
+                    : self::githubState($github[$row['agent_name']] ?? null);
             }
         }
         unset($row);
@@ -412,6 +432,10 @@ TXT;
             if ($extra !== []) {
                 $suffix .= ' [' . implode(',', $extra) . ']';
             }
+            $slotTarget = (string) ($r['target'] ?? '');
+            if (count(\RunnerDeck\Configuration\Targets::all()) > 1 && $slotTarget !== '') {
+                $suffix .= ' @' . $slotTarget;
+            }
             $this->say($line . ' ' . $r['agent_name'] . $suffix);
         }
         return 0;
@@ -427,13 +451,30 @@ TXT;
     }
 
     /** @return array<string, array<string, mixed>>|null null when GitHub cannot be reached */
-    private function githubRunners(): ?array
+    private function githubRunners(string $target = ''): ?array
     {
         try {
-            return \RunnerDeck\GitHub\GithubClient::listRunners();
+            return \RunnerDeck\GitHub\GithubClient::listRunners($target !== '' ? $target : null);
         } catch (\RuntimeException) {
             return null;
         }
+    }
+
+    /**
+     * @param array<string, mixed> $flags
+     * @return string|null|false null when the flag is absent, false after a rejection
+     */
+    private function requestedTarget(array $flags): string|null|false
+    {
+        if (!isset($flags['target'])) {
+            return null;
+        }
+        $target = trim((string) $flags['target']);
+        if ($target === '' || !\RunnerDeck\Configuration\Targets::known($target)) {
+            $this->fail('unknown target: ' . $target . ' (see `runnerdeck config get targets`)');
+            return false;
+        }
+        return $target;
     }
 
     /** @param array<string, mixed>|null $runner */
@@ -568,7 +609,16 @@ TXT;
         }
         $name = isset($flags['name']) && is_string($flags['name']) ? trim($flags['name']) : '';
         $ephemeral = isset($flags['ephemeral']);
-        return $this->report(ProcessControl::addRunner($name !== '' ? $name : null, $ephemeral, $labels));
+        $target = $this->requestedTarget($flags);
+        if ($target === false) {
+            return 1;
+        }
+        return $this->report(ProcessControl::addRunner(
+            $name !== '' ? $name : null,
+            $ephemeral,
+            $labels,
+            $target
+        ));
     }
 
     /**
@@ -649,18 +699,18 @@ TXT;
      */
     private function refusalReasons(array $runners): array
     {
-        try {
-            $github = \RunnerDeck\GitHub\GithubClient::listRunners();
-        } catch (\RuntimeException $e) {
-            $reason = 'could not verify job status via GitHub API (' . $e->getMessage() . ')';
-            $reasons = [];
-            foreach ($runners as $runner) {
-                $reasons[$runner->id] = $reason;
-            }
-            return $reasons;
-        }
+        $lists = [];
         $reasons = [];
         foreach ($runners as $runner) {
+            $target = $runner->target;
+            if (!array_key_exists($target, $lists)) {
+                $lists[$target] = $this->githubRunners($target);
+            }
+            $github = $lists[$target];
+            if ($github === null) {
+                $reasons[$runner->id] = 'could not verify job status via GitHub API';
+                continue;
+            }
             if ($github[$runner->agentName]['busy'] ?? false) {
                 $reasons[$runner->id] = 'currently running a job';
             }

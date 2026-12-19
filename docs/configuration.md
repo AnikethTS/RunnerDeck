@@ -16,6 +16,7 @@ Setting up Slack, Discord, ntfy, or Telegram is in [Alerts](alerts.md).
 | `RUNNERDECK_SCOPE` | no | `org` | `org` to manage org-level runners, or `repo` to scope runners to a single repo instead |
 | `RUNNERDECK_ORG` | only if `scope=org` | — | GitHub org the runners belong to |
 | `RUNNERDECK_REPO` | only if `scope=repo` | — | `owner/repo` the runners belong to |
+| `RUNNERDECK_TARGETS` | no | off | Extra orgs or `owner/repo` values, comma-separated. The scope above stays the default target. A slot with no saved target uses that default. `gh` (or the GitHub App) must be able to administer every target. A GitHub App installation covers one org or repo, so extra targets need `gh auth login` unless that installation can reach them. Settings → Repository |
 | `RUNNERDECK_LABEL` | no | `self-hosted-runnerdeck` | Shared label across the pool; also `runner-base`'s own registered name. The dashboard queued-jobs panel counts GitHub jobs whose labels include this value |
 | `RUNNERDECK_EXTRA_LABELS` | no | off | Comma-separated extra GitHub labels applied with the shared label on add/rename. Per-slot extras on Add runner are stored in the slot and merged on `config.sh`. Settings → Repository |
 | `RUNNERDECK_POOL_DIR` | no | `<repo>/../runners` | Where `runner-base`, `runner-1`, ... live. `doctor.php` refuses this directory when a `package.json` is in it or above it — Node would load the runner `hashFiles` script as an ES module |

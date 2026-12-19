@@ -251,21 +251,28 @@ final class Api
             return null;
         }
 
-        try {
-            $ghRunners = GithubClient::listRunners();
-        } catch (\RuntimeException $e) {
-            return [
-                'ok' => false,
-                'busy_unknown' => true,
-                'message' => 'Could not verify job status via GitHub API ('
-                    . $e->getMessage() . '). Pass force=1 to override.',
-            ];
+        $lists = [];
+        foreach ($runners as $r) {
+            $target = $r->target;
+            if (array_key_exists($target, $lists)) {
+                continue;
+            }
+            try {
+                $lists[$target] = GithubClient::listRunners($target !== '' ? $target : null);
+            } catch (\RuntimeException $e) {
+                return [
+                    'ok' => false,
+                    'busy_unknown' => true,
+                    'message' => 'Could not verify job status via GitHub API ('
+                        . $e->getMessage() . '). Pass force=1 to override.',
+                ];
+            }
         }
 
         $busyNames = [];
         foreach ($runners as $r) {
             $agentName = $r->agentName;
-            if ($ghRunners[$agentName]['busy'] ?? false) {
+            if (($lists[$r->target][$agentName]['busy'] ?? false) === true) {
                 $busyNames[] = $agentName;
             }
         }

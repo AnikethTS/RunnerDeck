@@ -31,7 +31,7 @@ async function clickRow(id, action) {
   await page.waitForURL(new RegExp(`runner\\.php\\?id=${id}`));
   await page.locator(`#runner-page [data-action="${action}"]`).click();
 }
-const localCell = (id) => row(id).locator('td').nth(3);
+const localCell = (id) => row(id).locator('td').nth(4);
 const agentName = (id) => row(id).locator('.agent-name');
 const toast = () => page.locator('#toast-container .toast');
 

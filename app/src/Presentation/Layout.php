@@ -123,7 +123,10 @@ final class Layout
             return; // @codeCoverageIgnore
         }
         $label = Config::label();
-        $text = $place . ' · ' . $label;
+        $extra = count(\RunnerDeck\Configuration\Targets::extras());
+        $text = $extra > 0
+            ? $place . ' +' . $extra . ' · ' . $label
+            : $place . ' · ' . $label;
         $safe = htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
         echo '      <span class="org-tag" title="' . $safe . '">' . $safe . "</span>\n";
     }

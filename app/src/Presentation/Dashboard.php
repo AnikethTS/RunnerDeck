@@ -65,6 +65,7 @@ final class Dashboard
             'pressure' => $pressure,
             'tar_shim' => TarShim::notice(),
             'health' => ['logged_in' => true, 'org_access_ok' => true, 'message' => 'OK'],
+            'targets' => \RunnerDeck\Configuration\Targets::all(),
             'runners' => $runners,
             'stats' => $stats,
             'system' => SystemStats::snapshot(),
@@ -74,23 +75,43 @@ final class Dashboard
 
     public static function snapshot(int $logLines = 15): array
     {
-        $ghRunners = [];
+        $lists = [];
         $loggedIn = false;
         $orgAccessOk = false;
         $message = 'OK';
-
+        $defaultError = null;
         try {
-            $ghRunners = GithubClient::listRunners();
-            $loggedIn = true;
-            $orgAccessOk = true;
-        } catch (\RuntimeException $e) {
+            $default = \RunnerDeck\Configuration\Targets::defaultId();
+        } catch (\RuntimeException) {
+            $default = '';
+        }
+        $wanted = \RunnerDeck\Configuration\Targets::all();
+        if ($wanted === [] && $default === '') {
+            $wanted = [''];
+        }
+        foreach ($wanted as $targetId) {
+            try {
+                $lists[$targetId] = GithubClient::listRunners($targetId !== '' ? $targetId : null);
+                $loggedIn = true;
+                if ($targetId === $default || $default === '') {
+                    $orgAccessOk = true;
+                }
+            } catch (\RuntimeException $e) {
+                $lists[$targetId] = null;
+                if ($targetId === $default || $default === '') {
+                    $defaultError = $e;
+                }
+            }
+        }
+        if (!$orgAccessOk) {
             $login = GithubClient::checkLogin();
             $loggedIn = $login['logged_in'];
-            if ($loggedIn) {
-                $scopeLabel = Config::scope() === 'repo' ? 'repo' : 'org';
-                $message = "Logged in, but cannot read {$scopeLabel} runners: " . $e->getMessage();
-            } else {
+            if (!$loggedIn) {
                 $message = $login['message'];
+            }
+            if ($loggedIn && $defaultError !== null) {
+                $scopeLabel = Config::scope() === 'repo' ? 'repo' : 'org';
+                $message = "Logged in, but cannot read {$scopeLabel} runners: " . $defaultError->getMessage();
             }
         }
 
@@ -103,7 +124,8 @@ final class Dashboard
             $row = $info->toArray();
             $localNames[] = $info->agentName;
             AgentRoster::remember($info->agentName);
-            $gh = $ghRunners[$info->agentName] ?? null;
+            $listed = $lists[$info->target] ?? $lists[''] ?? null;
+            $gh = is_array($listed) ? ($listed[$info->agentName] ?? null) : null;
             $row['github'] = $gh === null ? null : [
                 'status' => $gh['status'],
                 'busy' => $gh['busy'],
@@ -138,6 +160,13 @@ final class Dashboard
             }
         }
 
+        $ghRunners = [];
+        foreach ($lists as $listed) {
+            if (is_array($listed)) {
+                $ghRunners += $listed;
+            }
+        }
+
         $quotaSnap = GithubQuota::snapshot();
         return [
             'generated_at' => time(),
@@ -164,6 +193,7 @@ final class Dashboard
             'webhook_gave_up' => WebhookOutbox::warning(),
             'webhook_outbox' => WebhookOutbox::pendingCount(),
             'tar_shim' => TarShim::notice(),
+            'targets' => \RunnerDeck\Configuration\Targets::all(),
             'runners' => $runners,
             'stats' => $stats,
             'system' => SystemStats::snapshot(),
@@ -288,10 +318,13 @@ final class Dashboard
     }
 
     /** @return array{0: bool, 1: bool, 2: ?string} [known, busy, error] */
-    public static function isBusy(string $agentName): array
+    public static function isBusy(string $agentName, ?string $target = null): array
     {
+        if ($target === null || $target === '') {
+            $target = self::targetForAgent($agentName);
+        }
         try {
-            $runners = GithubClient::listRunners();
+            $runners = GithubClient::listRunners($target !== '' ? $target : null);
         } catch (\RuntimeException $e) {
             return [false, false, $e->getMessage()];
         }
@@ -300,5 +333,19 @@ final class Dashboard
             return [false, false, "no GitHub record for {$agentName}"];
         }
         return [true, $gh['busy'], null];
+    }
+
+    private static function targetForAgent(string $agentName): string
+    {
+        foreach (RunnerPool::discover(0) as $info) {
+            if ($info->agentName === $agentName) {
+                return $info->target;
+            }
+        }
+        try {
+            return \RunnerDeck\Configuration\Targets::defaultId();
+        } catch (\RuntimeException) {
+            return '';
+        }
     }
 }

@@ -115,6 +115,7 @@ function fixtureRowHtml(r) {
   return `<tr data-runner="${id}" data-agent-name="${name}">
     <td class="select-col"><input type="checkbox" class="row-select" data-runner="${id}" /></td>
     <td><span class="runner-name">${id}</span><span class="agent-name">${name}</span>${version}</td>
+    <td class="runner-target">${escapeHtml(r.target || '')}</td>
     <td>${github}</td>
     <td>${local}</td>
     <td><pre class="log-preview">${log}</pre><button class="log-link" data-action="view-log">View live log</button></td>
@@ -704,7 +705,24 @@ test('Local process sorts independently by CPU and uptime, including absent valu
   expect(await rows()).toEqual(['long', 'missing', 'short', 'stopped', 'zero']);
   await expect(cpu.locator('.sort-caret')).toBeEmpty();
   await expect(page.locator('th[aria-sort]')).toHaveCount(1);
-  await expect(page.locator('thead th')).toHaveCount(6);
+  await expect(page.locator('thead th')).toHaveCount(7);
+});
+
+test('configured targets appear on the add dialog and the target filter', async ({ page }) => {
+  await mockStatus(page, [
+    fixtureRunner({ id: 'runner-base', target: 'e2e-org' }),
+    fixtureRunner({ id: 'runner-1', agent_name: 'e2e-runner-1', target: 'e2e-org' }),
+  ], { targets: ['e2e-org', 'widgets'] });
+  await page.goto('/');
+  await page.locator('#btn-refresh').click();
+  await expect(page.locator('#runner-target-filter')).toBeVisible();
+  await page.locator('#runner-target-filter').selectOption('widgets');
+  await expect(page.locator('#runner-rows tr[data-runner]')).toHaveCount(0);
+  await page.locator('#runner-target-filter').selectOption('');
+  await expect(page.locator('#runner-rows tr[data-runner]')).toHaveCount(2);
+  await page.locator('#btn-add-runner').click();
+  await expect(page.locator('#add-runner-target')).toBeVisible();
+  await expect(page.locator('#add-runner-target option')).toHaveText(['e2e-org', 'widgets']);
 });
 
 test('settings warns before leaving unsaved changes and stays quiet after a save', async ({ page }) => {

@@ -23,6 +23,7 @@ final class RunnerInfo
         public readonly bool $ephemeral = false,
         /** @var list<string> */
         public readonly array $extraLabels = [],
+        public readonly string $target = '',
     ) {
     }
 
@@ -43,6 +44,7 @@ final class RunnerInfo
             'agent_version' => $this->agentVersion,
             'ephemeral' => $this->ephemeral,
             'extra_labels' => $this->extraLabels,
+            'target' => $this->target,
         ];
     }
 }

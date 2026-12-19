@@ -34,7 +34,16 @@ final class RemoveOrphanAction
         }
 
         try {
-            $gh = GithubClient::listRunners()[$name] ?? null;
+            $gh = null;
+            $foundTarget = null;
+            foreach (\RunnerDeck\Configuration\Targets::all() as $targetId) {
+                $listed = GithubClient::listRunners($targetId);
+                if (isset($listed[$name])) {
+                    $gh = $listed[$name];
+                    $foundTarget = $targetId;
+                    break;
+                }
+            }
         } catch (\RuntimeException $e) {
             JsonApi::respond(['ok' => false, 'message' => $e->getMessage()], 502);
         }
@@ -50,7 +59,7 @@ final class RemoveOrphanAction
             ], 409);
         }
         try {
-            GithubClient::deleteRunner((int) $gh['id']);
+            GithubClient::deleteRunner((int) $gh['id'], $foundTarget);
         } catch (\RuntimeException $e) {
             JsonApi::respond(['ok' => false, 'message' => $e->getMessage()], 502);
         }

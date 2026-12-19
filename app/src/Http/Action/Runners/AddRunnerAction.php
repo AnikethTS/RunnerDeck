@@ -22,6 +22,15 @@ final class AddRunnerAction
                     . '(letters, digits, dot, underscore, hyphen)',
             ], 422);
         }
-        JsonApi::respond(ProcessControl::addRunner($name !== '' ? $name : null, $ephemeral, $extra));
+        $target = trim((string) ($_POST['target'] ?? ''));
+        if ($target !== '' && !\RunnerDeck\Configuration\Targets::known($target)) {
+            JsonApi::respond(['ok' => false, 'message' => 'unknown target: ' . $target], 422);
+        }
+        JsonApi::respond(ProcessControl::addRunner(
+            $name !== '' ? $name : null,
+            $ephemeral,
+            $extra,
+            $target !== '' ? $target : null
+        ));
     }
 }
