@@ -21,6 +21,9 @@ final class JobHistoryTest extends TestCase
     protected function tearDown(): void
     {
         putenv('RUNNERDECK_SETTINGS_FILE');
+        putenv('RUNNERDECK_SCOPE');
+        putenv('RUNNERDECK_REPO');
+        putenv('RUNNERDECK_POOL_DIR');
         exec('rm -rf ' . escapeshellarg($this->dir));
     }
 
@@ -104,5 +107,35 @@ final class JobHistoryTest extends TestCase
         ]];
         $this->assertSame($previous, JobHistory::collect($this->dir, $previous));
         $this->assertNull(JobHistory::successRate([]));
+    }
+
+    public function testRepoScopeFillsTheRepositoryWhenTheWorkerLogHasNone(): void
+    {
+        file_put_contents(
+            $this->dir . '/runner.log',
+            "2026-12-21 10:00:00Z: Running job: build\n"
+            . "2026-12-21 10:00:10Z: Job build completed with result: Succeeded\n"
+        );
+        putenv('RUNNERDECK_SCOPE=repo');
+        putenv('RUNNERDECK_REPO=acme/app');
+        $jobs = JobHistory::collect($this->dir);
+        $this->assertSame('acme/app', $jobs[0]['repo']);
+
+        putenv('RUNNERDECK_REPO');
+        $jobs = JobHistory::collect($this->dir);
+        $this->assertSame('', $jobs[0]['repo']);
+    }
+
+    public function testCorruptHistoryIsIgnoredAndABlockedStorageDirIsLeftAlone(): void
+    {
+        file_put_contents($this->dir . '/job_history.json', 'not-json');
+        $slot = JobHistory::forSlot('runner-1');
+        $this->assertSame([], $slot['jobs']);
+
+        $blocked = $this->dir . '/blocked';
+        file_put_contents($blocked, 'x');
+        putenv('RUNNERDECK_SETTINGS_FILE=' . $blocked . '/settings.env');
+        JobHistory::tick();
+        $this->assertFileDoesNotExist($blocked . '/job_history.json');
     }
 }

@@ -189,13 +189,13 @@ final class RunSchedule
                     }
                     $day = ($day + 1) % 7;
                 }
-                continue;
+            } else {
+                $day = self::day($piece);
+                if ($day === null) {
+                    return null;
+                }
+                $days[$day] = true;
             }
-            $day = self::day($piece);
-            if ($day === null) {
-                return null;
-            }
-            $days[$day] = true;
         }
         $out = array_map('intval', array_keys($days));
         sort($out);

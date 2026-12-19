@@ -116,7 +116,7 @@ final class ConfigCommand
         foreach ($changes as $name => $value) {
             $post[self::postKey($name)] = $value;
         }
-        if (($changes['smtp-password'] ?? null) === '') {
+        if (($changes['smtp_password'] ?? null) === '') {
             $post['smtp_password_clear'] = '1';
         }
         return SaveSettingsAction::save($post);

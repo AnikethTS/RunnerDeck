@@ -235,6 +235,18 @@ final class SettingsTest extends TestCase
         ]);
         $this->assertTrue($kept['ok'], $kept['message']);
         $this->assertSame('secret-password', \RunnerDeck\Configuration\Settings::load()['RUNNERDECK_SMTP_PASSWORD']);
+        $cleared = \RunnerDeck\Http\Action\Administration\SaveSettingsAction::save([
+            'scope' => 'org',
+            'org' => 'acme',
+            'run_schedule' => 'mon-fri 09:00 18:00 UTC',
+            'smtp_host' => 'smtp.example.test',
+            'smtp_from' => 'deck@example.test',
+            'smtp_to' => 'ops@example.test',
+            'smtp_password' => 'secret-password',
+            'smtp_password_clear' => '1',
+        ]);
+        $this->assertTrue($cleared['ok'], $cleared['message']);
+        $this->assertArrayNotHasKey('RUNNERDECK_SMTP_PASSWORD', \RunnerDeck\Configuration\Settings::load());
     }
 
     #[RunInSeparateProcess]

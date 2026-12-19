@@ -11,6 +11,15 @@ final class SmtpClient
 {
     private const TIMEOUT = 8;
 
+    /** @var bool|null */
+    private static $opensslFake = null;
+
+    /** Test seam. Null reads whether the openssl extension is loaded. */
+    public static function fakeOpenssl(?bool $loaded): void
+    {
+        self::$opensslFake = $loaded;
+    }
+
     /** @return array{0: bool, 1: string} */
     public static function send(string $event, string $message): array
     {
@@ -27,7 +36,8 @@ final class SmtpClient
         if (($user !== null || $password !== null) && $tls === 'none') {
             return [false, 'TLS is required when the SMTP server uses a username or password'];
         }
-        if ($tls !== 'none' && !extension_loaded('openssl')) {
+        $openssl = self::$opensslFake ?? extension_loaded('openssl');
+        if ($tls !== 'none' && !$openssl) {
             return [false, 'TLS needs the openssl extension'];
         }
 

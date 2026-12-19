@@ -346,6 +346,20 @@ final class DashboardViewTest extends TestCase
 
     public function testRunnerPageShowsLogAndActions(): void
     {
+        $dir = sys_get_temp_dir() . '/runnerdeck-view-jobs-' . uniqid();
+        mkdir($dir, 0700, true);
+        putenv('RUNNERDECK_SETTINGS_FILE=' . $dir . '/settings.json');
+        putenv('RUNNERDECK_POOL_DIR=' . $dir . '/pool');
+        mkdir($dir . '/pool', 0700, true);
+        file_put_contents($dir . '/job_history.json', json_encode([
+            'runner-1' => [[
+                'name' => 'build',
+                'repo' => 'acme/app',
+                'started_at' => 1797847200,
+                'duration_seconds' => 60,
+                'result' => 'succeeded',
+            ]],
+        ]));
         $html = \RunnerDeck\Presentation\DashboardView::runnerPage([
             'id' => 'runner-1',
             'agent_name' => '<script>x</script>',
@@ -362,7 +376,12 @@ final class DashboardViewTest extends TestCase
         ]);
 
         $this->assertStringContainsString('Job history', $html);
+        $this->assertStringContainsString('build', $html);
+        $this->assertStringContainsString('100% succeeded', $html);
         $this->assertStringContainsString('id="runner-page"', $html);
+        putenv('RUNNERDECK_SETTINGS_FILE');
+        putenv('RUNNERDECK_POOL_DIR');
+        exec('rm -rf ' . escapeshellarg($dir));
         $this->assertStringContainsString('data-runner="runner-1"', $html);
         $this->assertStringContainsString('&lt;script&gt;x&lt;/script&gt;', $html);
         $this->assertStringNotContainsString('<script>x</script>', $html);

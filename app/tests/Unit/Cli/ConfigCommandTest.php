@@ -105,4 +105,14 @@ final class ConfigCommandTest extends TestCase
             putenv('RUNNERDECK_AUTH_TOTP_SECRET');
         }
     }
+
+    public function testTheSmtpPasswordIsListedAsSetAndCanBeCleared(): void
+    {
+        ConfigCommand::setup('org', 'acme');
+        $this->assertTrue(ConfigCommand::set('smtp-password', 'secret-password')['ok']);
+        $this->assertSame('set', ConfigCommand::all()['smtp-password']);
+        $this->assertTrue(ConfigCommand::unset('smtp-password')['ok']);
+        $this->assertArrayNotHasKey('smtp-password', ConfigCommand::all());
+        $this->assertArrayNotHasKey('RUNNERDECK_SMTP_PASSWORD', Settings::load());
+    }
 }

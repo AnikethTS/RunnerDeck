@@ -38,6 +38,7 @@ final class HostBundleTest extends TestCase
         putenv('RUNNERDECK_SCOPE');
         putenv('RUNNERDECK_CRASH_WEBHOOK_URL');
         putenv('RUNNERDECK_CRASH_WEBHOOK_SECRET');
+        putenv('RUNNERDECK_SMTP_PASSWORD');
         exec('rm -rf ' . escapeshellarg($this->root));
     }
 
@@ -116,6 +117,34 @@ final class HostBundleTest extends TestCase
         $this->assertSame(
             'hook-secret',
             \RunnerDeck\Configuration\Settings::load()['RUNNERDECK_CRASH_WEBHOOK_SECRET']
+        );
+    }
+
+    #[RunInSeparateProcess]
+    public function testExportAndImportCarryTheSmtpPassword(): void
+    {
+        \RunnerDeck\Configuration\Settings::save([
+            'RUNNERDECK_SCOPE' => 'org',
+            'RUNNERDECK_ORG' => 'acme',
+            'RUNNERDECK_SMTP_PASSWORD' => 'smtp-secret',
+        ]);
+        putenv('RUNNERDECK_SMTP_PASSWORD');
+
+        $bundle = \RunnerDeck\Backup\HostBundle::export(true);
+        $this->assertSame('smtp-secret', $bundle['secrets']['RUNNERDECK_SMTP_PASSWORD']);
+        $this->assertArrayNotHasKey('RUNNERDECK_SMTP_PASSWORD', $bundle['settings']);
+
+        \RunnerDeck\Configuration\Settings::save([
+            'RUNNERDECK_SCOPE' => 'org',
+            'RUNNERDECK_ORG' => 'acme',
+            'RUNNERDECK_SMTP_PASSWORD' => '',
+        ]);
+        putenv('RUNNERDECK_SMTP_PASSWORD');
+        $result = \RunnerDeck\Backup\HostBundle::import($bundle);
+        $this->assertTrue($result['ok']);
+        $this->assertSame(
+            'smtp-secret',
+            \RunnerDeck\Configuration\Settings::load()['RUNNERDECK_SMTP_PASSWORD']
         );
     }
 
