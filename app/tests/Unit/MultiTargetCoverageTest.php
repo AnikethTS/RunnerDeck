@@ -274,7 +274,8 @@ final class MultiTargetCoverageTest extends TestCase
 
         $out = fopen('php://memory', 'w+');
         $err = fopen('php://memory', 'w+');
-        $code = (new Cli($out, $err))->run(['add', '--target', 'other']);
+        $in = fopen('php://memory', 'w+');
+        $code = (new Cli($out, $err, $in))->run(['add', '--target', 'other']);
         rewind($err);
         $this->assertSame(1, $code);
         $this->assertStringContainsString('unknown target: other', (string) stream_get_contents($err));
