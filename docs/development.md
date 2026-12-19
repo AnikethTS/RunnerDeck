@@ -248,7 +248,8 @@ runnerdeck/
     log_stream.php  Server-Sent Events log tailing
     login.php       optional TOTP login screen (see Security & safety)
     logout.php      POST + CSRF; ends a TOTP session and redirects to login
-    settings.php    scope/org/repo/label, GitHub App, automation, crash webhook, login, settings/host-bundle import
+    settings.php    wires the Settings sections in app/views/settings/
+    ../views/settings/  one file per Settings tab
     history.php     24h CPU/RAM/disk-free charts (local samples)
     crashes.php     7-day crash bars and list
     outbox.php      webhook retry queue (CSRF drop; GET does not send)

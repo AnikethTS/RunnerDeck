@@ -8,6 +8,10 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- A Grafana dashboard, a Prometheus scrape example, and alert rules for a slot that stays down and for maintenance left on. `/metrics.php` still has no login, so scrape it from loopback or an allowlisted address.
+- **Notify me** on the dashboard asks the browser for permission, then shows one notification when a runner is flagged as crashed or a queued job passes the queue-wait threshold.
+- [Troubleshooting](docs/troubleshooting.md) lists the usual failures and the command that confirms each one.
+- [Moving to a new machine](docs/moving.md) covers the host bundle, what it leaves out, and re-registering runners.
 - The header has a Try Enterprise link. It opens an email about hosted RunnerDeck, the same contact as the Cloud plan on the docs site.
 - `RUNNERDECK_ENV_FILE` selects a dotenv other than the checkout `.env`. A missing path loads no dotenv.
 - `runnerdeck webhook test` sends one test alert from the terminal. With no URL it uses the saved `crash-webhook-url`. The message says it came from the command line.
@@ -21,6 +25,7 @@ follows [SemVer](https://semver.org/).
 - The dashboard, settings, and sign-in pages use one lighter visual system: system fonts, shared card shadows, and short color transitions. No extra font or script is downloaded. Phone layouts keep larger tap targets, and `prefers-reduced-motion` turns the motion off.
 - Sign-in, first-run setup, and TOTP setup center in the space under the header. Their fields, buttons, recovery codes, and the settings passphrase and PEM boxes share one control size.
 - Hover tips stay on the info marks and on actions whose label hides a consequence, such as Stop, Drain, and Safe reboot. Navigation, Refresh, Export, and Log out no longer pop a tip.
+- Settings markup lives in one file per tab. The page itself is unchanged.
 - The Docker image installs Debian security updates with `apt-get upgrade` instead of pinned package versions. CI and the release workflow rebuild that layer on every run, so a cached apt result cannot keep an old package.
 - Browser CI runs in the Playwright 1.66.0 image, the same release as `@playwright/test`.
 

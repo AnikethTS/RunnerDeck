@@ -130,7 +130,7 @@ See the installed version:
 runnerdeck --version
 ```
 
-`runnerdeck version` prints the same line. Take a host bundle first: Settings → **Download host bundle**. That JSON is settings, slot flags, Pause AR, the agent roster, host mode, and 7-day crash events. It leaves out TOTP, `~/.config/gh`, runner binaries, and `_work`. With daily snapshots on, the same file is already under `storage/bundles/`. Import it later from Settings. See [What lives on the host](security-and-safety.md#what-lives-on-the-host) and [Updating](cli.md#updating).
+`runnerdeck version` prints the same line. Take a host bundle first: Settings → **Download host bundle**. That JSON is settings, slot flags, Pause AR, the agent roster, host mode, and 7-day crash events. It leaves out TOTP, `~/.config/gh`, runner binaries, and `_work`. With daily snapshots on, the same file is already under `storage/bundles/`. Import it later from Settings. See [What lives on the host](security-and-safety.md#what-lives-on-the-host), [Updating](cli.md#updating), and [Moving to a new machine](moving.md). If a runner will not register or stays offline, start with [Troubleshooting](troubleshooting.md).
 
 ### Linux zip (`install.sh`)
 

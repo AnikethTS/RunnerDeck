@@ -5,6 +5,12 @@ attention. Paste one URL in **Settings → Notifications**. The same URL
 receives every event below. Nothing is sent until that field is set
 (syslog is separate and stays on the machine).
 
+The dashboard also has **Notify me**. It is off until you turn it on,
+and the browser asks for permission only then. While that tab is open
+it shows one browser notification when a runner is flagged as crashed,
+and one when a queued job passes the **Queue wait** threshold. There is
+no push service. Closing the tab stops the notifications.
+
 ## What fires
 
 Each of these is sent once when it starts, not on every dashboard poll.

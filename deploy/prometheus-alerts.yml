@@ -1,0 +1,24 @@
+groups:
+  - name: runnerdeck
+    rules:
+      - alert: RunnerDeckRunnerDown
+        expr: runnerdeck_runners{state="running"} < runnerdeck_runners{state="total"}
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: A RunnerDeck slot has no local runner process
+          description: >-
+            {{ $labels.instance }} has fewer running slots than configured slots
+            for 5 minutes. A stopped slot is expected when you stopped it on purpose.
+
+      - alert: RunnerDeckMaintenanceLeftOn
+        expr: runnerdeck_maintenance == 1
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: RunnerDeck maintenance has stayed on
+          description: >-
+            {{ $labels.instance }} has been in maintenance for an hour.
+            New starts stay refused until maintenance is turned off.

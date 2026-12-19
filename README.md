@@ -190,6 +190,8 @@ Curious exactly how any of that works under the hood? See
 
 - [Getting started](docs/getting-started.md) — prerequisites, platform
   support, first-time setup, [upgrading and rolling back](docs/getting-started.md#upgrading-and-rolling-back), Add to Home Screen
+- [Troubleshooting](docs/troubleshooting.md) — a runner that will not register, stays offline, or keeps crashing
+- [Moving to a new machine](docs/moving.md) — what a host bundle carries, and what you set up again
 - [Command line](docs/cli.md) — every `runnerdeck` command, flags, updating and scripting
 - [How it works](docs/how-it-works.md) — the full behavior reference
 - [Docker](docs/docker.md) — running RunnerDeck in a container (or Podman)

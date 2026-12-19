@@ -105,7 +105,14 @@ function initDashboard() {
     renderErrors(snapshot);
     snapshot.runners.forEach((r) => {
       if (r.just_flagged) showToast(`${r.agent_name || r.id} crashed and needs attention`);
+      if (r.just_flagged || r.crash_flagged) notifyCrash(r);
       if (r.should_auto_restart && !r.auto_restart_paused) post('start', { runner: r.id }).catch(() => {});
+    });
+    const liveCrash = new Set(
+      snapshot.runners.filter((r) => r.just_flagged || r.crash_flagged).map((r) => r.id),
+    );
+    [...notifiedCrashes].forEach((id) => {
+      if (!liveCrash.has(id)) notifiedCrashes.delete(id);
     });
 
     const liveIds = new Set(snapshot.runners.map((r) => r.id));
@@ -407,6 +414,7 @@ function initDashboard() {
     lastRecentJobs = Array.isArray(data.recent) ? data.recent : [];
     applyLiveJobs();
     applyLastJobs();
+    notifyQueue(data);
 
     listEl.replaceChildren();
     jobs.forEach((job) => {
@@ -1154,6 +1162,87 @@ function initDashboard() {
     return d.toLocaleString();
   }
 
+  const NOTIFY_KEY = 'runnerdeck-notify';
+  const notifiedCrashes = new Set();
+  let queueWaitNotified = false;
+
+  function notificationsOn() {
+    const toggle = document.getElementById('notify-toggle');
+    return Boolean(
+      toggle && toggle.checked && window.Notification && window.Notification.permission === 'granted',
+    );
+  }
+
+  function postNotification(title, body) {
+    if (!notificationsOn()) return;
+    try {
+      new window.Notification(title, { body, tag: title });
+    } catch {
+      /* permission can disappear between the check and the constructor */
+    }
+  }
+
+  function notifyCrash(runner) {
+    const id = runner && runner.id ? String(runner.id) : '';
+    if (!notificationsOn() || id === '' || notifiedCrashes.has(id)) return;
+    notifiedCrashes.add(id);
+    const name = runner.agent_name || id;
+    postNotification('Runner crashed', `${name} crashed and needs attention`);
+  }
+
+  function notifyQueue(data) {
+    const minutes = Number(data && data.wait_alert_minutes);
+    const jobs = data && Array.isArray(data.jobs) ? data.jobs : [];
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+      queueWaitNotified = false;
+      return;
+    }
+    const limit = minutes * 60;
+    let worst = null;
+    jobs.forEach((job) => {
+      const waited = Number(job && job.waited_sec);
+      if (!Number.isFinite(waited) || waited < limit) return;
+      if (worst === null || waited > Number(worst.waited_sec)) worst = job;
+    });
+    if (worst === null) {
+      queueWaitNotified = false;
+      return;
+    }
+    if (!notificationsOn() || queueWaitNotified) return;
+    queueWaitNotified = true;
+    const name = worst.name || 'job';
+    postNotification('Queue wait', `${name} has waited longer than ${minutes} min`);
+  }
+
+  function initNotifyToggle() {
+    const toggle = document.getElementById('notify-toggle');
+    if (!toggle) return;
+    const saved = localStorage.getItem(NOTIFY_KEY) === '1';
+    toggle.checked = saved && window.Notification && window.Notification.permission === 'granted';
+    toggle.addEventListener('change', async () => {
+      if (!toggle.checked) {
+        localStorage.setItem(NOTIFY_KEY, '0');
+        return;
+      }
+      if (!window.Notification) {
+        toggle.checked = false;
+        showToast('This browser cannot show notifications');
+        return;
+      }
+      let permission = window.Notification.permission;
+      if (permission !== 'granted') {
+        permission = await window.Notification.requestPermission();
+      }
+      if (permission !== 'granted') {
+        toggle.checked = false;
+        localStorage.setItem(NOTIFY_KEY, '0');
+        showToast('Notifications are blocked for this site');
+        return;
+      }
+      localStorage.setItem(NOTIFY_KEY, '1');
+    });
+  }
+
   let statusTimer = null;
   let queueTimer = null;
 
@@ -1196,6 +1285,7 @@ function initDashboard() {
     .then(() => fetchQueue())
     .then(() => checkForUpdates())
     .catch(() => {});
+  initNotifyToggle();
   if (!document.hidden) startPolling();
 }
 

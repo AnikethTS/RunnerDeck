@@ -317,6 +317,10 @@ Layout::topbarEnd(!$needsSetup);
           <button id="btn-start-all" class="btn">Start all</button>
           <button id="btn-stop-all" class="btn btn-critical help-hover"<?= $tip['stopAll'] ?>>Stop all</button>
           <button id="btn-refresh" class="btn btn-quiet">Refresh</button>
+          <label class="checkbox-label" for="notify-toggle">
+            <input type="checkbox" id="notify-toggle" />
+            Notify me
+          </label>
           <button id="btn-export" type="button" class="btn btn-quiet">Export</button>
           <button id="btn-export-csv" type="button" class="btn btn-quiet">CSV</button>
           <details class="pool-menu">
