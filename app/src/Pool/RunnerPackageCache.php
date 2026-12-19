@@ -11,6 +11,15 @@ use RunnerDeck\Configuration\Settings;
  */
 final class RunnerPackageCache
 {
+    /** @var (callable(resource): bool)|null */
+    private static $flockFake = null;
+
+    /** Tests only. Null uses flock(). */
+    public static function fakeFlock(?callable $fn): void
+    {
+        self::$flockFake = $fn;
+    }
+
     public static function dir(): string
     {
         return Settings::storageDir() . '/runner-packages';
@@ -89,7 +98,8 @@ final class RunnerPackageCache
         if ($lock === false) {
             return null;
         }
-        if (!flock($lock, LOCK_EX)) {
+        $locked = self::$flockFake !== null ? (self::$flockFake)($lock) : flock($lock, LOCK_EX);
+        if (!$locked) {
             fclose($lock);
             return null;
         }

@@ -20,6 +20,10 @@ final class RunnerPackageCacheTest extends TestCase
 
     protected function tearDown(): void
     {
+        RunnerPackageCache::fakeFlock(null);
+        if (is_dir(RunnerPackageCache::dir())) {
+            chmod(RunnerPackageCache::dir(), 0700);
+        }
         putenv('RUNNERDECK_SETTINGS_FILE');
         exec('rm -rf ' . escapeshellarg($this->dir));
     }
@@ -132,5 +136,25 @@ final class RunnerPackageCacheTest extends TestCase
         putenv('RUNNERDECK_SETTINGS_FILE=' . $this->dir . '/blocked/settings.json');
         $this->assertNull(RunnerPackageCache::temporaryPath());
         $this->assertNull(RunnerPackageCache::lock());
+    }
+
+    public function testLockAndPruneSurviveAFailedFlockOrUnreadableDirectory(): void
+    {
+        RunnerPackageCache::fakeFlock(static fn (): bool => false);
+        $this->assertNull(RunnerPackageCache::lock());
+        RunnerPackageCache::fakeFlock(null);
+
+        $payload = 'prune-package';
+        $sha = hash('sha256', $payload);
+        $tmp = RunnerPackageCache::temporaryPath();
+        $this->assertNotNull($tmp);
+        file_put_contents($tmp, $payload);
+        $this->assertNotNull(RunnerPackageCache::commit($tmp, 'actions-runner-linux-x64.tar.gz', $sha));
+
+        chmod(RunnerPackageCache::dir(), 0000);
+        $prune = new \ReflectionMethod(RunnerPackageCache::class, 'prune');
+        $prune->invoke(null, RunnerPackageCache::dir() . '/missing');
+        chmod(RunnerPackageCache::dir(), 0700);
+        $this->assertDirectoryExists(RunnerPackageCache::dir());
     }
 }

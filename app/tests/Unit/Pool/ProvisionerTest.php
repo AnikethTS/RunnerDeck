@@ -360,6 +360,61 @@ final class ProvisionerTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testEnsureInstalledReportsACacheDirectoryThatCannotBeCreated(): void
+    {
+        $sha = hash('sha256', 'pkg');
+        file_put_contents($this->dir . '/blocked', 'x');
+        putenv('RUNNERDECK_SETTINGS_FILE=' . $this->dir . '/blocked/settings.json');
+        \RunnerDeck\System\Shell::fake(function (array $cmd) use ($sha): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, '/actions/runners/downloads')) {
+                return [
+                    'code' => 0,
+                    'stdout' => json_encode($this->downloadsForAnyHost($sha)),
+                    'stderr' => '',
+                ];
+            }
+            self::fail('unexpected command: ' . $joined);
+        });
+
+        $result = \RunnerDeck\Pool\Provisioner::ensureInstalled($this->dir);
+
+        $this->assertFalse($result['ok']);
+        $this->assertStringContainsString('failed to create the runner package cache', $result['message']);
+    }
+
+    #[RunInSeparateProcess]
+    public function testEnsureInstalledReportsACacheFileThatCannotBeStored(): void
+    {
+        $payload = 'good-archive';
+        $sha = hash('sha256', $payload);
+        $cache = $this->dir . '/storage/runner-packages';
+        mkdir($cache, 0700, true);
+        mkdir($cache . '/' . $sha . '-actions-runner-linux-x64.tar.gz', 0700, true);
+        \RunnerDeck\System\Shell::fake(function (array $cmd) use ($payload, $sha): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, '/actions/runners/downloads')) {
+                return [
+                    'code' => 0,
+                    'stdout' => json_encode($this->downloadsForAnyHost($sha)),
+                    'stderr' => '',
+                ];
+            }
+            if (($cmd[0] ?? '') === 'curl') {
+                $out = $cmd[array_search('-o', $cmd, true) + 1];
+                file_put_contents($out, $payload);
+                return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+            }
+            self::fail('unexpected command: ' . $joined);
+        });
+
+        $result = \RunnerDeck\Pool\Provisioner::ensureInstalled($this->dir);
+
+        $this->assertFalse($result['ok']);
+        $this->assertStringContainsString('failed to store the runner package cache', $result['message']);
+    }
+
+    #[RunInSeparateProcess]
     public function testInstallOsDependenciesNoopsWhenScriptMissing(): void
     {
         $result = \RunnerDeck\Pool\Provisioner::installOsDependencies($this->dir);
