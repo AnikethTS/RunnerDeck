@@ -10,7 +10,6 @@ follows [SemVer](https://semver.org/).
 
 - A Grafana dashboard, a Prometheus scrape example, and alert rules for a slot that stays down and for maintenance left on. `/metrics.php` still has no login, so scrape it from loopback or an allowlisted address.
 - **Notify me** on the dashboard asks the browser for permission, then shows one notification when a runner is flagged as crashed or a queued job passes the queue-wait threshold.
-- [Troubleshooting](docs/troubleshooting.md) lists the usual failures and the command that confirms each one.
 - [Moving to a new machine](docs/moving.md) covers the host bundle, what it leaves out, and re-registering runners.
 - The header has a Try Enterprise link. It opens an email about hosted RunnerDeck, the same contact as the Cloud plan on the docs site.
 - `RUNNERDECK_ENV_FILE` selects a dotenv other than the checkout `.env`. A missing path loads no dotenv.
