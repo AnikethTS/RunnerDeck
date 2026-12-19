@@ -20,22 +20,28 @@ export function filteredRunners(runners) {
   const q = (document.getElementById('runner-filter').value || '').trim().toLowerCase();
   const stateEl = document.getElementById('runner-state-filter');
   const state = stateEl ? stateEl.value : '';
+  const targetEl = document.getElementById('runner-target-filter');
+  const wanted = targetEl ? targetEl.value : '';
   return runners.filter((r) => {
     if (!matchesState(r, state)) return false;
+    if (wanted && (r.target || '') !== wanted) return false;
     if (!q) return true;
     const version = (r.agent_version || '').toLowerCase();
     const labels = r.github && Array.isArray(r.github.labels)
       ? r.github.labels.join(' ').toLowerCase()
       : '';
+    const target = (r.target || '').toLowerCase();
     return r.id.toLowerCase().includes(q)
       || r.agent_name.toLowerCase().includes(q)
       || version.includes(q)
-      || labels.includes(q);
+      || labels.includes(q)
+      || target.includes(q);
   });
 }
 
 function sortValue(runner, key) {
   if (key === 'id') return runner.id;
+  if (key === 'target') return runner.target || '';
   if (key === 'status') return runner.github ? (runner.github.busy ? 2 : runner.github.status === 'online' ? 1 : 0) : -1;
   if (key === 'cpu') return runner.cpu_percent ?? -1;
   if (key === 'uptime') return runner.uptime_seconds ?? -1;
@@ -128,7 +134,7 @@ export function paintRows(rowsEl, snapshot, visibleRunners) {
     const msg = (snapshot.runners && snapshot.runners.length)
       ? 'No runners match this filter.'
       : 'No runners in the pool yet.';
-    rowsEl.innerHTML = `<tr class="empty-row"><td colspan="6" class="muted">${msg}</td></tr>`;
+    rowsEl.innerHTML = `<tr class="empty-row"><td colspan="7" class="muted">${msg}</td></tr>`;
     return;
   }
   rowsEl.replaceChildren(...nodes);

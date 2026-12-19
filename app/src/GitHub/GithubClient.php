@@ -7,6 +7,7 @@ namespace RunnerDeck\GitHub;
 use RunnerDeck\Logging\AppLog;
 use RunnerDeck\Configuration\Config;
 use RunnerDeck\Configuration\Settings;
+use RunnerDeck\Configuration\Targets;
 use RunnerDeck\System\Shell;
 
 final class GithubClient
@@ -25,9 +26,10 @@ final class GithubClient
     }
 
     /** 'orgs/{org}' or 'repos/{owner}/{repo}' depending on Config::scope() — the prefix for every runners API call */
-    private static function accountBase(): string
+    private static function accountBase(?string $target = null): string
     {
-        return Config::scope() === 'repo' ? 'repos/' . Config::repo() : 'orgs/' . Config::org();
+        $id = $target ?? Targets::defaultId();
+        return Targets::accountBase($id);
     }
 
     /** @return array{logged_in: bool, message: string} just `gh auth status` — no API call */
@@ -104,14 +106,15 @@ final class GithubClient
      *     keyed by runner name
      * @throws \RuntimeException if the gh call fails
      */
-    public static function listRunners(): array
+    public static function listRunners(?string $target = null): array
     {
+        $target = $target ?? Targets::defaultId();
         // A faked shell must see every call. The file cache is for production only.
         if (Shell::isFaked()) {
-            return self::fetchRunnerList();
+            return self::fetchRunnerList($target);
         }
 
-        $fresh = self::readRunnerListCache(false);
+        $fresh = self::readRunnerListCache(false, $target);
         if ($fresh !== null) {
             return $fresh;
         }
@@ -119,12 +122,12 @@ final class GithubClient
         $lock = self::openRunnerListLock();
         if ($lock !== null && flock($lock, LOCK_EX | LOCK_NB)) {
             try {
-                $fresh = self::readRunnerListCache(false);
+                $fresh = self::readRunnerListCache(false, $target);
                 if ($fresh !== null) {
                     return $fresh;
                 }
-                $runners = self::fetchRunnerList();
-                self::writeRunnerListCache($runners);
+                $runners = self::fetchRunnerList($target);
+                self::writeRunnerListCache($runners, $target);
                 return $runners;
             } finally {
                 flock($lock, LOCK_UN);
@@ -135,23 +138,23 @@ final class GithubClient
             fclose($lock);
         }
 
-        $stale = self::readRunnerListCache(true);
+        $stale = self::readRunnerListCache(true, $target);
         if ($stale !== null) {
             return $stale;
         }
 
-        return self::fetchRunnerList();
+        return self::fetchRunnerList($target);
     }
 
     /**
      * @return array<string, array{id: int, status: string, busy: bool, labels: string[], os: string}>
      */
-    private static function fetchRunnerList(): array
+    private static function fetchRunnerList(?string $target = null): array
     {
         if (self::$fetchFake !== null) {
             return (self::$fetchFake)();
         }
-        $path = self::accountBase() . '/actions/runners?per_page=100';
+        $path = self::accountBase($target) . '/actions/runners?per_page=100';
         $result = self::runApi(['--paginate', $path, '-q', '.runners[]'], 30);
         if (!$result['ok']) {
             self::fail('gh.list_runners', 'gh api call failed: ' . trim($result['stderr']), $result['stderr'], true);
@@ -167,7 +170,7 @@ final class GithubClient
     /**
      * @return array<string, array{id: int, status: string, busy: bool, labels: string[], os: string}>|null
      */
-    private static function readRunnerListCache(bool $allowStale): ?array
+    private static function readRunnerListCache(bool $allowStale, ?string $target = null): ?array
     {
         if (self::$cacheMissesLeft > 0) {
             self::$cacheMissesLeft--;
@@ -178,9 +181,21 @@ final class GithubClient
             return null;
         }
         $decoded = json_decode($raw, true);
+        if (!is_array($decoded)) {
+            return null;
+        }
+        $target = $target ?? Targets::defaultId();
+        if (isset($decoded['targets']) && is_array($decoded['targets'])) {
+            $entry = $decoded['targets'][$target] ?? null;
+            if (!is_array($entry) || !isset($entry['fetched_at'], $entry['runners']) || !is_array($entry['runners'])) {
+                return null;
+            }
+            $decoded = $entry;
+        } elseif ($target !== Targets::defaultId()) {
+            return null;
+        }
         if (
-            !is_array($decoded)
-            || !isset($decoded['fetched_at'], $decoded['runners'])
+            !isset($decoded['fetched_at'], $decoded['runners'])
             || !is_array($decoded['runners'])
         ) {
             return null;
@@ -197,10 +212,27 @@ final class GithubClient
     /**
      * @param array<string, array{id: int, status: string, busy: bool, labels: string[], os: string}> $runners
      */
-    private static function writeRunnerListCache(array $runners): void
+    private static function writeRunnerListCache(array $runners, ?string $target = null): void
     {
         $path = self::runnerListCachePath();
-        $payload = json_encode(['fetched_at' => time(), 'runners' => $runners]);
+        $target = $target ?? Targets::defaultId();
+        $targets = [];
+        $raw = @file_get_contents($path);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        if (is_array($decoded) && isset($decoded['targets']) && is_array($decoded['targets'])) {
+            $targets = $decoded['targets'];
+        } elseif (is_array($decoded) && isset($decoded['fetched_at'], $decoded['runners'])) {
+            try {
+                $targets[Targets::defaultId()] = [
+                    'fetched_at' => $decoded['fetched_at'],
+                    'runners' => $decoded['runners'],
+                ];
+            } catch (\RuntimeException) {
+                $targets = [];
+            }
+        }
+        $targets[$target] = ['fetched_at' => time(), 'runners' => $runners];
+        $payload = json_encode(['targets' => $targets]);
         if (!is_string($payload)) {
             return;
         }
@@ -378,10 +410,10 @@ final class GithubClient
     }
 
     /** @throws \RuntimeException if the gh call fails */
-    public static function deleteRunner(int $id): void
+    public static function deleteRunner(int $id, ?string $target = null): void
     {
         $result = self::runApi(
-            ['-X', 'DELETE', self::accountBase() . "/actions/runners/{$id}"],
+            ['-X', 'DELETE', self::accountBase($target) . "/actions/runners/{$id}"],
             15,
             false
         );
@@ -400,10 +432,10 @@ final class GithubClient
         @unlink(self::runnerListCachePath());
     }
 
-    public static function registrationToken(): string
+    public static function registrationToken(?string $target = null): string
     {
         $result = self::runApi(
-            ['-X', 'POST', self::accountBase() . '/actions/runners/registration-token', '-q', '.token'],
+            ['-X', 'POST', self::accountBase($target) . '/actions/runners/registration-token', '-q', '.token'],
             15,
             false
         );

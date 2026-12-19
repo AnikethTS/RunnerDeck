@@ -156,6 +156,7 @@ final class DashboardViewTest extends TestCase
         $html = \RunnerDeck\Presentation\DashboardView::rowHtml([
             'id' => 'runner-1',
             'agent_name' => '<script>x</script>',
+            'target' => 'acme/<script>',
             'configured' => true,
             'local_running' => false,
             'pid' => null,
@@ -167,6 +168,7 @@ final class DashboardViewTest extends TestCase
         ]);
 
         $this->assertStringContainsString('&lt;script&gt;x&lt;/script&gt;', $html);
+        $this->assertStringContainsString('acme/&lt;script&gt;', $html);
         $this->assertStringContainsString('&lt;b&gt;log&lt;/b&gt;', $html);
         $this->assertStringNotContainsString('<script>x</script>', $html);
         $this->assertStringContainsString('v2.&lt;script&gt;0', $html);

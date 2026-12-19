@@ -222,6 +222,8 @@ final class DashboardTest extends TestCase
         $this->assertFalse($gh);
         $this->assertCount(1, $local['runners']);
         $this->assertSame('runner-1', $local['runners'][0]['id']);
+        $this->assertSame('acme', $local['runners'][0]['target']);
+        $this->assertSame(['acme'], $local['targets']);
         $this->assertNull($local['runners'][0]['github']);
         $this->assertTrue($local['health']['logged_in']);
     }

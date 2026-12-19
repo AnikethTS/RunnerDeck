@@ -187,10 +187,12 @@ export function initModals(fetchStatus, rowNotes) {
     try {
       const ephemeralEl = document.getElementById('add-runner-ephemeral');
       const labelsEl = document.getElementById('add-runner-labels');
+      const targetEl = document.getElementById('add-runner-target');
       const { data } = await post('add_runner', {
         name,
         ephemeral: ephemeralEl && ephemeralEl.checked ? '1' : '0',
         extra_labels: labelsEl ? labelsEl.value.trim() : '',
+        target: targetEl && !targetEl.hidden ? targetEl.value : '',
       });
       if (!data.ok) {
         errorEl.textContent = data.message || 'failed to add runner';

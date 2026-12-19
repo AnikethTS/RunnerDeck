@@ -300,6 +300,9 @@ Layout::topbarEnd(!$needsSetup);
         <div class="dash-find">
           <input type="search" id="runner-filter" class="filter-input"
                  placeholder="Filter by name, label, or version…" />
+          <select id="runner-target-filter" class="filter-input filter-select" aria-label="Filter by target" hidden>
+            <option value="">All targets</option>
+          </select>
           <select id="runner-state-filter" class="filter-input filter-select" aria-label="Filter by state">
             <option value="">All states</option>
             <option value="idle">Idle</option>
@@ -361,6 +364,7 @@ Layout::topbarEnd(!$needsSetup);
               <input type="checkbox" id="select-all-runners" aria-label="Select all runners" />
             </th>
             <th class="sortable" data-sort="id">Runner<span class="sort-caret"></span></th>
+            <th class="sortable" data-sort="target">Target<span class="sort-caret"></span></th>
             <th class="sortable" data-sort="status">GitHub<span class="sort-caret"></span></th>
             <th>Local
               <div class="process-sort-controls">
@@ -419,6 +423,8 @@ Layout::topbarEnd(!$needsSetup);
           <button id="add-runner-modal-close" class="btn">Close</button>
         </div>
         <form id="add-runner-form" class="settings-form">
+          <label for="add-runner-target" id="add-runner-target-label" hidden>Target</label>
+          <select id="add-runner-target" name="target" hidden></select>
           <label for="add-runner-name">Name (optional)</label>
           <input type="text" id="add-runner-name" name="name" placeholder="leave blank to auto-name" />
           <label class="checkbox-label">

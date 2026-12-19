@@ -191,6 +191,7 @@ final class RunnerPool
             agentVersion: $agentVersion,
             ephemeral: SlotFlags::isEphemeral($dir),
             extraLabels: SlotFlags::extraLabels($dir),
+            target: \RunnerDeck\Configuration\Targets::forSlot($dir),
         );
     }
 

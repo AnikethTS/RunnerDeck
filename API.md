@@ -146,6 +146,7 @@ curl -sS 'http://127.0.0.1:8090/api.php?action=status&lines=5'
       "id": "runner-base",
       "configured": true,
       "agent_name": "self-hosted-runnerdeck",
+      "target": "acme",
       "agent_version": "2.321.0",
       "local_running": true,
       "pid": 4242,
@@ -383,7 +384,7 @@ ids for the `bulk_*` actions).
 | `pause_auto_restart` | `runner`, `paused` (`1` or `0`) | Holds or resumes auto-restart for one slot; manual Start still works |
 | `bulk_rolling_restart` | `runners` | One slot at a time (drain-stop then start); skips unconfigured; `timeout` optional |
 | `rename` | `runner`, `name` | Busy-checked; deregisters and re-registers under the new name |
-| `add_runner` | `name` (optional — auto-named if blank), `ephemeral` (`1` for one-job slots), `extra_labels` (optional comma-separated) | `{ok:false}` at pool cap |
+| `add_runner` | `name` (optional — auto-named if blank), `ephemeral` (`1` for one-job slots), `extra_labels` (optional comma-separated), `target` (optional org or `owner/repo`; default is the configured scope) | `{ok:false}` at pool cap, or when `target` is not configured |
 | `remove_orphan` | `name` | GitHub runner this host registered, no local slot. Busy-checked |
 | `delete_runner` | `runner` | Busy-checked; deletes local files, deregisters from GitHub — no undo |
 | `start_all` | `count` (optional, default `10`, max `30`) | |

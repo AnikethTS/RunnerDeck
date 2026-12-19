@@ -178,8 +178,11 @@ final class Provisioner
         }
 
         try {
-            $registrationUrl = self::registrationUrl();
-            $token = GithubClient::registrationToken();
+            $target = \RunnerDeck\Configuration\Targets::forSlot($dir);
+            $registrationUrl = $target !== ''
+                ? \RunnerDeck\Configuration\Targets::registrationUrl($target)
+                : self::registrationUrl();
+            $token = GithubClient::registrationToken($target !== '' ? $target : null);
         } catch (\RuntimeException $e) {
             return self::fail('provision.registration_token', $e->getMessage(), $name);
         }

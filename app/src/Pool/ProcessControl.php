@@ -319,9 +319,10 @@ final class ProcessControl
             ];
         }
         try {
-            $ghId = GithubClient::listRunners()[$r->agentName]['id'] ?? null;
+            $target = $r->target !== '' ? $r->target : \RunnerDeck\Configuration\Targets::forSlot($r->dir);
+            $ghId = GithubClient::listRunners($target)[$r->agentName]['id'] ?? null;
             if ($ghId !== null) {
-                GithubClient::deleteRunner($ghId);
+                GithubClient::deleteRunner($ghId, $target);
             }
         } catch (\RuntimeException $e) {
             return self::fail(
@@ -362,8 +363,13 @@ final class ProcessControl
      *
      * @param list<string> $extraLabels
      */
-    public static function addRunner(?string $name, bool $ephemeral = false, array $extraLabels = []): array
-    {
+    public static function addRunner(
+        ?string $name,
+        bool $ephemeral = false,
+        array $extraLabels = [],
+        ?string $target = null
+    ): array {
+
         $pressure = HostPressure::blockStartMessage();
         if ($pressure !== null) {
             return ['ok' => false, 'message' => $pressure];
@@ -380,6 +386,9 @@ final class ProcessControl
         if ($extraLabels !== []) {
             SlotFlags::setExtraLabels($dir, $extraLabels);
         }
+        if ($target !== null && $target !== '') {
+            \RunnerDeck\Configuration\Targets::setForSlot($dir, $target);
+        }
         $info = new RunnerInfo(
             id: $id,
             dir: $dir,
@@ -389,6 +398,7 @@ final class ProcessControl
             pid: null,
             logTail: [],
             ephemeral: $ephemeral,
+            target: $target ?? \RunnerDeck\Configuration\Targets::forSlot($dir),
         );
         $result = self::startIndividual($info, $name);
         $result['id'] = $id;
@@ -502,9 +512,10 @@ final class ProcessControl
 
         if ($r->configured) {
             try {
-                $ghId = GithubClient::listRunners()[$r->agentName]['id'] ?? null;
+                $target = $r->target !== '' ? $r->target : \RunnerDeck\Configuration\Targets::forSlot($r->dir);
+                $ghId = GithubClient::listRunners($target)[$r->agentName]['id'] ?? null;
                 if ($ghId !== null) {
-                    GithubClient::deleteRunner($ghId);
+                    GithubClient::deleteRunner($ghId, $target);
                 }
                 AgentRoster::forget($r->agentName);
             } catch (\RuntimeException $e) {

@@ -336,6 +336,14 @@ final class RunnerActionsTest extends TestCase
         $this->assertStringContainsString('extra labels must be up to 12', $res['data']['message']);
     }
 
+    public function testAddRunnerRejectsAnUnknownTarget(): void
+    {
+        $res = $this->call(A\AddRunnerAction::class, ['target' => 'other-org']);
+
+        $this->assertSame(422, $res['status']);
+        $this->assertSame('unknown target: other-org', $res['data']['message']);
+    }
+
     public function testAddRunnerReportsAGithubFailure(): void
     {
         $res = $this->call(A\AddRunnerAction::class, ['name' => 'extra', 'ephemeral' => '1', 'extra_labels' => 'gpu']);

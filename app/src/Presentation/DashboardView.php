@@ -270,6 +270,7 @@ final class DashboardView
             . '        <span class="agent-name">' . $name . '</span>' . "\n"
             . self::agentVersionHtml($runner)
             . '      </td>' . "\n"
+            . '      <td class="runner-target">' . self::e((string) ($runner['target'] ?? '')) . '</td>' . "\n"
             . '      <td>' . self::githubCell($runner) . '</td>' . "\n"
             . '      <td>' . self::localCell($runner) . '</td>' . "\n"
             . '      <td>' . "\n"

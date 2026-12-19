@@ -107,10 +107,14 @@ final class AutoRestart
      */
     public static function scaleToQueue(array $runners, ?int $queued = null): array
     {
-        $queued = $queued ?? QueuedJobs::snapshot()['count'];
+        $snapshot = QueuedJobs::snapshot();
+        $queued = $queued ?? $snapshot['count'];
         if ($queued < 1) {
             return [];
         }
+        $byTarget = !empty($snapshot['ok']) && $snapshot['count'] > 0
+            ? ($snapshot['by_target'] ?? null)
+            : null;
         $room = self::startRoom($queued);
         if ($room < 1) {
             return [];
@@ -120,6 +124,12 @@ final class AutoRestart
         foreach ($runners as $row) {
             if ($started >= $room) {
                 break;
+            }
+            if ($byTarget !== null) {
+                $target = (string) ($row['target'] ?? '');
+                if (($byTarget[$target] ?? 0) < 1) {
+                    continue;
+                }
             }
             if (empty($row['configured']) || !empty($row['local_running'])) {
                 continue;
@@ -193,6 +203,7 @@ final class AutoRestart
             pid: null,
             logTail: [],
             ephemeral: !empty($row['ephemeral']),
+            target: (string) ($row['target'] ?? ''),
         );
         $started = ProcessControl::startIndividual($info);
         return [
@@ -207,14 +218,19 @@ final class AutoRestart
      */
     private static function withGithub(array $runners): array
     {
-        try {
-            $gh = GithubClient::listRunners();
-        } catch (\RuntimeException) {
-            return $runners;
-        }
+        $lists = [];
         foreach ($runners as $i => $row) {
+            $target = (string) ($row['target'] ?? '');
+            if (!array_key_exists($target, $lists)) {
+                try {
+                    $lists[$target] = GithubClient::listRunners($target !== '' ? $target : null);
+                } catch (\RuntimeException) {
+                    $lists[$target] = null;
+                }
+            }
             $name = (string) ($row['agent_name'] ?? '');
-            $runners[$i]['github'] = $gh[$name] ?? null;
+            $listed = $lists[$target];
+            $runners[$i]['github'] = is_array($listed) ? ($listed[$name] ?? null) : null;
         }
         return $runners;
     }

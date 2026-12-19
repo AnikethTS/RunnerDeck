@@ -145,6 +145,10 @@ final class JobHistory
             }
         }
         try {
+            $target = \RunnerDeck\Configuration\Targets::forSlot($dir);
+            if (str_contains($target, '/')) {
+                return $target;
+            }
             if (Config::scope() === 'repo') {
                 return Config::repo();
             }
