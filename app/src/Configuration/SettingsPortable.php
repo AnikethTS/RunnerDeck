@@ -12,6 +12,7 @@ final class SettingsPortable
         'RUNNERDECK_AUTH_TOTP_SECRET',
         'RUNNERDECK_CRASH_WEBHOOK_SECRET',
         'RUNNERDECK_CRASH_WEBHOOK_URL',
+        'RUNNERDECK_SMTP_PASSWORD',
     ];
 
     /**

@@ -43,6 +43,7 @@ final class CrashWebhook
             $event = 'crash_loop';
         }
         SyslogSink::emit($event, $message);
+        MailAlert::notify($event, $message);
         $url = Config::crashWebhookUrl();
         if ($url === null) {
             return;
@@ -53,12 +54,13 @@ final class CrashWebhook
 
     public static function wantsNotify(): bool
     {
-        return Config::crashWebhookUrl() !== null || SyslogSink::enabled();
+        return Config::crashWebhookUrl() !== null || SyslogSink::enabled() || MailAlert::configured();
     }
 
     public static function notifyEvent(string $event, string $message): void
     {
         SyslogSink::emit($event, $message);
+        MailAlert::notify($event, $message);
         $url = Config::crashWebhookUrl();
         if ($url === null) {
             return;
@@ -76,6 +78,7 @@ final class CrashWebhook
         int $thresholdGb
     ): void {
         SyslogSink::emit($event, $message);
+        MailAlert::notify($event, $message);
         $url = Config::crashWebhookUrl();
         if ($url === null) {
             return;
@@ -91,6 +94,7 @@ final class CrashWebhook
             [$ok] = self::post($url, $payload);
             return $ok;
         });
+        MailAlert::flushOutbox();
     }
 
     /** @return array{ok: bool, message: string} */

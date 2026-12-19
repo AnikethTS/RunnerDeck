@@ -225,6 +225,25 @@ use RunnerDeck\Presentation\SettingsOverride;
         </div>
         </div>
 
+        <div class="settings-field">
+          <label for="settings-run-schedule">Daily run schedule (optional)</label>
+          <input
+            type="text"
+            id="settings-run-schedule"
+            name="run_schedule"
+            placeholder="mon-fri 09:00 18:00 America/New_York"
+            value="<?= htmlspecialchars(SettingsOverride::fieldValue(
+                'RUNNERDECK_RUN_SCHEDULE',
+                $current['runSchedule']
+            )) ?>"
+          />
+          <p class="settings-hint">
+            Days, start, stop, and timezone. Outside those hours a busy runner finishes its job, then stops.
+            Runners that were already stopped stay stopped. Needs watch-auto-restart.
+          </p>
+          <?= SettingsOverride::note('RUNNERDECK_RUN_SCHEDULE') ?>
+        </div>
+
         <label class="checkbox-label">
           <input
             type="checkbox"

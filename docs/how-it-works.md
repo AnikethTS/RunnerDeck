@@ -68,7 +68,10 @@
   refuses start / auto-restart / scale-to-queue until you resume.
   `RUNNERDECK_MAINTENANCE_WINDOW` does that on a weekly schedule for
   runners that are actually running, then starts only those when the
-  window ends. `action=status` includes `maintenance_window` with the
+  window ends. `RUNNERDECK_RUN_SCHEDULE` drain-stops runners outside
+  the daily on-hours and starts only those runners when the hours open.
+  Finished jobs are kept per slot in `storage/job_history.json` (40 per
+  slot) from the runner log, and the runner page shows the success rate. `action=status` includes `maintenance_window` with the
   next window or the time the current one ends.
   **Safe reboot** drain-stops the pool and sets `reboot_ready` so you
   can reboot the OS yourself — RunnerDeck does not call `reboot`.

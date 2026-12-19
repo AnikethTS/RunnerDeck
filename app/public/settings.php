@@ -23,6 +23,7 @@ Auth::requirePageAccess();
 $error = null;
 $notice = null;
 $webhookResult = null;
+$emailResult = null;
 $recoveryCodes = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!Csrf::verifyRequest()) {
@@ -51,6 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $webhookResult = CrashWebhook::sendTest($url);
         }
+    } elseif (isset($_POST['test_email'])) {
+        $emailResult = \RunnerDeck\Alerting\MailAlert::sendTest();
     } elseif (isset($_POST['import_settings'])) {
         $file = $_FILES['settings_file'] ?? null;
         if (!is_array($file) || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
@@ -129,6 +132,14 @@ if (
         'githubAppKeyPresent' => GithubApp::hasPrivateKey(),
         'ipAllowlist' => (string) ($_POST['ip_allowlist'] ?? ''),
         'requireMtls' => ($_POST['require_mtls'] ?? '') === '1',
+        'runSchedule' => (string) ($_POST['run_schedule'] ?? ''),
+        'smtpHost' => (string) ($_POST['smtp_host'] ?? ''),
+        'smtpPort' => (string) ($_POST['smtp_port'] ?? ''),
+        'smtpTls' => (string) ($_POST['smtp_tls'] ?? 'starttls'),
+        'smtpUser' => (string) ($_POST['smtp_user'] ?? ''),
+        'smtpFrom' => (string) ($_POST['smtp_from'] ?? ''),
+        'smtpTo' => (string) ($_POST['smtp_to'] ?? ''),
+        'smtpPasswordSet' => \RunnerDeck\Configuration\Config::smtpPassword() !== null,
     ];
 } else {
     try {
@@ -189,12 +200,24 @@ if (
         'githubAppKeyPresent' => GithubApp::hasPrivateKey(),
         'ipAllowlist' => Config::ipAllowlistRaw(),
         'requireMtls' => Config::requireMtls(),
+        'runSchedule' => Config::runSchedule() ?? '',
+        'smtpHost' => Config::smtpHost() ?? '',
+        'smtpPort' => (string) Config::smtpPort(),
+        'smtpTls' => Config::smtpTls(),
+        'smtpUser' => Config::smtpUser() ?? '',
+        'smtpFrom' => Config::smtpFrom() ?? '',
+        'smtpTo' => Config::smtpTo() ?? '',
+        'smtpPasswordSet' => Config::smtpPassword() !== null,
     ];
 }
 
 $csrfToken = Csrf::token();
 $initialTab = 'github';
-if ($webhookResult !== null || (is_string($error) && str_contains($error, 'webhook'))) {
+if (
+    $webhookResult !== null
+    || $emailResult !== null
+    || (is_string($error) && (str_contains($error, 'webhook') || str_contains($error, 'SMTP')))
+) {
     $initialTab = 'alerts';
 }
 $settingsTabs = [

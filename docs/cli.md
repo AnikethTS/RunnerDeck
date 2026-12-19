@@ -55,6 +55,7 @@ runnerdeck --help          # also: -h, or `runnerdeck help`
 | `runnerdeck resize <count>` | Make the pool `<count>` runners in total, including `runner-base` (1 to 30). Starts the missing ones and stops any slot above that count. |
 | `runnerdeck maintenance on\|off\|status` | `on` drains and stops every runner and refuses starts until `off`. `status` also prints the next `RUNNERDECK_MAINTENANCE_WINDOW` when one is set. |
 | `runnerdeck logs <runner> [-n N] [-f]` | Print the last N lines (default 50, up to 2000). `-f` follows; Ctrl+C stops. `--json` prints `{ok, runner, lines}` and does not combine with `-f`. |
+| `runnerdeck jobs [runner]` | Finished jobs recorded from each runner's log: name, repository, start, duration, and result. `--json` includes the success rate. The runner page shows the same history. |
 
 Runners are named by id, as `runnerdeck list` shows them (`runner-base`,
 `runner-1`, ...). Naming one that does not exist stops the command before
@@ -70,6 +71,7 @@ anything runs.
 | `runnerdeck config set <name> <value>` | Change a setting. Values are checked by the same rules as the dashboard's Settings screen. On/off settings take `on` or `off`. |
 | `runnerdeck config unset <name>` | Clear a setting back to its default. |
 | `runnerdeck webhook test [url]` | Send one test alert. With no URL it uses the saved `crash-webhook-url`. The message says it came from the command line. `--json` prints `{ok, message}`. |
+| `runnerdeck email test` | Send one test alert to the saved SMTP recipient. `--json` prints `{ok, message}`. |
 | `runnerdeck metrics` | Print the same Prometheus text as `GET /metrics.php`. `--json` wraps that text in `{ok, metrics}`. |
 | `runnerdeck bundle export [file]` | Write a host bundle. With no file, print it. `--secrets` includes the crash webhook URL and signing secret. `--passphrase` encrypts the file. The passphrase must be at least 8 characters. |
 | `runnerdeck bundle import <file>` | Import a host bundle. `--passphrase` opens an encrypted file. Login on this machine stays as it is. |

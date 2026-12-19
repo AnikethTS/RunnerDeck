@@ -44,7 +44,8 @@ final class ConfigCommand
         $out = [];
         foreach (Settings::load() as $key => $value) {
             if (!in_array($key, self::HIDDEN, true) && str_starts_with($key, self::PREFIX)) {
-                $out[self::friendly($key)] = $key === 'RUNNERDECK_CRASH_WEBHOOK_SECRET' ? 'set' : $value;
+                $hidden = $key === 'RUNNERDECK_CRASH_WEBHOOK_SECRET' || $key === 'RUNNERDECK_SMTP_PASSWORD';
+                $out[self::friendly($key)] = $hidden ? 'set' : $value;
             }
         }
         $pool = LauncherPaths::readPoolDir();
@@ -114,6 +115,9 @@ final class ConfigCommand
         }
         foreach ($changes as $name => $value) {
             $post[self::postKey($name)] = $value;
+        }
+        if (($changes['smtp-password'] ?? null) === '') {
+            $post['smtp_password_clear'] = '1';
         }
         return SaveSettingsAction::save($post);
     }

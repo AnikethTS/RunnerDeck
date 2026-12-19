@@ -359,6 +359,64 @@ final class Config
         return $raw !== false && trim($raw) !== '' ? trim($raw) : null;
     }
 
+    /**
+     * Daily on-hours: "mon-fri 09:00 18:00 America/New_York"
+     * (days, start, stop, timezone). Days may be a range, a comma list, or daily.
+     */
+    public static function runSchedule(): ?string
+    {
+        $raw = getenv('RUNNERDECK_RUN_SCHEDULE');
+        return $raw !== false && trim($raw) !== '' ? trim($raw) : null;
+    }
+
+    public static function smtpHost(): ?string
+    {
+        return self::optionalEnv('RUNNERDECK_SMTP_HOST');
+    }
+
+    public static function smtpPort(): int
+    {
+        $raw = getenv('RUNNERDECK_SMTP_PORT');
+        if ($raw === false || !ctype_digit($raw)) {
+            return 587;
+        }
+        $port = (int) $raw;
+        return $port >= 1 && $port <= 65535 ? $port : 587;
+    }
+
+    /** starttls, tls, or none. */
+    public static function smtpTls(): string
+    {
+        $raw = strtolower(trim((string) getenv('RUNNERDECK_SMTP_TLS')));
+        return in_array($raw, ['starttls', 'tls', 'none'], true) ? $raw : 'starttls';
+    }
+
+    public static function smtpUser(): ?string
+    {
+        return self::optionalEnv('RUNNERDECK_SMTP_USER');
+    }
+
+    public static function smtpPassword(): ?string
+    {
+        return self::optionalEnv('RUNNERDECK_SMTP_PASSWORD');
+    }
+
+    public static function smtpFrom(): ?string
+    {
+        return self::optionalEnv('RUNNERDECK_SMTP_FROM');
+    }
+
+    public static function smtpTo(): ?string
+    {
+        return self::optionalEnv('RUNNERDECK_SMTP_TO');
+    }
+
+    private static function optionalEnv(string $key): ?string
+    {
+        $raw = getenv($key);
+        return $raw !== false && trim($raw) !== '' ? trim($raw) : null;
+    }
+
     /** Shared secret for generic webhook HMAC signatures, or null when signing is off. */
     public static function crashWebhookSecret(): ?string
     {

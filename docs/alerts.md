@@ -5,6 +5,15 @@ attention. Paste one URL in **Settings → Notifications**. The same URL
 receives every event below. Nothing is sent until that field is set
 (syslog is separate and stays on the machine).
 
+**Settings → Alerts → Email** can send those same events over SMTP.
+Set the host, port, TLS, optional username and password, from address,
+and recipient. **Test email** sends one message with the saved settings.
+A username or password requires TLS (`starttls` or `tls`). The password
+is stored in `settings.json`, printed as `set` by `runnerdeck config`,
+and left out of a host bundle unless you ask for secrets. A failed send
+is retried with the same backoff as the webhook. From a terminal,
+`runnerdeck email test` sends the same test.
+
 The dashboard also has **Notify me**. It is off until you turn it on,
 and the browser asks for permission only then. While that tab is open
 it shows one browser notification when a runner is flagged as crashed,

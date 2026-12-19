@@ -88,8 +88,9 @@ final class DashboardView
                 ];
             }
             $window = (string) ($snapshot['maintenance_window'] ?? '');
-            if ($window !== '') {
-                return ['hidden' => false, 'text' => $window];
+            $hours = (string) ($snapshot['run_schedule'] ?? '');
+            if ($window !== '' || $hours !== '') {
+                return ['hidden' => false, 'text' => trim($window . ' ' . $hours)];
             }
             return ['hidden' => true, 'text' => ''];
         }
@@ -338,6 +339,7 @@ final class DashboardView
             . '  <div class="runner-actions">' . "\n"
             . self::runnerActions($runner)
             . "  </div>\n"
+            . self::jobHistory($runner)
             . '  <section class="runner-log-section">' . "\n"
             . '    <div class="runner-log-head">' . "\n"
             . "      <h3>Log</h3>\n"
@@ -348,6 +350,36 @@ final class DashboardView
             . '    <pre id="runner-log" class="runner-log">' . self::e(self::logText($runner)) . "</pre>\n"
             . "  </section>\n"
             . "</main>\n";
+    }
+
+    /** @param array<string, mixed> $runner */
+    private static function jobHistory(array $runner): string
+    {
+        $id = (string) ($runner['id'] ?? '');
+        $history = $id !== '' ? \RunnerDeck\Telemetry\JobHistory::forSlot($id) : ['jobs' => [], 'success_rate' => null];
+        $jobs = $history['jobs'];
+        $rate = $history['success_rate'];
+        $rateText = is_numeric($rate) ? $rate . '% succeeded' : 'No finished jobs yet';
+        $html = '  <section class="runner-jobs">' . "\n"
+            . "    <h3>Job history</h3>\n"
+            . '    <p class="muted" id="runner-job-rate">' . self::e($rateText) . "</p>\n";
+        if ($jobs === []) {
+            $html .= "    <p class=\"muted\">Finished jobs from this runner's log show up here.</p>\n";
+            return $html . "  </section>\n";
+        }
+        $html .= "    <ol class=\"runner-job-list\">\n";
+        foreach (array_reverse($jobs) as $job) {
+            $name = self::e((string) ($job['name'] ?? ''));
+            $repo = self::e((string) ($job['repo'] ?? ''));
+            $result = self::e((string) ($job['result'] ?? ''));
+            $seconds = (int) ($job['duration_seconds'] ?? 0);
+            $started = (int) ($job['started_at'] ?? 0);
+            $when = $started > 0 ? gmdate('Y-m-d H:i', $started) . ' UTC' : '';
+            $meta = trim($result . ' · ' . $seconds . 's · ' . $repo . ' · ' . $when, ' ·');
+            $html .= '      <li><strong>' . $name . '</strong> '
+                . '<span class="muted">' . self::e($meta) . "</span></li>\n";
+        }
+        return $html . "    </ol>\n  </section>\n";
     }
 
     /** @param array<string, mixed> $runner */

@@ -361,6 +361,7 @@ final class DashboardViewTest extends TestCase
             'auto_restart_paused' => false,
         ]);
 
+        $this->assertStringContainsString('Job history', $html);
         $this->assertStringContainsString('id="runner-page"', $html);
         $this->assertStringContainsString('data-runner="runner-1"', $html);
         $this->assertStringContainsString('&lt;script&gt;x&lt;/script&gt;', $html);
