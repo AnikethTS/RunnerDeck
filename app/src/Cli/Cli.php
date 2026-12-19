@@ -54,6 +54,8 @@ Setup:
   config list|get|set|unset    Read and change settings (see --all for names)
   webhook test [url]           Send one test alert. Uses crash-webhook-url
                                when the URL is left out
+  email test                   Send one test alert to the saved SMTP recipient
+  jobs [runner]                Finished jobs recorded for each slot
   metrics                      Print the same Prometheus text as /metrics.php
   bundle export [file]         Write a host bundle. --secrets includes the
                                webhook URL. --passphrase encrypts the file
@@ -167,6 +169,8 @@ TXT;
             'setup' => $this->setup($flags),
             'config' => $this->config($flags, $args),
             'webhook' => $this->webhook($args),
+            'email' => $this->email($args),
+            'jobs' => $this->jobs($args),
             'metrics' => $this->metrics($args),
             'bundle' => $this->bundle($flags, $args),
             'auth' => $this->auth($args),
@@ -813,6 +817,10 @@ TXT;
             if ($window !== null) {
                 $message .= '. ' . $window;
             }
+            $hours = \RunnerDeck\Host\RunSchedule::summary();
+            if ($hours !== null) {
+                $message .= '. ' . $hours;
+            }
             return $this->report([
                 'ok' => true,
                 'maintenance' => $on,
@@ -994,6 +1002,55 @@ TXT;
             ]);
         }
         return $this->report(\RunnerDeck\Alerting\CrashWebhook::sendTest($url, 'the command line'));
+    }
+
+    /** @param list<string> $args */
+    private function email(array $args): int
+    {
+        if (($args[0] ?? '') !== 'test' || count($args) > 1) {
+            return $this->report(['ok' => false, 'message' => 'usage: runnerdeck email test']);
+        }
+        return $this->report(\RunnerDeck\Alerting\MailAlert::sendTest('the command line'));
+    }
+
+    /** @param list<string> $args */
+    private function jobs(array $args): int
+    {
+        if (count($args) > 1) {
+            return $this->fail('usage: runnerdeck jobs [runner]');
+        }
+        if ($args === []) {
+            $all = \RunnerDeck\Telemetry\JobHistory::all();
+            if ($this->json) {
+                return $this->report(['ok' => true, 'slots' => $all]);
+            }
+            if ($all === []) {
+                return $this->say('No finished jobs recorded yet.');
+            }
+            foreach ($all as $id => $slot) {
+                $rate = $slot['success_rate'] === null ? 'n/a' : $slot['success_rate'] . '%';
+                $this->say($id . '  ' . $slot['finished'] . ' jobs  ' . $rate . ' succeeded');
+            }
+            return 0;
+        }
+        $runners = $this->select([], [$args[0]]);
+        if ($runners === null) {
+            return 1;
+        }
+        $slot = \RunnerDeck\Telemetry\JobHistory::forSlot($runners[0]->id);
+        if ($this->json) {
+            return $this->report(['ok' => true, 'runner' => $runners[0]->id] + $slot);
+        }
+        if ($slot['jobs'] === []) {
+            return $this->say('No finished jobs recorded for ' . $runners[0]->id . '.');
+        }
+        foreach (array_reverse($slot['jobs']) as $job) {
+            $this->say(
+                (string) ($job['name'] ?? '') . '  ' . (string) ($job['result'] ?? '')
+                . '  ' . (string) ($job['duration_seconds'] ?? 0) . 's  ' . (string) ($job['repo'] ?? '')
+            );
+        }
+        return 0;
     }
 
     /** @return array<string, mixed> */

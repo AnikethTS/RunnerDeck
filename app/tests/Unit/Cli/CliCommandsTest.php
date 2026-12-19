@@ -864,4 +864,78 @@ final class CliCommandsTest extends CliTestCase
         $this->assertSame(1, $code);
         $this->assertStringContainsString('not JSON', $err);
     }
+
+    public function testEmailTestReportsUsageAndAMissingSetup(): void
+    {
+        [$code, , $err] = $this->cli(['email']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck email test', $err);
+
+        [$code, , $err] = $this->cli(['email', 'test', 'extra']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck email test', $err);
+
+        [$code, , $err] = $this->cli(['email', 'test']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('SMTP host', $err);
+    }
+
+    public function testJobsListsFinishedWorkAndRejectsExtraNames(): void
+    {
+        $empty = $this->pool . '-empty';
+        mkdir($empty, 0700, true);
+        putenv('RUNNERDECK_POOL_DIR=' . $empty);
+        try {
+            [$code, $out] = $this->cli(['jobs']);
+            $this->assertSame(0, $code);
+            $this->assertStringContainsString('No finished jobs recorded yet.', $out);
+
+            [$code, $json] = $this->cli(['jobs', '--json']);
+            $this->assertSame(0, $code);
+            $this->assertTrue(json_decode($json, true)['ok']);
+        } finally {
+            putenv('RUNNERDECK_POOL_DIR=' . $this->pool);
+        }
+
+        [$code, $out] = $this->cli(['jobs', 'runner-1']);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('No finished jobs recorded for runner-1.', $out);
+
+        [$code, $json] = $this->cli(['jobs', 'runner-1', '--json']);
+        $this->assertSame(0, $code);
+        $this->assertSame('runner-1', json_decode($json, true)['runner']);
+
+        file_put_contents(
+            $this->pool . '/runner-1/runner.log',
+            "2026-12-21 10:00:00Z: Running job: build\n"
+            . "2026-12-21 10:01:00Z: Job build completed with result: Succeeded\n"
+        );
+        [$code, $out] = $this->cli(['jobs']);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('runner-1  1 jobs  100% succeeded', $out);
+        $this->assertStringContainsString('runner-2  0 jobs  n/a succeeded', $out);
+
+        [$code, $out] = $this->cli(['jobs', 'runner-1']);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('build  succeeded  60s', $out);
+
+        [$code, , $err] = $this->cli(['jobs', 'runner-1', 'runner-2']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck jobs [runner]', $err);
+
+        [$code, , $err] = $this->cli(['jobs', 'runner-9']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('unknown runner', $err);
+    }
+
+    public function testMaintenanceStatusNamesTheRunSchedule(): void
+    {
+        putenv('RUNNERDECK_RUN_SCHEDULE=mon-fri 09:00 18:00 UTC');
+        try {
+            [, $out] = $this->cli(['maintenance', 'status']);
+        } finally {
+            putenv('RUNNERDECK_RUN_SCHEDULE');
+        }
+        $this->assertStringContainsString('Runners ', $out);
+    }
 }

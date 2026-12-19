@@ -37,6 +37,11 @@ final class HostBundle
             if ($webhookSecret !== '') {
                 $secrets['RUNNERDECK_CRASH_WEBHOOK_SECRET'] = $webhookSecret;
             }
+            $smtpPassword = Config::smtpPassword()
+                ?? (string) (Settings::load()['RUNNERDECK_SMTP_PASSWORD'] ?? '');
+            if ($smtpPassword !== '') {
+                $secrets['RUNNERDECK_SMTP_PASSWORD'] = $smtpPassword;
+            }
         }
 
         $bundle = [
@@ -127,6 +132,10 @@ final class HostBundle
         $webhookSecret = $secrets['RUNNERDECK_CRASH_WEBHOOK_SECRET'] ?? null;
         if (is_string($webhookSecret) && $webhookSecret !== '') {
             $settings['RUNNERDECK_CRASH_WEBHOOK_SECRET'] = $webhookSecret;
+        }
+        $smtpPassword = $secrets['RUNNERDECK_SMTP_PASSWORD'] ?? null;
+        if (is_string($smtpPassword) && $smtpPassword !== '') {
+            $settings['RUNNERDECK_SMTP_PASSWORD'] = $smtpPassword;
         }
         if ($settings !== []) {
             $saved = SettingsPortable::import($settings);

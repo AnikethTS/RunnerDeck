@@ -87,7 +87,7 @@ final class AppLog
 
     public static function redact(string $text): string
     {
-        foreach ([Config::authTotpSecret(), Config::crashWebhookSecret()] as $secret) {
+        foreach ([Config::authTotpSecret(), Config::crashWebhookSecret(), Config::smtpPassword()] as $secret) {
             if ($secret !== null && $secret !== '') {
                 $text = str_replace($secret, '[redacted]', $text);
             }

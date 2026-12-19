@@ -100,5 +100,66 @@ use RunnerDeck\Presentation\SettingsOverride;
           <?= SettingsOverride::note('RUNNERDECK_DISK_WEBHOOK_THRESHOLD') ?>
         </div>
         </div>
+
+        <h3>Email</h3>
+        <p class="settings-hint">
+          Optional SMTP alerts for the same events as the webhook. The password is not shown again after it is saved.
+        </p>
+        <div class="settings-grid">
+          <div class="settings-field">
+            <label for="settings-smtp-host">SMTP host</label>
+            <input type="text" id="settings-smtp-host" name="smtp_host"
+                   value="<?= htmlspecialchars($current['smtpHost']) ?>" />
+            <?= SettingsOverride::note('RUNNERDECK_SMTP_HOST') ?>
+          </div>
+          <div class="settings-field">
+            <label for="settings-smtp-port">Port</label>
+            <input type="number" class="settings-num" id="settings-smtp-port" name="smtp_port"
+                   min="1" max="65535" placeholder="587"
+                   value="<?= htmlspecialchars($current['smtpPort']) ?>" />
+          </div>
+          <div class="settings-field">
+            <label for="settings-smtp-tls">TLS</label>
+            <select id="settings-smtp-tls" name="smtp_tls">
+              <?php foreach (['starttls' => 'STARTTLS', 'tls' => 'TLS', 'none' => 'None'] as $value => $label) : ?>
+                <option value="<?= $value ?>" <?= $current['smtpTls'] === $value ? 'selected' : '' ?>>
+                  <?= $label ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="settings-field">
+            <label for="settings-smtp-user">Username</label>
+            <input type="text" id="settings-smtp-user" name="smtp_user" autocomplete="off"
+                   value="<?= htmlspecialchars($current['smtpUser']) ?>" />
+          </div>
+          <div class="settings-field">
+            <label for="settings-smtp-password">Password</label>
+            <input type="password" id="settings-smtp-password" name="smtp_password" autocomplete="new-password"
+                   placeholder="<?= $current['smtpPasswordSet'] ? 'saved' : '' ?>" />
+            <p class="settings-hint">Leave blank to keep the saved password.</p>
+          </div>
+          <div class="settings-field">
+            <label for="settings-smtp-from">From</label>
+            <input type="email" id="settings-smtp-from" name="smtp_from"
+                   value="<?= htmlspecialchars($current['smtpFrom']) ?>" />
+          </div>
+          <div class="settings-field">
+            <label for="settings-smtp-to">Recipient</label>
+            <input type="email" id="settings-smtp-to" name="smtp_to"
+                   value="<?= htmlspecialchars($current['smtpTo']) ?>" />
+          </div>
+        </div>
+        <button type="submit" name="test_email" value="1" id="settings-test-email" class="btn btn-sm">
+          Test email
+        </button>
+        <?php if (is_array($emailResult ?? null)) : ?>
+          <p id="settings-test-email-result"
+             class="<?= !empty($emailResult['ok']) ? 'muted' : 'muted setup-error' ?>">
+            <?= htmlspecialchars($emailResult['message']) ?>
+          </p>
+        <?php else : ?>
+          <p id="settings-test-email-result" class="muted" hidden></p>
+        <?php endif; ?>
       </section>
       </section>

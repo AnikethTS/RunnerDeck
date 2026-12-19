@@ -8,6 +8,9 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- A daily run schedule drain-stops runners outside the chosen hours and starts only those runners when the hours open. The dashboard shows the next change.
+- Alert email over SMTP uses the same events and retry backoff as the webhook. **Test email** and `runnerdeck email test` send one message. The password is not logged, and a host bundle includes it only with secrets.
+- Each runner page keeps a bounded history of finished jobs from that runner's log, with a success rate. `runnerdeck jobs` prints the same history as JSON.
 - A verified runner package is kept in `storage/runner-packages/` and reused by later starts and **Upgrade agents** when the checksum still matches.
 - A Grafana dashboard, a Prometheus scrape example, and alert rules for a slot that stays down and for maintenance left on. `/metrics.php` still has no login, so scrape it from loopback or an allowlisted address. `runnerdeck metrics` prints the same text.
 - `runnerdeck bundle export` and `runnerdeck bundle import` write and restore a host bundle from the terminal, including an optional passphrase.

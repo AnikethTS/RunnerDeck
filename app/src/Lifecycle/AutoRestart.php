@@ -40,6 +40,8 @@ final class AutoRestart
         LogRetention::tick();
         CrashWebhook::flushOutbox();
         MaintenanceWindow::tick();
+        \RunnerDeck\Host\RunSchedule::tick();
+        \RunnerDeck\Telemetry\JobHistory::tick();
         if (HostMode::isMaintenance()) {
             return [];
         }

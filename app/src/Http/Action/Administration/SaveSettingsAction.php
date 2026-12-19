@@ -53,6 +53,20 @@ final class SaveSettingsAction
         $logRetention = trim((string) ($post['log_retention_days'] ?? ''));
         $agentSha = strtolower(trim((string) ($post['agent_sha'] ?? '')));
         $ipAllowlist = trim((string) ($post['ip_allowlist'] ?? ''));
+        $runSchedule = trim((string) ($post['run_schedule'] ?? ''));
+        $smtpHost = trim((string) ($post['smtp_host'] ?? ''));
+        $smtpPort = trim((string) ($post['smtp_port'] ?? ''));
+        $smtpTls = strtolower(trim((string) ($post['smtp_tls'] ?? '')));
+        $smtpUser = trim((string) ($post['smtp_user'] ?? ''));
+        $smtpFrom = trim((string) ($post['smtp_from'] ?? ''));
+        $smtpTo = trim((string) ($post['smtp_to'] ?? ''));
+        $smtpPassword = array_key_exists('smtp_password', $post) ? (string) $post['smtp_password'] : null;
+        if (($post['smtp_password_clear'] ?? '') === '1') {
+            $smtpPassword = '';
+        } elseif ($smtpPassword === null || $smtpPassword === '') {
+            $smtpPassword = Config::smtpPassword()
+                ?? (string) (Settings::load()['RUNNERDECK_SMTP_PASSWORD'] ?? '');
+        }
 
         if ($scope === 'org' && $org === '') {
             return ['ok' => false, 'message' => 'org is required for org scope'];
@@ -180,6 +194,28 @@ final class SaveSettingsAction
             return ['ok' => false, 'message' => 'could not save GitHub App private key'];
         }
 
+        if ($runSchedule !== '' && \RunnerDeck\Host\RunSchedule::parse($runSchedule) === null) {
+            return [
+                'ok' => false,
+                'message' => 'run schedule must be days, start, stop, and an optional timezone, '
+                    . 'such as mon-fri 09:00 18:00 America/New_York',
+            ];
+        }
+        if ($smtpPort !== '' && (!ctype_digit($smtpPort) || (int) $smtpPort < 1 || (int) $smtpPort > 65535)) {
+            return ['ok' => false, 'message' => 'SMTP port must be a whole number from 1 to 65535'];
+        }
+        if ($smtpTls !== '' && !in_array($smtpTls, ['starttls', 'tls', 'none'], true)) {
+            return ['ok' => false, 'message' => 'SMTP TLS must be starttls, tls, or none'];
+        }
+        if (($smtpUser !== '' || $smtpPassword !== '') && ($smtpTls === '' ? 'starttls' : $smtpTls) === 'none') {
+            return ['ok' => false, 'message' => 'TLS is required when the SMTP server uses a username or password'];
+        }
+        foreach (['from' => $smtpFrom, 'recipient' => $smtpTo] as $field => $address) {
+            if ($address !== '' && filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+                return ['ok' => false, 'message' => "SMTP {$field} must be an email address"];
+            }
+        }
+
         $parsedAllowlist = Config::parseIpAllowlist($ipAllowlist);
         if ($parsedAllowlist === null) {
             return [
@@ -227,6 +263,14 @@ final class SaveSettingsAction
             'RUNNERDECK_GITHUB_APP_INSTALLATION_ID' => $appInstall,
             'RUNNERDECK_IP_ALLOWLIST' => $ipAllowlist,
             'RUNNERDECK_REQUIRE_MTLS' => ($post['require_mtls'] ?? '') === '1' ? '1' : '',
+            'RUNNERDECK_RUN_SCHEDULE' => $runSchedule,
+            'RUNNERDECK_SMTP_HOST' => $smtpHost,
+            'RUNNERDECK_SMTP_PORT' => $smtpPort,
+            'RUNNERDECK_SMTP_TLS' => $smtpTls,
+            'RUNNERDECK_SMTP_USER' => $smtpUser,
+            'RUNNERDECK_SMTP_PASSWORD' => $smtpPassword,
+            'RUNNERDECK_SMTP_FROM' => $smtpFrom,
+            'RUNNERDECK_SMTP_TO' => $smtpTo,
         ]);
 
         $bits = ['scope=' . $scope];

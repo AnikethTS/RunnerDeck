@@ -13,7 +13,7 @@ final class Completion
         'drain', 'resize',
         'rename', 'force-idle', 'maintenance', 'add', 'delete', 'rm', 'logs', 'config', 'setup', 'auth',
         'update', 'upgrade', 'doctor', 'install', 'uninstall', 'completion', 'version', 'help', 'webhook',
-        'metrics', 'bundle',
+        'email', 'jobs', 'metrics', 'bundle',
     ];
 
     private const RUNNER_COMMANDS = [
@@ -24,6 +24,7 @@ final class Completion
     private const SUBCOMMANDS = [
         'config' => ['list', 'get', 'set', 'unset'],
         'webhook' => ['test'],
+        'email' => ['test'],
         'bundle' => ['export', 'import'],
         'auth' => ['status', 'login', 'totp'],
         'maintenance' => ['on', 'off', 'status'],
