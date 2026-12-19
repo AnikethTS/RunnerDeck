@@ -965,7 +965,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.smoke == 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -985,11 +985,17 @@ jobs:
           tools: composer:v2
           coverage: none
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: runner.os == 'Windows'
+        with:
+          go-version-file: desktop/go.mod
+          cache: false
+
       - name: Install dependencies
         working-directory: app
         run: composer install --prefer-dist --no-progress --ignore-platform-req=ext-posix --ignore-platform-req=ext-pcntl
 
-      - name: Update an older copy from the published release
+      - name: Update an older copy from a package built in this job
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

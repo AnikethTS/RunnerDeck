@@ -410,11 +410,12 @@ jobs:
         if: env.TAP_TOKEN == ''
         run: echo "::notice::HOMEBREW_TAP_TOKEN is not set, so the Homebrew tap was not updated. Copy runnerdeck.rb from the release into the tap by hand."
 
-      - name: Download the formula from the release
+      - name: Take the formula from this release build
         if: env.TAP_TOKEN != ''
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release download "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --pattern runnerdeck.rb --dir "${RUNNER_TEMP}"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-linux
+          path: ${{ runner.temp }}/release-linux
 
       - name: Publish the formula to the tap
         if: env.TAP_TOKEN != ''
@@ -422,7 +423,7 @@ jobs:
           git clone "https://x-access-token:${TAP_TOKEN}@github.com/AnikethTS/homebrew-runnerdeck.git" "${RUNNER_TEMP}/tap"
           cd "${RUNNER_TEMP}/tap"
           mkdir -p Formula
-          cp "${RUNNER_TEMP}/runnerdeck.rb" Formula/runnerdeck.rb
+          cp "${RUNNER_TEMP}/release-linux/runnerdeck.rb" Formula/runnerdeck.rb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Formula/runnerdeck.rb

@@ -292,7 +292,11 @@ final class Updater
     private function apply(string $method, string $latest, string $root): int
     {
         if ($method === 'brew') {
-            return $this->tty(['brew', 'upgrade', 'anikethts/runnerdeck/runnerdeck']);
+            $formula = $this->brewFormula();
+            if ($formula === null) {
+                return $this->problem('RUNNERDECK_BREW_FORMULA is not a formula name');
+            }
+            return $this->tty(['brew', 'upgrade', $formula]);
         }
         if ($method === 'git') {
             return $this->tty(['git', '-C', $root, 'pull', '--ff-only']);
@@ -403,14 +407,27 @@ final class Updater
     /** @param array{asset: string, sums: string} $assets */
     private function download(string $dir, string $latest, array $assets): ?string
     {
-        $this->say("Downloading {$assets['asset']}...");
-        $got = Shell::exec([
-            Config::ghBinary(), 'release', 'download', "v{$latest}", '--repo', self::REPO,
-            '--pattern', $assets['asset'], '--pattern', $assets['sums'], '--dir', $dir,
-        ], 600);
-        if ($got['code'] !== 0) {
-            $this->problem('download failed: ' . (trim($got['stderr']) ?: 'gh release download failed'));
-            return null;
+        $local = getenv('RUNNERDECK_UPDATE_ASSETS');
+        $fromLocal = is_string($local) && $local !== '';
+        if ($fromLocal) {
+            $this->say("Copying {$assets['asset']} from {$local}...");
+            foreach ([$assets['asset'], $assets['sums']] as $name) {
+                $source = rtrim($local, '/\\') . '/' . $name;
+                if (!is_file($source) || !@copy($source, $dir . '/' . $name)) {
+                    $this->problem("download failed: {$name} is not in {$local}");
+                    return null;
+                }
+            }
+        } else {
+            $this->say("Downloading {$assets['asset']}...");
+            $got = Shell::exec([
+                Config::ghBinary(), 'release', 'download', "v{$latest}", '--repo', self::REPO,
+                '--pattern', $assets['asset'], '--pattern', $assets['sums'], '--dir', $dir,
+            ], 600);
+            if ($got['code'] !== 0) {
+                $this->problem('download failed: ' . (trim($got['stderr']) ?: 'gh release download failed'));
+                return null;
+            }
         }
         $file = $dir . '/' . $assets['asset'];
         $sums = is_file($dir . '/' . $assets['sums']) ? (string) file_get_contents($dir . '/' . $assets['sums']) : '';
@@ -419,10 +436,31 @@ final class Updater
             return null;
         }
         $this->say('Checksum matches.');
+        if ($fromLocal) {
+            if ($this->requireAttestation) {
+                $this->problem('attestation was not checked: the package came from a local folder');
+                return null;
+            }
+            $this->say('Attestation was not checked because the package came from a local folder.');
+            return $file;
+        }
         if (!$this->attestationOk($file)) {
             return null;
         }
         return $file;
+    }
+
+    private function brewFormula(): ?string
+    {
+        $formula = getenv('RUNNERDECK_BREW_FORMULA');
+        if (!is_string($formula) || $formula === '') {
+            return 'anikethts/runnerdeck/runnerdeck';
+        }
+        if (preg_match('#^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+){0,2}$#', $formula) !== 1) {
+            return null;
+        }
+
+        return $formula;
     }
 
     private function attestationOk(string $file): bool
