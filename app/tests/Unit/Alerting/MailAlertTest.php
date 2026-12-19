@@ -17,6 +17,9 @@ final class MailAlertTest extends TestCase
     /** @var list<string> */
     private array $sent = [];
 
+    /** @var array<string, mixed>|null */
+    private ?array $sslDefault = null;
+
     protected function setUp(): void
     {
         $this->tmpDir = sys_get_temp_dir() . '/runnerdeck-mail-' . uniqid();
@@ -39,11 +42,16 @@ final class MailAlertTest extends TestCase
         MailAlert::fakeSend(null);
         SmtpClient::fakeOpenssl(null);
         MailOutbox::fakeNow(null);
+        if ($this->sslDefault !== null) {
+            stream_context_set_default($this->sslDefault);
+            $this->sslDefault = null;
+        }
         foreach (
             [
                 'RUNNERDECK_SETTINGS_FILE', 'RUNNERDECK_SMTP_HOST', 'RUNNERDECK_SMTP_FROM',
                 'RUNNERDECK_SMTP_TO', 'RUNNERDECK_SMTP_TLS', 'RUNNERDECK_SMTP_USER',
                 'RUNNERDECK_SMTP_PASSWORD', 'RUNNERDECK_SMTP_PORT', 'RUNNERDECK_CRASH_WEBHOOK_URL',
+                'SSL_CERT_FILE',
             ] as $key
         ) {
             putenv($key);
@@ -120,12 +128,7 @@ final class MailAlertTest extends TestCase
 
     public function testSmtpDeliversThroughALocalServer(): void
     {
-        $server = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
-        $this->assertNotFalse($server, $error);
-        $name = stream_socket_get_name($server, false);
-        $port = (int) substr((string) $name, (int) strrpos((string) $name, ':') + 1);
-        $script = $this->tmpDir . '/smtp.php';
-        file_put_contents($script, <<<'PHP'
+        $smtp = $this->startSmtp(<<<'PHP'
 <?php
 $server = stream_socket_server('tcp://127.0.0.1:' . $argv[1]);
 $client = stream_socket_accept($server, 5);
@@ -159,19 +162,11 @@ while (($line = fgets($client)) !== false) {
     }
 }
 PHP);
-        fclose($server);
-        $proc = proc_open(
-            [PHP_BINARY, $script, (string) $port],
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            $pipes
-        );
-        $this->assertIsResource($proc);
-        usleep(150000);
         putenv('RUNNERDECK_SMTP_HOST=127.0.0.1');
-        putenv('RUNNERDECK_SMTP_PORT=' . $port);
+        putenv('RUNNERDECK_SMTP_PORT=' . $smtp['port']);
         putenv('RUNNERDECK_SMTP_TLS=none');
         [$ok, $detail] = SmtpClient::send('test', "hello\nthere");
-        proc_close($proc);
+        proc_close($smtp['proc']);
         $this->assertTrue($ok, $detail);
     }
 
@@ -274,14 +269,7 @@ PHP);
 
         $cert = $this->tmpDir . '/cert.pem';
         $key = $this->tmpDir . '/key.pem';
-        exec(
-            'openssl req -x509 -newkey rsa:2048 -keyout ' . escapeshellarg($key)
-            . ' -out ' . escapeshellarg($cert)
-            . ' -days 1 -nodes -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1',
-            $unused,
-            $code
-        );
-        $this->assertSame(0, $code);
+        $this->writeCert($cert, $key);
         $tls = $this->startSmtp(<<<'PHP'
 <?php
 $server = stream_socket_server('tcp://127.0.0.1:' . $argv[1]);
@@ -328,13 +316,22 @@ while (($line = fgets($client)) !== false) {
 }
 PHP, [$cert, $key]);
         putenv('SSL_CERT_FILE=' . $cert);
+        $this->sslDefault = stream_context_get_options(stream_context_get_default());
+        stream_context_set_default([
+            'ssl' => [
+                'cafile' => $cert,
+                'verify_peer' => true,
+                'verify_peer_name' => true,
+                'allow_self_signed' => true,
+                'peer_name' => '127.0.0.1',
+            ],
+        ]);
         putenv('RUNNERDECK_SMTP_PORT=' . $tls['port']);
         putenv('RUNNERDECK_SMTP_TLS=starttls');
         putenv('RUNNERDECK_SMTP_USER=deck');
         putenv('RUNNERDECK_SMTP_PASSWORD=secret-password');
         [$ok, $detail] = SmtpClient::send('test', 'hello');
         proc_close($tls['proc']);
-        putenv('SSL_CERT_FILE');
         $this->assertTrue($ok, $detail);
     }
 
@@ -366,6 +363,14 @@ PHP, [$cert, $key]);
         $name = stream_socket_get_name($server, false);
         $port = (int) substr((string) $name, (int) strrpos((string) $name, ':') + 1);
         $path = $this->tmpDir . '/smtp-' . $port . '.php';
+        $ready = $path . '.ready';
+        $bind = '$server = stream_socket_server(\'tcp://127.0.0.1:\' . $argv[1]);';
+        $this->assertStringContainsString($bind, $script);
+        $script = str_replace(
+            $bind,
+            $bind . "\nfile_put_contents(" . var_export($ready, true) . ", '1');",
+            $script
+        );
         file_put_contents($path, $script);
         fclose($server);
         $proc = proc_open(
@@ -374,7 +379,43 @@ PHP, [$cert, $key]);
             $pipes
         );
         $this->assertIsResource($proc);
-        usleep(150000);
+        $deadline = microtime(true) + 3;
+        while (!is_file($ready) && microtime(true) < $deadline) {
+            usleep(20000);
+        }
+        $this->assertFileExists($ready);
         return ['port' => $port, 'proc' => $proc];
+    }
+
+    private function writeCert(string $cert, string $key): void
+    {
+        $config = $this->tmpDir . '/openssl.cnf';
+        file_put_contents(
+            $config,
+            "[req]\ndistinguished_name=dn\nx509_extensions=v3\nprompt=no\n"
+            . "[dn]\nCN=127.0.0.1\n"
+            . "[v3]\nsubjectAltName=IP:127.0.0.1\nbasicConstraints=CA:TRUE\n"
+        );
+        $pkey = openssl_pkey_new([
+            'private_key_bits' => 2048,
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+            'config' => $config,
+        ]);
+        $this->assertNotFalse($pkey);
+        $csr = openssl_csr_new(['commonName' => '127.0.0.1'], $pkey, [
+            'digest_alg' => 'sha256',
+            'config' => $config,
+        ]);
+        $this->assertNotFalse($csr);
+        $x509 = openssl_csr_sign($csr, null, $pkey, 1, [
+            'digest_alg' => 'sha256',
+            'config' => $config,
+            'x509_extensions' => 'v3',
+        ]);
+        $this->assertNotFalse($x509);
+        $this->assertTrue(openssl_x509_export($x509, $certOut));
+        $this->assertTrue(openssl_pkey_export($pkey, $keyOut, null, ['config' => $config]));
+        file_put_contents($cert, $certOut);
+        file_put_contents($key, $keyOut);
     }
 }
