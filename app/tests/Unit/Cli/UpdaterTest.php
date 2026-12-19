@@ -19,6 +19,8 @@ final class UpdaterTest extends TestCase
     protected function tearDown(): void
     {
         Shell::fake(null);
+        putenv('RUNNERDECK_UPDATE_ASSETS');
+        putenv('RUNNERDECK_BREW_FORMULA');
     }
 
     public function testDetectMethodFromTheInstallPath(): void
@@ -201,6 +203,25 @@ final class UpdaterTest extends TestCase
         $this->assertSame(['brew', 'upgrade', 'anikethts/runnerdeck/runnerdeck'], $this->ran[0]);
     }
 
+    public function testHomebrewUpgradeUsesTheConfiguredFormula(): void
+    {
+        putenv('RUNNERDECK_BREW_FORMULA=runnerdeck-ci/local/runnerdeck');
+        $this->latest('99.0.0');
+        [$code] = $this->update(['yes' => true], 'brew');
+        $this->assertSame(0, $code);
+        $this->assertSame(['brew', 'upgrade', 'runnerdeck-ci/local/runnerdeck'], $this->ran[0]);
+    }
+
+    public function testHomebrewUpgradeRefusesAFormulaNameWithShellCharacters(): void
+    {
+        putenv('RUNNERDECK_BREW_FORMULA=runnerdeck;id');
+        $this->latest('99.0.0');
+        [$code, , $err] = $this->update(['yes' => true], 'brew');
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('RUNNERDECK_BREW_FORMULA is not a formula name', $err);
+        $this->assertSame([], $this->ran);
+    }
+
     public function testAFailedReleaseListingKeepsThePublishedTag(): void
     {
         $downloaded = null;
@@ -365,6 +386,57 @@ final class UpdaterTest extends TestCase
         $this->assertStringContainsString('Checksum matches.', $out);
         $this->assertSame(['sudo', 'apt-get', 'install', '-y'], array_slice($this->ran[0], 0, 4));
         $this->assertStringEndsWith('RunnerDeck-99.0.0-linux-all.deb', $this->ran[0][4]);
+    }
+
+    public function testALocalAssetFolderIsCopiedAndDoesNotDownloadTheRelease(): void
+    {
+        $assets = $this->tmp();
+        file_put_contents("$assets/RunnerDeck-99.0.0-linux-all.deb", 'deb-bytes');
+        file_put_contents(
+            "$assets/SHA256SUMS-linux-all",
+            hash('sha256', 'deb-bytes') . "  RunnerDeck-99.0.0-linux-all.deb\n"
+        );
+        putenv('RUNNERDECK_UPDATE_ASSETS=' . $assets);
+        $downloaded = false;
+        Shell::fake(function (array $cmd) use (&$downloaded): array {
+            if (in_array('download', $cmd, true)) {
+                $downloaded = true;
+            }
+            return ['code' => 0, 'stdout' => json_encode(['tag_name' => 'v99.0.0']), 'stderr' => ''];
+        });
+        [$code, $out] = $this->update(['yes' => true], 'deb');
+        $this->assertSame(0, $code);
+        $this->assertFalse($downloaded);
+        $this->assertStringContainsString('Copying RunnerDeck-99.0.0-linux-all.deb', $out);
+        $this->assertStringContainsString('package came from a local folder', $out);
+        $this->assertSame(['sudo', 'apt-get', 'install', '-y'], array_slice($this->ran[0], 0, 4));
+    }
+
+    public function testAMissingLocalAssetInstallsNothing(): void
+    {
+        $assets = $this->tmp();
+        putenv('RUNNERDECK_UPDATE_ASSETS=' . $assets);
+        $this->latest('99.0.0');
+        [$code, , $err] = $this->update(['yes' => true], 'deb');
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('is not in', $err);
+        $this->assertSame([], $this->ran);
+    }
+
+    public function testRequireAttestationRefusesALocalAsset(): void
+    {
+        $assets = $this->tmp();
+        file_put_contents("$assets/RunnerDeck-99.0.0-linux-all.deb", 'deb-bytes');
+        file_put_contents(
+            "$assets/SHA256SUMS-linux-all",
+            hash('sha256', 'deb-bytes') . "  RunnerDeck-99.0.0-linux-all.deb\n"
+        );
+        putenv('RUNNERDECK_UPDATE_ASSETS=' . $assets);
+        $this->latest('99.0.0');
+        [$code, , $err] = $this->update(['yes' => true, 'require-attestation' => true], 'deb');
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('package came from a local folder', $err);
+        $this->assertSame([], $this->ran);
     }
 
     public function testAttestationIsVerifiedBeforeInstall(): void

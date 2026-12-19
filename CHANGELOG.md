@@ -39,6 +39,7 @@ follows [SemVer](https://semver.org/).
 
 ### Fixed
 
+- CI no longer downloads RunnerDeck release assets. The update smoke job installs a package built in that job, and the Homebrew tap job copies the formula from the release build, so those runs are not added to the download counts on the README.
 - The Try Enterprise label clears the contrast minimum on a light background.
 - The one-line installer (`install.sh`) no longer stops with "checksum mismatch" on a good download. The release's checksum file also lists the SBOMs, which the installer does not download, so it now checks only the zip's line.
 
