@@ -247,6 +247,7 @@ final class HostileZipTest extends TestCase
         file_put_contents($slot . '/keep-me.txt', 'kept');
         putenv('RUNNERDECK_ORG=acme');
         putenv('RUNNERDECK_SCOPE=org');
+        putenv('RUNNERDECK_SETTINGS_FILE=' . $slot . '-settings/settings.json');
         Shell::fake(function (array $cmd): array {
             $joined = implode(' ', $cmd);
             if (str_contains($joined, '/actions/runners/downloads')) {
@@ -273,7 +274,9 @@ final class HostileZipTest extends TestCase
         } finally {
             putenv('RUNNERDECK_ORG');
             putenv('RUNNERDECK_SCOPE');
+            putenv('RUNNERDECK_SETTINGS_FILE');
             $this->wipe($slot);
+            $this->wipe($slot . '-settings');
         }
     }
 
@@ -378,7 +381,7 @@ final class HostileZipTest extends TestCase
         $fallback = new \ReflectionMethod(Provisioner::class, 'extractWithFallback');
         $dest = dirname($archive) . '/.runnerdeck-extract';
         /** @var list<list<string>> $list */
-        $list = $commands->invoke(null, $archive, basename($archive));
+        $list = $commands->invoke(null, $archive, basename($archive), $dest);
         /** @var array{ok: bool, stderr: string} $result */
         $result = $fallback->invoke(null, $archive, $dest, $list);
         return $result;

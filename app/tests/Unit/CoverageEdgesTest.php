@@ -708,6 +708,7 @@ final class CoverageEdgesTest extends TestCase
             'architecture' => $arch,
             'filename' => "actions-runner-{$os}-{$arch}-2.329.0.tar.gz",
             'download_url' => 'https://example.invalid/runner.tar.gz',
+            'sha256_checksum' => str_repeat('ab', 32),
         ];
     }
 

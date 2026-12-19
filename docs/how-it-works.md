@@ -27,7 +27,10 @@
 - **Starting an unconfigured runner slot** downloads the official runner
   package for this machine's OS/arch (via the same
   `orgs/.../actions/runners/downloads` endpoint GitHub's own "Add new
-  runner" page uses), verifies its checksum, extracts it, starts
+  runner" page uses), verifies its checksum, and keeps that verified
+  archive in `storage/runner-packages/`. A later start or
+  **Upgrade agents** reuses the cached file when the checksum still
+  matches, then extracts it, starts
   the runner's `Runner.Listener --version` and, only if it will not start
   (missing libicu, libkrb5, ...), runs GitHub's `bin/installdependencies.sh` on
   Linux (apt/yum hosts; skipped on Alpine and macOS; as root, or through

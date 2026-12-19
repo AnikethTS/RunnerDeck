@@ -8,6 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- A verified runner package is kept in `storage/runner-packages/` and reused by later starts and **Upgrade agents** when the checksum still matches.
 - A Grafana dashboard, a Prometheus scrape example, and alert rules for a slot that stays down and for maintenance left on. `/metrics.php` still has no login, so scrape it from loopback or an allowlisted address. `runnerdeck metrics` prints the same text.
 - `runnerdeck bundle export` and `runnerdeck bundle import` write and restore a host bundle from the terminal, including an optional passphrase.
 - **Notify me** on the dashboard asks the browser for permission, then shows one notification when a runner is flagged as crashed or a queued job passes the queue-wait threshold.
