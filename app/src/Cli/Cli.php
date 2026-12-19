@@ -947,7 +947,7 @@ TXT;
                 fwrite($this->out, $payload . (str_ends_with($payload, "\n") ? '' : "\n"));
                 return 0;
             }
-            if (file_put_contents($file, $payload) === false) {
+            if (is_dir($file) || @file_put_contents($file, $payload) === false) {
                 return $this->report(['ok' => false, 'message' => "could not write {$file}"]);
             }
             chmod($file, 0600);

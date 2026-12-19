@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Cli;
 
+use RunnerDeck\Backup\BundleCrypto;
 use RunnerDeck\Cli\Cli;
 use RunnerDeck\Host\HostMode;
 use RunnerDeck\Pool\ProcessControl;
@@ -769,6 +770,13 @@ final class CliCommandsTest extends CliTestCase
         [$code, , $err] = $this->cli(['metrics', 'extra']);
         $this->assertSame(1, $code);
         $this->assertStringContainsString('usage: runnerdeck metrics', $err);
+
+        [$code, $json] = $this->cli(['metrics', '--json']);
+        $this->assertSame(0, $code);
+        $decoded = json_decode($json, true);
+        $this->assertIsArray($decoded);
+        $this->assertTrue($decoded['ok']);
+        $this->assertStringContainsString('runnerdeck_info', (string) ($decoded['metrics'] ?? ''));
     }
 
     public function testBundleExportAndImportRoundTrip(): void
@@ -820,5 +828,40 @@ final class CliCommandsTest extends CliTestCase
         [$code, , $err] = $this->cli(['bundle']);
         $this->assertSame(1, $code);
         $this->assertStringContainsString('usage: runnerdeck bundle', $err);
+
+        [$code, $printed] = $this->cli(['bundle', 'export']);
+        $this->assertSame(0, $code, $printed);
+        $this->assertStringContainsString('runnerdeck-host-bundle', $printed);
+
+        [$code, , $err] = $this->cli(['bundle', 'export', $file, 'extra']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck bundle export', $err);
+
+        [$code, , $err] = $this->cli(['bundle', 'export', $this->pool]);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('could not write', $err);
+
+        BundleCrypto::fakeAvailable(false);
+        try {
+            [$code, , $err] = $this->cli(['bundle', 'export', '--passphrase', 'long-enough']);
+            $this->assertSame(1, $code);
+            $this->assertStringContainsString('openssl', $err);
+        } finally {
+            BundleCrypto::fakeAvailable(null);
+        }
+
+        [$code, , $err] = $this->cli(['bundle', 'import']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('usage: runnerdeck bundle import', $err);
+
+        [$code, , $err] = $this->cli(['bundle', 'import', $this->pool . '-storage/missing-bundle.json']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('could not read', $err);
+
+        $bad = $this->pool . '-storage/not-json.json';
+        file_put_contents($bad, 'not-json');
+        [$code, , $err] = $this->cli(['bundle', 'import', $bad]);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('not JSON', $err);
     }
 }
