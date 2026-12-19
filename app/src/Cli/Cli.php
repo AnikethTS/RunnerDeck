@@ -54,6 +54,11 @@ Setup:
   config list|get|set|unset    Read and change settings (see --all for names)
   webhook test [url]           Send one test alert. Uses crash-webhook-url
                                when the URL is left out
+  metrics                      Print the same Prometheus text as /metrics.php
+  bundle export [file]         Write a host bundle. --secrets includes the
+                               webhook URL. --passphrase encrypts the file
+  bundle import <file>         Import a host bundle. --passphrase opens an
+                               encrypted file. Does not replace login
   auth status|login|totp       GitHub sign-in and dashboard TOTP login
   doctor [--json]              Check this machine's setup
 
@@ -162,6 +167,8 @@ TXT;
             'setup' => $this->setup($flags),
             'config' => $this->config($flags, $args),
             'webhook' => $this->webhook($args),
+            'metrics' => $this->metrics($args),
+            'bundle' => $this->bundle($flags, $args),
             'auth' => $this->auth($args),
             'completion' => $this->completion($args),
             '__complete' => $this->complete($args),
@@ -185,6 +192,7 @@ TXT;
         $valued = [
             'name' => true, 'label' => true, 'n' => true, 'lines' => true, 'timeout' => true,
             'interval' => true, 'scope' => true, 'org' => true, 'repo' => true, 'dir' => true,
+            'passphrase' => true,
         ];
         $flags = [];
         $args = [];
@@ -892,6 +900,80 @@ TXT;
             return $this->say((string) $result['value']);
         }
         return $this->report($result);
+    }
+
+    /** @param list<string> $args */
+    private function metrics(array $args): int
+    {
+        if ($args !== []) {
+            return $this->report(['ok' => false, 'message' => 'usage: runnerdeck metrics']);
+        }
+        $text = \RunnerDeck\Telemetry\Metrics::text();
+        if ($this->json) {
+            return $this->report(['ok' => true, 'metrics' => $text]);
+        }
+        fwrite($this->out, $text);
+        return 0;
+    }
+
+    /**
+     * @param array<string, mixed> $flags
+     * @param list<string> $args
+     */
+    private function bundle(array $flags, array $args): int
+    {
+        $action = $args[0] ?? '';
+        $passphrase = is_string($flags['passphrase'] ?? null) ? $flags['passphrase'] : '';
+        if ($action === 'export') {
+            if (count($args) > 2) {
+                return $this->report([
+                    'ok' => false,
+                    'message' => 'usage: runnerdeck bundle export [file] [--secrets] [--passphrase P]',
+                ]);
+            }
+            if ($passphrase !== '') {
+                $problem = \RunnerDeck\Backup\BundleCrypto::checkPassphrase($passphrase, $passphrase);
+                if ($problem !== null) {
+                    return $this->report(['ok' => false, 'message' => $problem]);
+                }
+            }
+            try {
+                $payload = \RunnerDeck\Backup\HostBundle::exportJson(isset($flags['secrets']), $passphrase);
+            } catch (\RuntimeException $e) {
+                return $this->report(['ok' => false, 'message' => $e->getMessage()]);
+            }
+            $file = $args[1] ?? '';
+            if ($file === '') {
+                fwrite($this->out, $payload . (str_ends_with($payload, "\n") ? '' : "\n"));
+                return 0;
+            }
+            if (file_put_contents($file, $payload) === false) {
+                return $this->report(['ok' => false, 'message' => "could not write {$file}"]);
+            }
+            chmod($file, 0600);
+            return $this->report(['ok' => true, 'message' => "wrote {$file}", 'file' => $file]);
+        }
+        if ($action === 'import') {
+            $file = $args[1] ?? '';
+            if ($file === '' || count($args) !== 2) {
+                return $this->report([
+                    'ok' => false,
+                    'message' => 'usage: runnerdeck bundle import <file> [--passphrase P]',
+                ]);
+            }
+            if (!is_file($file) || !is_readable($file)) {
+                return $this->report(['ok' => false, 'message' => "could not read {$file}"]);
+            }
+            $decoded = json_decode((string) file_get_contents($file), true);
+            if (!is_array($decoded)) {
+                return $this->report(['ok' => false, 'message' => 'import file is not JSON']);
+            }
+            return $this->report(\RunnerDeck\Backup\HostBundle::importUpload($decoded, $passphrase));
+        }
+        return $this->report([
+            'ok' => false,
+            'message' => 'usage: runnerdeck bundle export [file] | bundle import <file>',
+        ]);
     }
 
     /** @param list<string> $args */

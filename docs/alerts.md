@@ -11,6 +11,10 @@ it shows one browser notification when a runner is flagged as crashed,
 and one when a queued job passes the **Queue wait** threshold. There is
 no push service. Closing the tab stops the notifications.
 
+From a terminal, the same events go to the webhook. `runnerdeck webhook test`
+checks that URL. `runnerdeck status` shows a crashed runner, and
+`runnerdeck metrics` includes the queued-job count.
+
 ## What fires
 
 Each of these is sent once when it starts, not on every dashboard poll.

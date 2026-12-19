@@ -8,7 +8,8 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
-- A Grafana dashboard, a Prometheus scrape example, and alert rules for a slot that stays down and for maintenance left on. `/metrics.php` still has no login, so scrape it from loopback or an allowlisted address.
+- A Grafana dashboard, a Prometheus scrape example, and alert rules for a slot that stays down and for maintenance left on. `/metrics.php` still has no login, so scrape it from loopback or an allowlisted address. `runnerdeck metrics` prints the same text.
+- `runnerdeck bundle export` and `runnerdeck bundle import` write and restore a host bundle from the terminal, including an optional passphrase.
 - **Notify me** on the dashboard asks the browser for permission, then shows one notification when a runner is flagged as crashed or a queued job passes the queue-wait threshold.
 - [Moving to a new machine](docs/moving.md) covers the host bundle, what it leaves out, and re-registering runners.
 - The header has a Try Enterprise link. It opens an email about hosted RunnerDeck, the same contact as the Cloud plan on the docs site.

@@ -7,7 +7,8 @@ runners are online.
 
 ## What a bundle carries
 
-Settings → **Download host bundle** writes `runnerdeck-host-bundle.json`.
+Settings → **Download host bundle**, or `runnerdeck bundle export`, writes
+`runnerdeck-host-bundle.json`.
 That file has:
 
 - saved settings (scope, org or repo, label, pool options, alert thresholds)
@@ -38,14 +39,17 @@ App key again, and enroll TOTP with `php app/bin/setup-totp.php` or
 ## Steps
 
 1. On the old machine, drain or stop the pool if jobs are running.
-   Download the host bundle from Settings. Keep the passphrase if you set
-   one.
-2. Install RunnerDeck on the new machine and open the dashboard. Finish
-   first-run setup only if you are not importing yet. The import writes
-   the saved scope, org or repo, and label.
-3. Settings → import the bundle. Use the passphrase when the file is
-   encrypted. Login on the new machine stays as it is. The import does
-   not replace TOTP.
+   Download the host bundle from Settings, or run
+   `runnerdeck bundle export runnerdeck-host-bundle.json`. Add
+   `--secrets` to include the webhook URL, and `--passphrase` to encrypt
+   the file. Keep the passphrase if you set one.
+2. Install RunnerDeck on the new machine. Finish first-run setup only if
+   you are not importing yet. The import writes the saved scope, org or
+   repo, and label.
+3. Import the bundle from Settings, or run
+   `runnerdeck bundle import runnerdeck-host-bundle.json`. Add
+   `--passphrase` when the file is encrypted. Login on the new machine
+   stays as it is. The import does not replace TOTP.
 4. Start the slots. Empty slots download the runner and register with
    GitHub under the names in the bundle. `_work` starts empty.
 5. When the new runners show online, remove the old registrations.

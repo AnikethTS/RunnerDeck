@@ -135,6 +135,16 @@ expect 1 "webhook bad url" webhook test not-a-url
 has "$err" "crash-webhook-url" "webhook bad url"
 pass "webhook test refuses a missing or invalid URL"
 
+expect 0 "metrics" metrics
+has "$out" "runnerdeck_info" "metrics"
+pass "metrics prints the Prometheus text"
+
+bundle="${scratch}/host-bundle.json"
+expect 0 "bundle export" bundle export "$bundle"
+has "$(cat "$bundle")" "runnerdeck-host-bundle" "bundle export"
+expect 0 "bundle import" bundle import "$bundle"
+pass "bundle export and import round-trip"
+
 # maintenance and quiet
 expect 0 "maintenance status" maintenance
 has "$out" "Maintenance is off" "maintenance status"
