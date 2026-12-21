@@ -269,6 +269,31 @@ final class Auth
         return $ok;
     }
 
+    public static function attemptPasskey(
+        string $id,
+        string $clientData,
+        string $authenticatorData,
+        string $signature
+    ): bool {
+        self::ensureSession();
+        if (!self::isEnabled() || !WebAuthn::available()) {
+            return false;
+        }
+
+        $ok = self::withStateLock(static function () use ($id, $clientData, $authenticatorData, $signature): bool {
+            if (self::lockoutStatus()['locked']) {
+                return false;
+            }
+            $passed = Passkeys::verifyLogin($id, $clientData, $authenticatorData, $signature);
+            self::recordAttempt($passed);
+            return $passed;
+        });
+        if ($ok) {
+            self::login();
+        }
+        return $ok;
+    }
+
     public static function attemptRecovery(string $code): bool
     {
         self::ensureSession();

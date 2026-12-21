@@ -8,6 +8,9 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- [GitHub App setup](docs/github-app.md) walks through creating the app, the minimum permissions for org and repo scope, finding the installation ID, storing and rotating the key, Docker, and a passing `runnerdeck doctor`.
+- Optional autoscale adds a slot after a matching job has waited, and deletes idle slots after a quiet period. It stays off until Settings or `RUNNERDECK_AUTOSCALE=1`. It never goes above the maximum, never removes a busy runner, and does nothing in maintenance or when disk or memory is low.
+- A passkey can sign in as well as a TOTP or recovery code. Settings → Access adds and removes passkeys for the same operator. Passkeys need HTTPS, or HTTP on localhost. Failed passkey attempts use the same lockout, session, and log lines as TOTP.
 - One install can register runners on more than one org or repository. Extra targets are set in Settings, each slot keeps the target it was added with, and the dashboard and `runnerdeck list --target` can filter by that target. A pool with only the original org or repo is unchanged.
 - A daily run schedule drain-stops runners outside the chosen hours and starts only those runners when the hours open. The dashboard shows the next change.
 - Alert email over SMTP uses the same events and retry backoff as the webhook. **Test email** and `runnerdeck email test` send one message. The password is not logged, and a host bundle includes it only with secrets.

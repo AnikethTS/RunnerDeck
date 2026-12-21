@@ -53,6 +53,7 @@ final class CoverageLastTest extends TestCase
             [
                 'RUNNERDECK_AUTO_RESTART',
                 'RUNNERDECK_SCALE_TO_QUEUE',
+                'RUNNERDECK_AUTOSCALE',
                 'RUNNERDECK_IDLE_STOP_MINUTES',
                 'RUNNERDECK_QUEUE_WAIT_MINUTES',
                 'RUNNERDECK_LONG_JOB_MINUTES',

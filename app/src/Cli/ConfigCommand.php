@@ -16,7 +16,7 @@ final class ConfigCommand
     /** Changed with `runnerdeck setup`, because they depend on each other. */
     private const SCOPE_KEYS = ['scope', 'org', 'repo'];
     private const FLAGS = [
-        'check-updates', 'auto-restart', 'scale-to-queue', 'auto-clear-work',
+        'check-updates', 'auto-restart', 'scale-to-queue', 'autoscale', 'auto-clear-work',
         'syslog', 'bundle-snapshot', 'bundle-snapshot-secrets', 'require-mtls',
     ];
 

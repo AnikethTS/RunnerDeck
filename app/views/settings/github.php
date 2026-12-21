@@ -83,9 +83,10 @@ use RunnerDeck\Presentation\SettingsOverride;
       <section class="settings-card">
         <h3>GitHub App</h3>
         <p class="settings-hint">
-          Optional org-owned app instead of <code>gh auth login</code>.
+          Optional app instead of <code>gh auth login</code>.
           Needs App ID, installation ID, and a PEM private key (stored in
           <code>storage/github_app.pem</code>, never in settings JSON).
+          <a href="https://github.com/AnikethTS/RunnerDeck/blob/main/docs/github-app.md">Setup guide</a>.
         </p>
         <div class="settings-grid">
         <div class="settings-field">
@@ -128,8 +129,9 @@ use RunnerDeck\Presentation\SettingsOverride;
                 : '-----BEGIN PRIVATE KEY-----' ?>"
           ></textarea>
           <p class="settings-hint">
-            Leave blank to keep the saved key. Permissions: Administration
-            (org or repo runners) read/write.
+            Leave blank to keep the saved key. Org scope needs
+            Self-hosted runners read/write. Repo scope needs Administration
+            read/write. Both need Actions read and Metadata read.
           </p>
         </div>
       </section>

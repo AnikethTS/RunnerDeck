@@ -109,6 +109,11 @@ if (
         'checkUpdates' => ($_POST['check_updates'] ?? '') === '1',
         'autoRestart' => ($_POST['auto_restart'] ?? '') === '1',
         'scaleToQueue' => ($_POST['scale_to_queue'] ?? '') === '1',
+        'autoscale' => ($_POST['autoscale'] ?? '') === '1',
+        'autoscaleMin' => (string) ($_POST['autoscale_min'] ?? ''),
+        'autoscaleMax' => (string) ($_POST['autoscale_max'] ?? ''),
+        'autoscaleWaitSeconds' => (string) ($_POST['autoscale_wait_seconds'] ?? ''),
+        'autoscaleIdleMinutes' => (string) ($_POST['autoscale_idle_minutes'] ?? ''),
         'poolCap' => (string) ($_POST['pool_cap'] ?? ''),
         'idleStopMinutes' => (string) ($_POST['idle_stop_minutes'] ?? ''),
         'autoClearWork' => ($_POST['auto_clear_work'] ?? '') === '1',
@@ -158,6 +163,11 @@ if (
         'checkUpdates' => Config::checkUpdatesEnabled(),
         'autoRestart' => Config::autoRestartEnabled(),
         'scaleToQueue' => Config::scaleToQueueEnabled(),
+        'autoscale' => Config::autoscaleEnabled(),
+        'autoscaleMin' => (string) Config::autoscaleMin(),
+        'autoscaleMax' => (string) Config::autoscaleMax(),
+        'autoscaleWaitSeconds' => (string) Config::autoscaleWaitSeconds(),
+        'autoscaleIdleMinutes' => (string) Config::autoscaleIdleMinutes(),
         'poolCap' => Config::poolCap() !== null ? (string) Config::poolCap() : '',
         'idleStopMinutes' => Config::idleStopMinutes() !== null
             ? (string) Config::idleStopMinutes()
@@ -356,4 +366,10 @@ echo '  <script' . SecurityHeaders::nonceAttr() . ">\n";
     })();
 <?php
 echo "  </script>\n";
-Layout::htmlClose(['assets/js/theme.js']);
+echo '  <script' . SecurityHeaders::nonceAttr() . ">\n";
+echo '    window.__CSRF__ = ' . json_encode(
+    Csrf::token(),
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+) . ";\n";
+echo "  </script>\n";
+Layout::htmlClose(['assets/js/theme.js', 'assets/js/passkeys.js']);

@@ -27,6 +27,11 @@ Setting up Slack, Discord, ntfy, or Telegram is in [Alerts](alerts.md).
 | `RUNNERDECK_SESSION_IDLE_MINUTES` | no | off | Whole number 1–1440. When login is on, the session ends after this many minutes with no requests. Hidden dashboard tabs do not poll, so they count as idle. Settings → Login |
 | `RUNNERDECK_AUTO_RESTART` | no | off | `1` to automatically restart a runner that crashed unexpectedly (up to 3 attempts before giving up and flagging it). Toggle from Settings |
 | `RUNNERDECK_SCALE_TO_QUEUE` | no | off | `1` to start stopped slots when GitHub jobs are waiting on this label (`app/bin/watch-auto-restart.php`). Settings → Automation |
+| `RUNNERDECK_AUTOSCALE` | no | off | `1` to add slots when a matching job has waited past the threshold, and delete idle slots after a quiet period. Needs watch-auto-restart. Settings → Automation |
+| `RUNNERDECK_AUTOSCALE_MIN` | no | `1` | Slots to keep when autoscaling (1–30). Autoscale never deletes below this |
+| `RUNNERDECK_AUTOSCALE_MAX` | no | `4` | Most slots autoscale may keep (1–30). Never above the 30-slot pool |
+| `RUNNERDECK_AUTOSCALE_WAIT_SECONDS` | no | `60` | Add capacity only after a matching job has waited this many seconds (1–86400) |
+| `RUNNERDECK_AUTOSCALE_IDLE_MINUTES` | no | `10` | After the queue has been empty this many minutes, delete idle slots down to the minimum (1–1440) |
 | `RUNNERDECK_POOL_CAP` | no | off | Whole number 1–30. Never start more running slots than this (Start, Start All, add, scale-to-queue). Settings → Automation |
 | `RUNNERDECK_IDLE_STOP_MINUTES` | no | off | Whole number 1–1440. `watch-auto-restart.php` stops a slot that has been GitHub-idle this long. Skips busy and Pause-AR slots; does nothing while jobs are queued. Settings → Automation |
 | `RUNNERDECK_AUTO_CLEAR_WORK` | no | off | `1` to delete `_work` after idle-stop or drain-stop (including drain-all, maintenance, and safe reboot). Regular Stop leaves the tree. Refuses if the process is still running. Settings → Automation |
@@ -56,7 +61,7 @@ Setting up Slack, Discord, ntfy, or Telegram is in [Alerts](alerts.md).
 | `RUNNERDECK_TRUST_PROXY` | no | off | `1` to honor `X-Forwarded-Proto` from a non-loopback reverse proxy, and to match the IP allowlist against the left-most `X-Forwarded-For` hop. Same-machine proxy to `127.0.0.1:8090` or php-fpm on `:9000` already trusts `X-Forwarded-Proto`. TLS + this flag is not a bypass of the extra gate. See [Hosting](hosting.md) |
 | `RUNNERDECK_IP_ALLOWLIST` | no | off | Comma or newline separated IPv4/IPv6 addresses or CIDRs (up to 64). Public Host / public client IP must match unless mTLS is verified. Env wins over Settings. Loopback Host, loopback `REMOTE_ADDR`, Tailscale `100.64.0.0/10`, and IPv6 `fd00::/8` skip the extra gate. Settings → Access |
 | `RUNNERDECK_REQUIRE_MTLS` | no | off | `1` to treat FastCGI/proxy `SSL_CLIENT_VERIFY=SUCCESS` as the extra gate. Missing header is fail-closed. Settings → Access |
-| `RUNNERDECK_GITHUB_APP_ID` | no | off | GitHub App ID. With installation ID and `storage/github_app.pem`, `gh api` uses an installation token instead of `gh auth login`. Settings → GitHub App |
+| `RUNNERDECK_GITHUB_APP_ID` | no | off | GitHub App ID. With installation ID and `storage/github_app.pem`, `gh api` uses an installation token instead of `gh auth login`. Settings → GitHub App. Setup: [GitHub App](github-app.md) |
 | `RUNNERDECK_GITHUB_APP_INSTALLATION_ID` | no | off | Installation ID for that app on this org or repo |
 | `RUNNERDECK_GITHUB_APP_KEY_FILE` | no | `storage/github_app.pem` | PEM private key path. Never stored in `settings.json` |
 | `RUNNERDECK_BUNDLE_SNAPSHOT` | no | off | `1` to write a daily host-bundle JSON under `storage/bundles/` (UTC day, keep 7). TOTP never included. Settings → Automation |

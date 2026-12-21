@@ -196,6 +196,48 @@ final class Config
         return getenv('RUNNERDECK_SCALE_TO_QUEUE') === '1';
     }
 
+    public static function autoscaleEnabled(): bool
+    {
+        return getenv('RUNNERDECK_AUTOSCALE') === '1';
+    }
+
+    /** Slots autoscale keeps even when the queue is quiet (1–30, default 1). */
+    public static function autoscaleMin(): int
+    {
+        return self::boundEnv('RUNNERDECK_AUTOSCALE_MIN', 1, 30, 1);
+    }
+
+    /** Most slots autoscale may keep (1–30, default 4). Never below min. */
+    public static function autoscaleMax(): int
+    {
+        return max(self::autoscaleMin(), self::boundEnv('RUNNERDECK_AUTOSCALE_MAX', 1, 30, 4));
+    }
+
+    /** Seconds a matching job must wait before autoscale adds capacity. */
+    public static function autoscaleWaitSeconds(): int
+    {
+        return self::boundEnv('RUNNERDECK_AUTOSCALE_WAIT_SECONDS', 1, 86400, 60);
+    }
+
+    /** Minutes the queue must stay empty before autoscale deletes idle slots. */
+    public static function autoscaleIdleMinutes(): int
+    {
+        return self::boundEnv('RUNNERDECK_AUTOSCALE_IDLE_MINUTES', 1, 1440, 10);
+    }
+
+    private static function boundEnv(string $key, int $min, int $max, int $default): int
+    {
+        $raw = getenv($key);
+        if ($raw === false || $raw === '' || !ctype_digit($raw)) {
+            return $default;
+        }
+        $n = (int) $raw;
+        if ($n < $min) {
+            return $default;
+        }
+        return min($max, $n);
+    }
+
     /**
      * Max locally running slots (1–30). Null means no cap beyond the
      * 30-slot pool size. Starts (including scale-to-queue) refuse above this.

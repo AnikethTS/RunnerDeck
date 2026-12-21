@@ -39,7 +39,8 @@ instance. Jobs on those runners can use the instance's network. See
 - **[`gh`](https://cli.github.com/)**, authenticated (`gh auth login`) **or**
   a GitHub App in Settings (installation token, no personal login), with
   access matching the scope you pick (see `RUNNERDECK_SCOPE` in
-  [Configuration](configuration.md)). GitHub's API has no concept of a
+  [Configuration](configuration.md) and the step-by-step
+  [GitHub App setup](github-app.md)). GitHub's API has no concept of a
   personal-account-level runner — it's org or repo:
   - **Org scope** (default) — you need **admin access to the GitHub org**
     you're registering runners under, and a token with the `admin:org`

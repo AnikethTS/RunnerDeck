@@ -44,7 +44,7 @@ final class WatchHeartbeat
         if (self::isFresh()) {
             return null;
         }
-        return 'watch-auto-restart.php has not ticked — auto-restart, scale, idle-stop, '
+        return 'watch-auto-restart.php has not ticked — auto-restart, scale, autoscale, idle-stop, '
             . 'queue/long-job alerts, daily host-bundle snapshots, and log retention are idle '
             . 'until run.sh or the watch unit is running.';
     }
@@ -68,6 +68,7 @@ final class WatchHeartbeat
         return $hasEphemeral
             || Config::autoRestartEnabled()
             || Config::scaleToQueueEnabled()
+            || Config::autoscaleEnabled()
             || Config::idleStopMinutes() !== null
             || Config::bundleSnapshotEnabled()
             || Config::logRetentionDays() !== null

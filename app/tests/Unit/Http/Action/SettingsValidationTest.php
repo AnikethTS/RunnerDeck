@@ -40,6 +40,20 @@ final class SettingsValidationTest extends TestCase
                 ['session_idle_minutes' => '5000'], 'session idle timeout must be a whole number between 1 and 1440',
             ],
             'pool cap' => [['pool_cap' => '31'], 'pool cap must be a whole number between 1 and 30'],
+            'autoscale min' => [['autoscale_min' => '0'], 'autoscale minimum must be a whole number between 1 and 30'],
+            'autoscale max' => [['autoscale_max' => '31'], 'autoscale maximum must be a whole number between 1 and 30'],
+            'autoscale order' => [
+                ['autoscale_min' => '5', 'autoscale_max' => '2'],
+                'autoscale minimum cannot be above the maximum',
+            ],
+            'autoscale wait' => [
+                ['autoscale_wait_seconds' => '0'],
+                'autoscale wait must be a whole number of seconds between 1 and 86400',
+            ],
+            'autoscale idle' => [
+                ['autoscale_idle_minutes' => '1441'],
+                'autoscale idle must be a whole number between 1 and 1440 minutes',
+            ],
             'idle stop' => [['idle_stop_minutes' => '0'], 'idle stop must be a whole number between 1 and 1440'],
             'queue wait' => [['queue_wait_minutes' => '1441'], 'queue wait alert must be a whole number'],
             'long job' => [['long_job_minutes' => 'x'], 'long job alert must be a whole number'],

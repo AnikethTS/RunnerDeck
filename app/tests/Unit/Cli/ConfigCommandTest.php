@@ -28,6 +28,8 @@ final class ConfigCommandTest extends TestCase
     {
         $this->assertSame('drain-timeout', ConfigCommand::friendly('RUNNERDECK_DRAIN_TIMEOUT'));
         $this->assertContains('github-app-installation-id', ConfigCommand::names());
+        $this->assertContains('autoscale', ConfigCommand::names());
+        $this->assertContains('autoscale-min', ConfigCommand::names());
         $this->assertNotContains('auth-totp-secret', ConfigCommand::names());
     }
 

@@ -47,11 +47,12 @@ final class AutoRestart
         }
         $wantCrash = Config::autoRestartEnabled();
         $wantScale = Config::scaleToQueueEnabled();
+        $wantAutoscale = Config::autoscaleEnabled();
         $wantIdle = Config::idleStopMinutes() !== null;
         $wantQueueAlert = Config::queueWaitMinutes() !== null && CrashWebhook::wantsNotify();
         $wantLongJob = Config::longJobMinutes() !== null && CrashWebhook::wantsNotify();
         if (
-            !$wantCrash && !$wantScale && !$wantIdle && !$wantQueueAlert && !$wantLongJob
+            !$wantCrash && !$wantScale && !$wantAutoscale && !$wantIdle && !$wantQueueAlert && !$wantLongJob
             && !self::poolHasEphemeral()
         ) {
             HostPressure::checkAlert();
@@ -68,11 +69,14 @@ final class AutoRestart
         Dashboard::notifyCrashes($rows);
         $out = self::startFlagged($rows);
         HostPressure::checkAlert();
-        $queued = ($wantScale || $wantIdle || $wantQueueAlert || $wantLongJob)
+        $queued = ($wantScale || $wantAutoscale || $wantIdle || $wantQueueAlert || $wantLongJob)
             ? QueuedJobs::snapshot()['count']
             : 0;
         if ($wantScale) {
             $out = array_merge($out, self::scaleToQueue($rows, $queued));
+        }
+        if ($wantAutoscale) {
+            $out = array_merge($out, Autoscale::tick());
         }
         if ($wantIdle && $queued < 1) {
             $out = array_merge($out, self::idleStop($rows));

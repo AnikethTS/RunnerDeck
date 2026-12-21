@@ -47,6 +47,81 @@ use RunnerDeck\Presentation\SettingsOverride;
         </label>
         <?= SettingsOverride::note('RUNNERDECK_SCALE_TO_QUEUE') ?>
 
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            name="autoscale"
+            value="1"
+            <?= !empty($current['autoscale']) ? 'checked' : '' ?>
+          />
+          Add and remove slots from the job queue
+        </label>
+        <p class="settings-hint">
+          Off by default. After a matching job has waited, start stopped slots and add
+          one slot if the pool is still below the maximum. After a quiet period, delete
+          idle slots down to the minimum. Never deletes a busy runner. Needs watch-auto-restart.
+        </p>
+        <?= SettingsOverride::note('RUNNERDECK_AUTOSCALE') ?>
+
+        <div class="settings-grid">
+        <div class="settings-field">
+          <label for="settings-autoscale-min">Autoscale minimum slots</label>
+          <input
+            type="number"
+            class="settings-num"
+            id="settings-autoscale-min"
+            name="autoscale_min"
+            min="1"
+            max="30"
+            step="1"
+            value="<?= htmlspecialchars($current['autoscaleMin'] ?? '1') ?>"
+          />
+          <?= SettingsOverride::note('RUNNERDECK_AUTOSCALE_MIN') ?>
+        </div>
+        <div class="settings-field">
+          <label for="settings-autoscale-max">Autoscale maximum slots</label>
+          <input
+            type="number"
+            class="settings-num"
+            id="settings-autoscale-max"
+            name="autoscale_max"
+            min="1"
+            max="30"
+            step="1"
+            value="<?= htmlspecialchars($current['autoscaleMax'] ?? '4') ?>"
+          />
+          <?= SettingsOverride::note('RUNNERDECK_AUTOSCALE_MAX') ?>
+        </div>
+        <div class="settings-field">
+          <label for="settings-autoscale-wait">Autoscale wait (seconds)</label>
+          <input
+            type="number"
+            class="settings-num"
+            id="settings-autoscale-wait"
+            name="autoscale_wait_seconds"
+            min="1"
+            max="86400"
+            step="1"
+            value="<?= htmlspecialchars($current['autoscaleWaitSeconds'] ?? '60') ?>"
+          />
+          <?= SettingsOverride::note('RUNNERDECK_AUTOSCALE_WAIT_SECONDS') ?>
+        </div>
+        <div class="settings-field">
+          <label for="settings-autoscale-idle">Autoscale quiet period (minutes)</label>
+          <input
+            type="number"
+            class="settings-num"
+            id="settings-autoscale-idle"
+            name="autoscale_idle_minutes"
+            min="1"
+            max="1440"
+            step="1"
+            value="<?= htmlspecialchars($current['autoscaleIdleMinutes'] ?? '10') ?>"
+          />
+          <?= SettingsOverride::note('RUNNERDECK_AUTOSCALE_IDLE_MINUTES') ?>
+        </div>
+        </div>
+
         <div class="settings-grid">
         <div class="settings-field">
           <label for="settings-pool-cap">Pool cap (optional)</label>
