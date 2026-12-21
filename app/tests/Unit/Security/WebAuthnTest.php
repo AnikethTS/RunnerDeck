@@ -98,6 +98,187 @@ final class WebAuthnTest extends TestCase
         WebAuthn::register($created['client'], $created['attestation'], WebAuthn::challenge());
     }
 
+    #[RunInSeparateProcess]
+    public function testRegisterRejectsBrokenAttestationAndClientData(): void
+    {
+        $challenge = WebAuthn::challenge();
+        $created = $this->makeCredential($challenge, 1);
+
+        try {
+            WebAuthn::register('not-json', $created['attestation'], $challenge);
+            $this->fail('expected invalid client data');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('client data is not JSON', $e->getMessage());
+        }
+
+        $wrongType = json_encode([
+            'type' => 'webauthn.get',
+            'challenge' => $challenge,
+            'origin' => 'http://localhost',
+        ], JSON_THROW_ON_ERROR);
+        try {
+            WebAuthn::register($wrongType, $created['attestation'], $challenge);
+            $this->fail('expected type mismatch');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('client data type mismatch', $e->getMessage());
+        }
+
+        $wrongOrigin = json_encode([
+            'type' => 'webauthn.create',
+            'challenge' => $challenge,
+            'origin' => 'http://evil.example',
+        ], JSON_THROW_ON_ERROR);
+        try {
+            WebAuthn::register($wrongOrigin, $created['attestation'], $challenge);
+            $this->fail('expected origin mismatch');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('passkey origin mismatch', $e->getMessage());
+        }
+
+        $noAuth = $this->cborMap(['fmt' => 'none', 'attStmt' => []]);
+        try {
+            WebAuthn::register($created['client'], $noAuth, $challenge);
+            $this->fail('expected missing authData');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('attestation object is missing authData', $e->getMessage());
+        }
+
+        $short = $this->cborMap(['fmt' => 'none', 'attStmt' => [], 'authData' => 'short']);
+        try {
+            WebAuthn::register($created['client'], $short, $challenge);
+            $this->fail('expected short authenticator data');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('authenticator data is too short', $e->getMessage());
+        }
+
+        $rp = hash('sha256', 'other.host', true) . chr(0x41) . pack('N', 1) . str_repeat("\0", 20);
+        try {
+            WebAuthn::register(
+                $created['client'],
+                $this->cborMap(['fmt' => 'none', 'attStmt' => [], 'authData' => $rp]),
+                $challenge
+            );
+            $this->fail('expected RP mismatch');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('passkey RP ID mismatch', $e->getMessage());
+        }
+
+        $noPresence = hash('sha256', 'localhost', true) . chr(0x40) . pack('N', 1) . str_repeat("\0", 20);
+        try {
+            WebAuthn::register(
+                $created['client'],
+                $this->cborMap(['fmt' => 'none', 'attStmt' => [], 'authData' => $noPresence]),
+                $challenge
+            );
+            $this->fail('expected user presence');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('passkey user presence is required', $e->getMessage());
+        }
+
+        $noAttested = hash('sha256', 'localhost', true) . chr(0x01) . pack('N', 1);
+        try {
+            WebAuthn::register(
+                $created['client'],
+                $this->cborMap(['fmt' => 'none', 'attStmt' => [], 'authData' => $noAttested]),
+                $challenge
+            );
+            $this->fail('expected missing credential');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('attested credential data is missing', $e->getMessage());
+        }
+
+        $credId = random_bytes(16);
+        $notMap = hash('sha256', 'localhost', true)
+            . chr(0x41)
+            . pack('N', 1)
+            . str_repeat("\0", 16)
+            . pack('n', strlen($credId))
+            . $credId
+            . "\x00";
+        try {
+            WebAuthn::register(
+                $created['client'],
+                $this->cborMap(['fmt' => 'none', 'attStmt' => [], 'authData' => $notMap]),
+                $challenge
+            );
+            $this->fail('expected COSE map');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('credential public key is not a COSE map', $e->getMessage());
+        }
+
+        $emptyCred = hash('sha256', 'localhost', true)
+            . chr(0x41)
+            . pack('N', 1)
+            . str_repeat("\0", 16)
+            . pack('n', 0)
+            . $this->coseKey($this->pair()['x'], $this->pair()['y']);
+        try {
+            WebAuthn::register(
+                $created['client'],
+                $this->cborMap(['fmt' => 'none', 'attStmt' => [], 'authData' => $emptyCred]),
+                $challenge
+            );
+            $this->fail('expected missing credential id');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('attestation is missing a credential', $e->getMessage());
+        }
+
+        $badAlg = hash('sha256', 'localhost', true)
+            . chr(0x41)
+            . pack('N', 1)
+            . str_repeat("\0", 16)
+            . pack('n', strlen($credId))
+            . $credId
+            . $this->cborMap([1 => 2, 3 => -257, -1 => 1, -2 => $this->pair()['x'], -3 => $this->pair()['y']]);
+        try {
+            WebAuthn::register(
+                $created['client'],
+                $this->cborMap(['fmt' => 'none', 'attStmt' => [], 'authData' => $badAlg]),
+                $challenge
+            );
+            $this->fail('expected ES256 only');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('only ES256 passkeys are supported', $e->getMessage());
+        }
+
+        $badXy = hash('sha256', 'localhost', true)
+            . chr(0x41)
+            . pack('N', 1)
+            . str_repeat("\0", 16)
+            . pack('n', strlen($credId))
+            . $credId
+            . $this->cborMap([1 => 2, 3 => -7, -1 => 1, -2 => 'short', -3 => $this->pair()['y']]);
+        try {
+            WebAuthn::register(
+                $created['client'],
+                $this->cborMap(['fmt' => 'none', 'attStmt' => [], 'authData' => $badXy]),
+                $challenge
+            );
+            $this->fail('expected invalid coordinates');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('ES256 public key coordinates are invalid', $e->getMessage());
+        }
+    }
+
+    #[RunInSeparateProcess]
+    public function testAssertRejectsABadSignature(): void
+    {
+        $challenge = WebAuthn::challenge();
+        $created = $this->makeCredential($challenge, 1);
+        $registered = WebAuthn::register($created['client'], $created['attestation'], $challenge);
+        $loginChallenge = WebAuthn::challenge();
+        $asserted = $this->makeAssertion($loginChallenge, 2, $created['credId']);
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('signature did not verify');
+        WebAuthn::assert(
+            $registered,
+            $asserted['client'],
+            $asserted['authData'],
+            'not-a-signature',
+            $loginChallenge
+        );
+    }
+
     /**
      * @return array{client: string, attestation: string, id: string, credId: string}
      */

@@ -12,8 +12,8 @@ final class WebAuthn
 {
     public static function available(): bool
     {
-        if (!function_exists('openssl_verify')) {
-            return false;
+        if (!function_exists('openssl_verify')) { // @codeCoverageIgnore
+            return false; // @codeCoverageIgnore
         }
         if (Session::requestIsHttps()) {
             return true;
@@ -182,8 +182,8 @@ final class WebAuthn
             throw new \RuntimeException('ES256 public key coordinates are invalid');
         }
         $prefix = hex2bin('3059301306072a8648ce3d020106082a8648ce3d03010703420004');
-        if ($prefix === false) {
-            throw new \RuntimeException('could not build a public key');
+        if ($prefix === false) { // @codeCoverageIgnore
+            throw new \RuntimeException('could not build a public key'); // @codeCoverageIgnore
         }
         return "-----BEGIN PUBLIC KEY-----\n"
             . chunk_split(base64_encode($prefix . $x . $y), 64, "\n")

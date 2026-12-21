@@ -50,4 +50,35 @@ final class CborTest extends TestCase
         $this->expectException(\RuntimeException::class);
         Cbor::decode("\x42a");
     }
+
+    public function testDecodesFourAndEightByteLengths(): void
+    {
+        $this->assertSame(256, Cbor::decode("\x1a\x00\x00\x01\x00"));
+        $this->assertSame(1, Cbor::decode("\x1b\x00\x00\x00\x00\x00\x00\x00\x01"));
+    }
+
+    public function testRejectsAnUnsupportedLength(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        Cbor::decode("\x1c");
+    }
+
+    public function testRejectsANonScalarMapKey(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        Cbor::decode("\xa1\x80\x00");
+    }
+
+    public function testDecodesSimpleValuesWithAnExtraByte(): void
+    {
+        $this->assertFalse(Cbor::decode("\xf8\x14"));
+        $this->assertTrue(Cbor::decode("\xf8\x15"));
+        $this->assertNull(Cbor::decode("\xf8\x16"));
+    }
+
+    public function testRejectsAnUnsupportedSimpleValueWithAnExtraByte(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        Cbor::decode("\xf8\x00");
+    }
 }

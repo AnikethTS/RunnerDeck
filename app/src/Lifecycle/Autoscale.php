@@ -134,11 +134,10 @@ final class Autoscale
         $slots = RunnerPool::discover(0);
         $ids = array_keys($slots);
         usort($ids, static function (string $a, string $b): int {
-            if ($a === 'runner-base') {
-                return -1;
-            }
-            if ($b === 'runner-base') {
-                return 1;
+            $aBase = $a === 'runner-base' ? 0 : 1;
+            $bBase = $b === 'runner-base' ? 0 : 1;
+            if ($aBase !== $bBase) {
+                return $aBase <=> $bBase;
             }
             return ((int) substr($a, 7)) <=> ((int) substr($b, 7));
         });
@@ -233,8 +232,8 @@ final class Autoscale
     {
         $path = Settings::storageDir() . '/' . self::STATE_FILE;
         $dir = dirname($path);
-        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-            return;
+        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) { // @codeCoverageIgnore
+            return; // @codeCoverageIgnore
         }
         file_put_contents($path, json_encode($state, JSON_PRETTY_PRINT));
         chmod($path, 0600);

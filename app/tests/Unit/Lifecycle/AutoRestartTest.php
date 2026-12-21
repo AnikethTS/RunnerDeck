@@ -42,6 +42,7 @@ final class AutoRestartTest extends TestCase
         putenv('RUNNERDECK_AUTO_CLEAR_WORK');
         putenv('RUNNERDECK_BUNDLE_SNAPSHOT');
         putenv('RUNNERDECK_HISTORY_FILE');
+        putenv('RUNNERDECK_AUTOSCALE');
         \RunnerDeck\Backup\HostBundleSnapshot::fakeNow(null);
         exec('rm -rf ' . escapeshellarg(dirname($this->dir)));
     }
@@ -220,5 +221,26 @@ final class AutoRestartTest extends TestCase
         $day = gmdate('Y-m-d', 1_700_000_000);
         $this->assertFileExists(dirname($this->dir) . '/storage/bundles/host-' . $day . '.json');
         \RunnerDeck\Host\HostMode::restore(false, false);
+    }
+
+    #[RunInSeparateProcess]
+    public function testTickRunsAutoscaleWhenItIsEnabled(): void
+    {
+        putenv('RUNNERDECK_AUTOSCALE=1');
+        file_put_contents(dirname($this->dir) . '/storage/queue_cache.json', json_encode([
+            'fetched_at' => time(),
+            'payload' => [
+                'ok' => true,
+                'label' => 'self-hosted-runnerdeck',
+                'count' => 0,
+                'truncated' => false,
+                'jobs' => [],
+                'live' => [],
+                'recent' => [],
+                'message' => '',
+            ],
+        ]));
+        $this->assertSame([], \RunnerDeck\Lifecycle\AutoRestart::tick());
+        $this->assertFileExists(dirname($this->dir) . '/storage/autoscale.json');
     }
 }

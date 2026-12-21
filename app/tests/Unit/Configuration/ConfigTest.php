@@ -195,6 +195,10 @@ final class ConfigTest extends TestCase
         $this->assertSame(3, \RunnerDeck\Configuration\Config::autoscaleMax());
         $this->assertSame(90, \RunnerDeck\Configuration\Config::autoscaleWaitSeconds());
         $this->assertSame(15, \RunnerDeck\Configuration\Config::autoscaleIdleMinutes());
+        putenv('RUNNERDECK_AUTOSCALE_MIN=0');
+        $this->assertSame(1, \RunnerDeck\Configuration\Config::autoscaleMin());
+        putenv('RUNNERDECK_AUTOSCALE_MAX=99');
+        $this->assertSame(30, \RunnerDeck\Configuration\Config::autoscaleMax());
     }
 
     #[RunInSeparateProcess]
