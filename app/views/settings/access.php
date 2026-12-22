@@ -24,6 +24,23 @@ use RunnerDeck\Security\Auth;
           </a>
         </div>
 
+        <?php if (Auth::isEnabled()) : ?>
+          <div class="settings-field" id="passkey-settings">
+            <h3>Passkeys</h3>
+            <p class="settings-hint">
+              Optional. A passkey can sign in instead of a code. TOTP and recovery codes stay available.
+              Passkeys need HTTPS, or HTTP on localhost.
+            </p>
+            <ul id="passkey-list" class="settings-hint"></ul>
+            <div class="settings-actions-row">
+              <label for="passkey-name">Passkey name</label>
+              <input type="text" id="passkey-name" maxlength="64" placeholder="Name this passkey" />
+              <button type="button" class="btn btn-sm" id="passkey-add-btn">Add a passkey</button>
+            </div>
+            <p class="setup-error" id="passkey-settings-error" hidden></p>
+          </div>
+        <?php endif; ?>
+
         <div class="settings-field">
           <label for="settings-session-idle">Idle timeout (minutes)</label>
           <input

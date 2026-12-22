@@ -234,6 +234,24 @@ test('a computed TOTP code signs in and opens the dashboard', async ({ page }) =
   await expect(page.locator('#help-float')).toBeHidden();
 });
 
+test('sign-in hides the passkey button until a passkey is registered', async ({ page }) => {
+  await page.goto(`${serverUrl}/login.php`);
+  await expect(page.getByRole('button', { name: 'Use a passkey' })).toHaveCount(0);
+});
+
+test('settings access offers passkeys after a TOTP sign-in', async ({ page }) => {
+  await page.goto(`${serverUrl}/login.php`);
+  await page.locator('#code').fill(currentTotp());
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page).toHaveURL(/\/index\.php$/);
+
+  await page.goto(`${serverUrl}/settings.php`);
+  await page.getByRole('radio', { name: 'Access' }).check();
+  await expect(page.getByRole('heading', { name: 'Passkeys' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add a passkey' })).toBeVisible();
+  await expect(page.locator('#passkey-list')).toContainText('No passkeys yet.');
+});
+
 test('five incorrect TOTP codes trigger the lockout message', async ({ page }) => {
   await page.goto(`${serverUrl}/login.php`);
   const wrongCode = invalidTotp();

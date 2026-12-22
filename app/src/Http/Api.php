@@ -27,6 +27,12 @@ use RunnerDeck\Http\Action\Monitoring\HistoryAction;
 use RunnerDeck\Http\Action\Monitoring\LogAction;
 use RunnerDeck\Http\Action\Authentication\LoginAction;
 use RunnerDeck\Http\Action\Authentication\LogoutAction;
+use RunnerDeck\Http\Action\Authentication\PasskeyListAction;
+use RunnerDeck\Http\Action\Authentication\PasskeyLoginAction;
+use RunnerDeck\Http\Action\Authentication\PasskeyLoginOptionsAction;
+use RunnerDeck\Http\Action\Authentication\PasskeyRegisterAction;
+use RunnerDeck\Http\Action\Authentication\PasskeyRegisterOptionsAction;
+use RunnerDeck\Http\Action\Authentication\PasskeyRemoveAction;
 use RunnerDeck\Http\Action\Administration\MaintenanceAction;
 use RunnerDeck\Http\Action\Administration\PauseAutoRestartAction;
 use RunnerDeck\Http\Action\Monitoring\QueueAction;
@@ -62,6 +68,8 @@ final class Api
         'system' => SystemAction::class,
         'check_updates' => CheckUpdatesAction::class,
         'queue' => QueueAction::class,
+        'passkey_register_options' => PasskeyRegisterOptionsAction::class,
+        'passkey_list' => PasskeyListAction::class,
     ];
 
     /** @var array<string, class-string> */
@@ -71,6 +79,8 @@ final class Api
         'logout' => LogoutAction::class,
         'totp_begin' => TotpBeginAction::class,
         'totp_confirm' => TotpConfirmAction::class,
+        'passkey_register' => PasskeyRegisterAction::class,
+        'passkey_remove' => PasskeyRemoveAction::class,
         'start' => StartAction::class,
         'stop' => StopAction::class,
         'restart' => RestartAction::class,
@@ -98,7 +108,10 @@ final class Api
         'clear_applog' => ClearApplogAction::class,
     ];
 
-    private const SESSION_WRITING_ACTIONS = ['logout', 'totp_begin', 'totp_confirm', 'save_settings'];
+    private const SESSION_WRITING_ACTIONS = [
+        'logout', 'totp_begin', 'totp_confirm', 'save_settings',
+        'passkey_register', 'passkey_remove',
+    ];
 
     public static function run(): never
     {
@@ -115,10 +128,20 @@ final class Api
             LoginAction::handle();
         }
 
+        if ($action === 'passkey_login_options' && $method === 'GET') {
+            PasskeyLoginOptionsAction::handle();
+        }
+
+        if ($action === 'passkey_login' && $method === 'POST') {
+            PasskeyLoginAction::handle();
+        }
+
         Auth::rejectApiIfProtected();
 
         if ($method === 'GET') {
-            Session::release();
+            if ($action !== 'passkey_register_options') {
+                Session::release();
+            }
             $class = self::GET_ACTIONS[$action] ?? null;
             if ($class !== null) {
                 $class::handle();

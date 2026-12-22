@@ -17,7 +17,13 @@ supported, but it's opt-in and has two parts, both required together:
    manual/text entry, and ask for a code back to confirm before saving.
    You also get **one-time recovery codes** (store them offline). Once
    set, every page and API call needs a valid 6-digit code or a recovery
-   code. Five wrong tries lock login out for 5 minutes. The app log
+   code. After login is on, Settings → Access can add a passkey. Sign-in
+   then also offers that passkey. TOTP and recovery codes stay available.
+   Passkeys need HTTPS, or HTTP on `localhost` / `127.0.0.1`. Plain HTTP
+   on any other address hides the passkey button and the API refuses it.
+   Behind the documented TLS proxies, PHP treats `X-Forwarded-Proto:
+   https` as HTTPS. Five wrong tries lock login out for 5 minutes,
+   including failed passkey attempts. The app log
    records a failed sign-in with the client address and the failure
    count, never the code, and at most one of those lines a minute. It
    also records when a lockout starts, a successful sign-in, and a
@@ -57,8 +63,9 @@ and the session cookie will be `Secure`. If the proxy is not on loopback,
 set `RUNNERDECK_TRUST_PROXY=1` (see [Hosting](hosting.md)). HTTPS
 responses also send `Strict-Transport-Security`.
 
-Login is still single-user — one TOTP secret, recovery codes if the
-phone is gone, SSH/`php app/bin/setup-totp.php` to replace it. A stolen
+Login is still single-user — one TOTP secret, optional passkeys for
+that same operator, recovery codes if the phone is gone,
+SSH/`php app/bin/setup-totp.php` to replace the secret. A stolen
 session cookie (XSS in another app on this origin, unlocked laptop)
 can still start and stop runners until idle timeout, user-agent
 mismatch, logout, or **Sign out other sessions**. JWT-style API keys
@@ -77,7 +84,7 @@ compromised host as a compromised org or repo, rotate the token, and
 check runner registrations. Network gates in [Hosting](hosting.md)
 reduce who can reach the login page; they do not sandbox `gh`. A
 Settings **host bundle** copies dashboard state (settings, slot flags,
-crash history, host mode). It never includes TOTP. The crash webhook URL
+crash history, host mode). It never includes TOTP or passkeys. The crash webhook URL
 is omitted unless you opt in. It does not include `~/.config/gh`, runner
 binaries, or `_work`. The optional daily snapshot in `storage/bundles/`
 follows the same rules.

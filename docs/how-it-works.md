@@ -19,6 +19,7 @@
   (`per_page=100`) so orgs with more than 30 runners are not truncated.
   `gh` uses `GH_TOKEN` from a GitHub App installation when Settings has
   App ID, installation ID, and a PEM key; otherwise `gh auth login`.
+  Creating that app is in [GitHub App setup](github-app.md).
   401/403/expired/SSO responses get a specific dashboard banner. HTTP 429 /
   secondary rate limit cools down further `gh api` polls instead of
   hammering. GitHub’s `Date` header is compared to this host; a 5+ minute
@@ -152,7 +153,10 @@
   only ever decides and reports; it never spawns a process itself. A
   sibling loop (`app/bin/watch-auto-restart.php`, started from `run.sh`)
   calls the same start path when auto-restart is on, so a crash is
-  restarted with no dashboard tab open. That loop writes a heartbeat;
+  restarted with no dashboard tab open. Optional autoscale on that same
+  loop adds a slot after a matching job has waited, and deletes idle
+  slots after a quiet period, without going above the maximum or
+  removing a busy runner. That loop writes a heartbeat;
   if watch-backed features are on and it has not ticked, the dashboard
   banner says so (including log retention and daily host-bundle snapshots).
   php-fpm-only hosts with those features off are not nagged. A visible tab may still POST

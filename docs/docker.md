@@ -54,6 +54,10 @@ stays stopped.
      `docker compose exec runnerdeck gh auth login` once inside the
      container. That command *writes* `~/.config/gh`, so it cannot work
      with the read-only mount still attached.
+  3. Use a GitHub App instead of a personal login. Put the PEM at
+     `/data/storage/github_app.pem` on the data volume, set the App ID
+     and installation ID, and leave the `gh` config mount off. Steps:
+     [GitHub App setup](github-app.md#docker).
 - The process is uid 1000, so GitHub's `config.sh` does not need
   `RUNNER_ALLOW_RUNASROOT`. The image installs the shared libraries the
   .NET runner needs (`libicu72`, `libkrb5-3`, …).

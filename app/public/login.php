@@ -8,6 +8,8 @@ use RunnerDeck\Security\Auth;
 use RunnerDeck\Security\ClientGate;
 use RunnerDeck\Security\Csrf;
 use RunnerDeck\Security\HostingWarnings;
+use RunnerDeck\Security\Passkeys;
+use RunnerDeck\Security\WebAuthn;
 use RunnerDeck\Presentation\Layout;
 
 ClientGate::enforce('html');
@@ -87,6 +89,17 @@ Layout::stickyHeadEnd();
           <p class="setup-error"><?= htmlspecialchars($error) ?></p>
         <?php endif; ?>
       </form>
+      <?php if (Passkeys::count() > 0) : ?>
+        <div class="setup-split" id="passkey-login">
+            <?php if (WebAuthn::available()) : ?>
+                <p class="muted">Or sign in with a passkey on this device.</p>
+                <button type="button" class="btn" id="passkey-login-btn">Use a passkey</button>
+                <p class="setup-error" id="passkey-login-error" hidden></p>
+            <?php else : ?>
+                <p class="muted">Passkeys need HTTPS, or HTTP on localhost. Use a code or a recovery code here.</p>
+            <?php endif; ?>
+        </div>
+      <?php endif; ?>
       <div class="setup-split">
         <p class="muted">Phone gone? Use a one-time recovery code from setup.</p>
         <form method="post" class="settings-form">
@@ -111,4 +124,4 @@ Layout::stickyHeadEnd();
     </div>
   </main>
 <?php
-Layout::htmlClose(['assets/js/theme.js']);
+Layout::htmlClose(['assets/js/theme.js', 'assets/js/passkeys.js']);

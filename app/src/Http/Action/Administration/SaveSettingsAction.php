@@ -43,6 +43,10 @@ final class SaveSettingsAction
         $diskThreshold = trim((string) ($post['disk_webhook_threshold'] ?? ''));
         $sessionIdle = trim((string) ($post['session_idle_minutes'] ?? ''));
         $poolCap = trim((string) ($post['pool_cap'] ?? ''));
+        $autoscaleMin = trim((string) ($post['autoscale_min'] ?? ''));
+        $autoscaleMax = trim((string) ($post['autoscale_max'] ?? ''));
+        $autoscaleWait = trim((string) ($post['autoscale_wait_seconds'] ?? ''));
+        $autoscaleIdle = trim((string) ($post['autoscale_idle_minutes'] ?? ''));
         $idleStop = trim((string) ($post['idle_stop_minutes'] ?? ''));
         $queueWait = trim((string) ($post['queue_wait_minutes'] ?? ''));
         $longJob = trim((string) ($post['long_job_minutes'] ?? ''));
@@ -115,6 +119,38 @@ final class SaveSettingsAction
             || (ctype_digit($poolCap) && (int) $poolCap >= 1 && (int) $poolCap <= 30);
         if (!$capOk) {
             return ['ok' => false, 'message' => 'pool cap must be a whole number between 1 and 30'];
+        }
+        $autoscaleMinOk = $autoscaleMin === ''
+            || (ctype_digit($autoscaleMin) && (int) $autoscaleMin >= 1 && (int) $autoscaleMin <= 30);
+        if (!$autoscaleMinOk) {
+            return ['ok' => false, 'message' => 'autoscale minimum must be a whole number between 1 and 30'];
+        }
+        $autoscaleMaxOk = $autoscaleMax === ''
+            || (ctype_digit($autoscaleMax) && (int) $autoscaleMax >= 1 && (int) $autoscaleMax <= 30);
+        if (!$autoscaleMaxOk) {
+            return ['ok' => false, 'message' => 'autoscale maximum must be a whole number between 1 and 30'];
+        }
+        if (
+            $autoscaleMin !== '' && $autoscaleMax !== ''
+            && (int) $autoscaleMin > (int) $autoscaleMax
+        ) {
+            return ['ok' => false, 'message' => 'autoscale minimum cannot be above the maximum'];
+        }
+        $autoscaleWaitOk = $autoscaleWait === ''
+            || (ctype_digit($autoscaleWait) && (int) $autoscaleWait >= 1 && (int) $autoscaleWait <= 86400);
+        if (!$autoscaleWaitOk) {
+            return [
+                'ok' => false,
+                'message' => 'autoscale wait must be a whole number of seconds between 1 and 86400',
+            ];
+        }
+        $autoscaleIdleOk = $autoscaleIdle === ''
+            || (ctype_digit($autoscaleIdle) && (int) $autoscaleIdle >= 1 && (int) $autoscaleIdle <= 1440);
+        if (!$autoscaleIdleOk) {
+            return [
+                'ok' => false,
+                'message' => 'autoscale idle must be a whole number between 1 and 1440 minutes',
+            ];
         }
         $idleStopOk = $idleStop === ''
             || (ctype_digit($idleStop) && (int) $idleStop >= 1 && (int) $idleStop <= 1440);
@@ -243,6 +279,11 @@ final class SaveSettingsAction
             'RUNNERDECK_AUTH_TOTP_SECRET' => Config::authTotpSecret() ?? '',
             'RUNNERDECK_AUTO_RESTART' => ($post['auto_restart'] ?? '') === '1' ? '1' : '',
             'RUNNERDECK_SCALE_TO_QUEUE' => ($post['scale_to_queue'] ?? '') === '1' ? '1' : '',
+            'RUNNERDECK_AUTOSCALE' => ($post['autoscale'] ?? '') === '1' ? '1' : '',
+            'RUNNERDECK_AUTOSCALE_MIN' => $autoscaleMin,
+            'RUNNERDECK_AUTOSCALE_MAX' => $autoscaleMax,
+            'RUNNERDECK_AUTOSCALE_WAIT_SECONDS' => $autoscaleWait,
+            'RUNNERDECK_AUTOSCALE_IDLE_MINUTES' => $autoscaleIdle,
             'RUNNERDECK_POOL_CAP' => $poolCap,
             'RUNNERDECK_IDLE_STOP_MINUTES' => $idleStop,
             'RUNNERDECK_AUTO_CLEAR_WORK' => ($post['auto_clear_work'] ?? '') === '1' ? '1' : '',
@@ -289,6 +330,7 @@ final class SaveSettingsAction
         }
         $bits[] = 'auto_restart=' . (($post['auto_restart'] ?? '') === '1' ? '1' : '0');
         $bits[] = 'scale_to_queue=' . (($post['scale_to_queue'] ?? '') === '1' ? '1' : '0');
+        $bits[] = 'autoscale=' . (($post['autoscale'] ?? '') === '1' ? '1' : '0');
         $bits[] = 'webhook=' . ($webhookUrl !== '' ? 'set' : 'off');
         $bits[] = 'github_app=' . ($appId !== '' && $appInstall !== '' ? 'set' : 'off');
         $bits[] = 'syslog=' . (($post['syslog'] ?? '') === '1' ? '1' : '0');

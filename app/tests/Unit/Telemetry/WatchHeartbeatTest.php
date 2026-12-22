@@ -18,6 +18,7 @@ final class WatchHeartbeatTest extends TestCase
         putenv('RUNNERDECK_SETTINGS_FILE=' . $this->dir . '/settings.json');
         putenv('RUNNERDECK_AUTO_RESTART');
         putenv('RUNNERDECK_SCALE_TO_QUEUE');
+        putenv('RUNNERDECK_AUTOSCALE');
         putenv('RUNNERDECK_IDLE_STOP_MINUTES');
         putenv('RUNNERDECK_QUEUE_WAIT_MINUTES');
         putenv('RUNNERDECK_LONG_JOB_MINUTES');
@@ -33,6 +34,7 @@ final class WatchHeartbeatTest extends TestCase
         putenv('RUNNERDECK_SETTINGS_FILE');
         putenv('RUNNERDECK_AUTO_RESTART');
         putenv('RUNNERDECK_SCALE_TO_QUEUE');
+        putenv('RUNNERDECK_AUTOSCALE');
         putenv('RUNNERDECK_IDLE_STOP_MINUTES');
         putenv('RUNNERDECK_QUEUE_WAIT_MINUTES');
         putenv('RUNNERDECK_LONG_JOB_MINUTES');
@@ -97,5 +99,14 @@ final class WatchHeartbeatTest extends TestCase
         $text = \RunnerDeck\Telemetry\WatchHeartbeat::warning(false);
         $this->assertNotNull($text);
         $this->assertStringContainsString('log retention', $text);
+    }
+
+    #[RunInSeparateProcess]
+    public function testAutoscaleNeedsHeartbeat(): void
+    {
+        putenv('RUNNERDECK_AUTOSCALE=1');
+        $text = \RunnerDeck\Telemetry\WatchHeartbeat::warning(false);
+        $this->assertNotNull($text);
+        $this->assertStringContainsString('autoscale', $text);
     }
 }

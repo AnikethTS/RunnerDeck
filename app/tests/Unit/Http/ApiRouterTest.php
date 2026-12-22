@@ -239,6 +239,39 @@ final class ApiRouterTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testPasskeyLoginOptionsAreReachableWithoutASession(): void
+    {
+        putenv('RUNNERDECK_AUTH_TOTP_SECRET=' . Totp::generateSecret());
+        $_SERVER['HTTP_HOST'] = 'localhost';
+
+        $res = $this->request('GET', 'passkey_login_options');
+
+        $this->assertSame(400, $res['status']);
+        $this->assertSame('no passkey is registered', $res['data']['message']);
+    }
+
+    #[RunInSeparateProcess]
+    public function testPasskeyLoginNeedsAValidCsrfToken(): void
+    {
+        putenv('RUNNERDECK_AUTH_TOTP_SECRET=' . Totp::generateSecret());
+
+        $res = $this->request('POST', 'passkey_login', ['id' => 'x']);
+
+        $this->assertSame(403, $res['status']);
+    }
+
+    #[RunInSeparateProcess]
+    public function testPasskeyRegisterOptionsNeedALoggedInSession(): void
+    {
+        putenv('RUNNERDECK_AUTH_TOTP_SECRET=' . Totp::generateSecret());
+
+        $res = $this->call(Auth\PasskeyRegisterOptionsAction::class);
+
+        $this->assertSame(401, $res['status']);
+        $this->assertSame('authentication required', $res['data']['message']);
+    }
+
+    #[RunInSeparateProcess]
     public function testLogoutAlwaysSucceeds(): void
     {
         $off = $this->request('POST', 'logout', ['csrf_token' => Csrf::token()]);

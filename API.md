@@ -52,7 +52,8 @@ The token is session-bound and doesn't expire on its own, but a fresh
 
 ### If TOTP login is enabled
 
-Every action except `action=csrf_token` and `action=login` returns `401`
+Every action except `action=csrf_token`, `action=login`,
+`action=passkey_login_options`, and `action=passkey_login` returns `401`
 until the session is logged in. Off loopback with TOTP not configured,
 actions return `403` instead — set up login with `php app/bin/setup-totp.php`.
 Get a CSRF token, then `POST action=login`:
@@ -359,6 +360,24 @@ curl -sS 'http://127.0.0.1:8090/api.php?action=queue'
 See **Auth** above. The one action that stays reachable even when TOTP
 login is enabled — it's how a script bootstraps `action=login`.
 
+### `action=passkey_login_options`
+
+Reachable without a session when login is on. Writes a short-lived
+challenge and returns `challenge`, `rpId`, and `allowCredentials`. Needs
+HTTPS, or HTTP on localhost. `400` when login is off, no passkey is
+registered, or the request is plain HTTP on a non-localhost address.
+
+### `action=passkey_register_options`
+
+Logged-in session. Writes a registration challenge and returns the
+WebAuthn `create` options for an ES256 passkey.
+
+### `action=passkey_list`
+
+Logged-in session. Returns stored passkey names and ids, never the
+public keys. `available` is false over plain HTTP on a non-localhost
+address.
+
 ## POST actions
 
 All of these need the CSRF token (see **Auth**) and, except `save_settings`
@@ -367,11 +386,14 @@ ids for the `bulk_*` actions).
 
 | Action | Required fields | Notes |
 |---|---|---|
-| `save_settings` | `scope` (`org`/`repo`), `org` or `repo`, `label` (optional), `check_updates` (`1` or omitted), `auto_restart` (`1` or omitted), `scale_to_queue` (`1` or omitted), `pool_cap` (optional, 1–30), `idle_stop_minutes` (optional, 1–1440), `auto_clear_work` (`1` or omitted), `queue_wait_minutes` (optional, 1–1440), `long_job_minutes` (optional, 1–1440), `crash_webhook_url` (optional, must start with `http://` or `https://`), `crash_webhook_threshold` (optional, ≥ 1), `drain_timeout` (optional, 1–3600 seconds), `disk_webhook_threshold` (optional, ≥ 1 GiB), `session_idle_minutes` (optional, 1–1440), `syslog` (`1` or omitted), `slot_cpu_percent` (optional, 1–100), `slot_memory_max_mib` (optional, 64–1048576), `github_app_id` / `github_app_installation_id` (optional), `github_app_private_key` (optional PEM; omitted keeps the saved key) | Persists to `storage/settings.json`; PEM goes to `storage/github_app.pem` |
+| `save_settings` | `scope` (`org`/`repo`), `org` or `repo`, `label` (optional), `check_updates` (`1` or omitted), `auto_restart` (`1` or omitted), `scale_to_queue` (`1` or omitted), `autoscale` (`1` or omitted), `autoscale_min` / `autoscale_max` (optional, 1–30), `autoscale_wait_seconds` (optional, 1–86400), `autoscale_idle_minutes` (optional, 1–1440), `pool_cap` (optional, 1–30), `idle_stop_minutes` (optional, 1–1440), `auto_clear_work` (`1` or omitted), `queue_wait_minutes` (optional, 1–1440), `long_job_minutes` (optional, 1–1440), `crash_webhook_url` (optional, must start with `http://` or `https://`), `crash_webhook_threshold` (optional, ≥ 1), `drain_timeout` (optional, 1–3600 seconds), `disk_webhook_threshold` (optional, ≥ 1 GiB), `session_idle_minutes` (optional, 1–1440), `syslog` (`1` or omitted), `slot_cpu_percent` (optional, 1–100), `slot_memory_max_mib` (optional, 64–1048576), `github_app_id` / `github_app_installation_id` (optional), `github_app_private_key` (optional PEM; omitted keeps the saved key) | Persists to `storage/settings.json`; PEM goes to `storage/github_app.pem` |
 | `logout` | — | Ends the current session; a no-op response if TOTP login isn't enabled. The dashboard uses `POST /logout.php` (CSRF + redirect to `login.php`) instead |
 | `login` | `code` or `recovery_code` | CSRF required. Reachable without an existing session. `401` on a wrong code, `429` while locked out |
+| `passkey_login` | `id`, `clientDataJSON`, `authenticatorData`, `signature` (base64url) | CSRF required. Reachable without an existing session. Same lockout as `login`. Needs HTTPS, or HTTP on localhost |
 | `totp_begin` | — | Generates a pending TOTP secret (not saved yet), returned as `secret` and an `otpauth://` `uri`. Without login already on, only from loopback |
 | `totp_confirm` | `code` | Verifies `code` against the pending secret from `totp_begin`; on success saves it, logs in, and returns one-time `recovery_codes`. `422` on a wrong code |
+| `passkey_register` | `name` (optional), `clientDataJSON`, `attestationObject` | Logged-in session. Stores an ES256 passkey |
+| `passkey_remove` | `id` | Logged-in session. Removes one stored passkey |
 | `start` | `runner` | No busy check — starting is never destructive. `{ok:false}` in maintenance, host pressure (low disk/RAM), or when `RUNNERDECK_POOL_CAP` is already full |
 | `stop` | `runner` | Busy-checked |
 | `drain_stop` | `runner` | Waits until idle then stop; `timeout` optional |

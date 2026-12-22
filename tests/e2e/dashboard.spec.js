@@ -1303,6 +1303,7 @@ test('dashboard and settings are usable at 390px', async ({ page }) => {
   expect(tabDir).toBe('row');
   await page.getByRole('radio', { name: 'Pool' }).click();
   await expect(page.locator('#settings-slot-cpu')).toBeVisible();
+  await expect(page.locator('#settings-autoscale-min')).toBeVisible();
   await assertNoHorizontalOverflow(page);
 });
 

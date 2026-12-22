@@ -11,7 +11,7 @@ final class ApiDocumentationTest extends TestCase
     public function testEveryRegisteredActionIsNamedInTheApiDoc(): void
     {
         $api = new \ReflectionClass(\RunnerDeck\Http\Api::class);
-        $names = ['csrf_token', 'login'];
+        $names = ['csrf_token', 'login', 'passkey_login_options', 'passkey_login'];
         foreach (['GET_ACTIONS', 'POST_ACTIONS'] as $constant) {
             $value = $api->getReflectionConstant($constant);
             $this->assertInstanceOf(\ReflectionClassConstant::class, $value);

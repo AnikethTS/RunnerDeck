@@ -14,6 +14,8 @@ final class ConfigTest extends TestCase
         'RUNNERDECK_ORG', 'RUNNERDECK_REPO', 'RUNNERDECK_TARGETS', 'RUNNERDECK_LABEL', 'RUNNERDECK_EXTRA_LABELS',
         'RUNNERDECK_POOL_DIR', 'RUNNERDECK_SCOPE', 'RUNNERDECK_CHECK_UPDATES',
         'RUNNERDECK_AUTH_TOTP_SECRET', 'RUNNERDECK_AUTO_RESTART', 'RUNNERDECK_SCALE_TO_QUEUE',
+        'RUNNERDECK_AUTOSCALE', 'RUNNERDECK_AUTOSCALE_MIN', 'RUNNERDECK_AUTOSCALE_MAX',
+        'RUNNERDECK_AUTOSCALE_WAIT_SECONDS', 'RUNNERDECK_AUTOSCALE_IDLE_MINUTES',
         'RUNNERDECK_POOL_CAP', 'RUNNERDECK_IDLE_STOP_MINUTES', 'RUNNERDECK_AUTO_CLEAR_WORK',
         'RUNNERDECK_QUEUE_WAIT_MINUTES',
         'RUNNERDECK_LONG_JOB_MINUTES',
@@ -173,6 +175,30 @@ final class ConfigTest extends TestCase
     {
         putenv('RUNNERDECK_SCALE_TO_QUEUE=1');
         $this->assertTrue(\RunnerDeck\Configuration\Config::scaleToQueueEnabled());
+    }
+
+    #[RunInSeparateProcess]
+    public function testAutoscaleDefaultsAndBounds(): void
+    {
+        $this->assertFalse(\RunnerDeck\Configuration\Config::autoscaleEnabled());
+        $this->assertSame(1, \RunnerDeck\Configuration\Config::autoscaleMin());
+        $this->assertSame(4, \RunnerDeck\Configuration\Config::autoscaleMax());
+        $this->assertSame(60, \RunnerDeck\Configuration\Config::autoscaleWaitSeconds());
+        $this->assertSame(10, \RunnerDeck\Configuration\Config::autoscaleIdleMinutes());
+        putenv('RUNNERDECK_AUTOSCALE=1');
+        putenv('RUNNERDECK_AUTOSCALE_MIN=3');
+        putenv('RUNNERDECK_AUTOSCALE_MAX=2');
+        putenv('RUNNERDECK_AUTOSCALE_WAIT_SECONDS=90');
+        putenv('RUNNERDECK_AUTOSCALE_IDLE_MINUTES=15');
+        $this->assertTrue(\RunnerDeck\Configuration\Config::autoscaleEnabled());
+        $this->assertSame(3, \RunnerDeck\Configuration\Config::autoscaleMin());
+        $this->assertSame(3, \RunnerDeck\Configuration\Config::autoscaleMax());
+        $this->assertSame(90, \RunnerDeck\Configuration\Config::autoscaleWaitSeconds());
+        $this->assertSame(15, \RunnerDeck\Configuration\Config::autoscaleIdleMinutes());
+        putenv('RUNNERDECK_AUTOSCALE_MIN=0');
+        $this->assertSame(1, \RunnerDeck\Configuration\Config::autoscaleMin());
+        putenv('RUNNERDECK_AUTOSCALE_MAX=99');
+        $this->assertSame(30, \RunnerDeck\Configuration\Config::autoscaleMax());
     }
 
     #[RunInSeparateProcess]
