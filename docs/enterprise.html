@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RunnerDeck Enterprise</title>
+<meta name="description" content="RunnerDeck Enterprise is planned: one dashboard for runners on many machines, which needs a central server and a database. The free Community Edition is unchanged." />
+<link rel="icon" href="logo.png" />
+<link rel="stylesheet" href="site.css" />
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap" style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+    <a class="brand-row" href="index.html" style="text-decoration:none; color:inherit;">
+      <img src="logo.png" alt="" />
+      <span>RunnerDeck</span>
+      <span class="edition-tag">Enterprise</span>
+    </a>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+    <a class="btn" href="index.html">Home</a>
+    <a class="btn" href="https://github.com/AnikethTS/RunnerDeck" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="page-head">
+  <div class="wrap">
+    <h1>RunnerDeck Enterprise</h1>
+    <p>One dashboard for the runners on all your machines. It is planned, not built yet, and we want to hear what you would need before we build it.</p>
+  </div>
+</section>
+
+<section class="pricing-section">
+  <div class="wrap pricing-layout">
+    <div class="pricing-main">
+      <h2 id="pricing">Managed runners: pricing</h2>
+      <p class="section-lede">Not ready to run a machine yourself? We run the runner for you, with <strong>unlimited build minutes</strong> on every plan. This is separate from the many-host dashboard below, and it is in early access: by invitation, by conversation.</p>
+
+      <div class="currency" role="group" aria-label="Currency">
+        <span class="currency-label" aria-hidden="true">Currency</span>
+        <button type="button" class="btn" data-currency="USD" aria-pressed="true">USD $</button>
+        <button type="button" class="btn" data-currency="EUR" aria-pressed="false">EUR &euro;</button>
+        <button type="button" class="btn" data-currency="INR" aria-pressed="false">INR &#8377;</button>
+        <button type="button" class="btn" data-currency="SGD" aria-pressed="false">SGD S$</button>
+      </div>
+
+      <div class="includes" id="includes">
+        <h3>Every plan includes</h3>
+        <ul>
+          <li><strong>Unlimited build minutes</strong>, never billed per minute</li>
+          <li>Set up and registered with you, then kept updated</li>
+          <li>Crash restarts and alerts to Slack, Discord, ntfy, Telegram or email</li>
+          <li>Email support</li>
+        </ul>
+      </div>
+
+      <div class="plan-grid" aria-live="polite">
+        <div class="plan-card">
+          <span class="plan-tag">Small</span>
+          <h3>Small Linux runner</h3>
+          <p class="price"><strong data-price="linuxSmall">$8.99</strong> <span>per month</span></p>
+          <ul class="plan-list">
+            <li><strong>Unlimited build minutes</strong></li>
+            <li>2 vCPU, 4 GB RAM, 50 GB SSD</li>
+            <li>For tests, linting and small builds</li>
+          </ul>
+          <a class="btn" href="#free-trial">Start with the free trial</a>
+        </div>
+        <div class="plan-card">
+          <span class="plan-tag">Small</span>
+          <h3>Small Windows runner</h3>
+          <p class="price"><strong data-price="windowsSmall">$19</strong> <span>per month</span></p>
+          <ul class="plan-list">
+            <li><strong>Unlimited build minutes</strong></li>
+            <li>2 vCPU, 4 GB RAM, 50 GB SSD</li>
+            <li>Windows Server licence included</li>
+          </ul>
+          <a class="btn" href="mailto:anikethtsts@gmail.com?subject=RunnerDeck%20small%20Windows%20runner">Ask about Windows</a>
+        </div>
+        <div class="plan-card">
+          <span class="plan-tag">Standard</span>
+          <h3>Linux runner</h3>
+          <p class="price"><strong data-price="linux">$14.99</strong> <span>per month</span></p>
+          <ul class="plan-list">
+            <li><strong>Unlimited build minutes</strong></li>
+            <li>4 vCPU, 8 GB RAM, 100 GB SSD</li>
+          </ul>
+          <a class="btn" href="#free-trial">Start with the free trial</a>
+        </div>
+        <div class="plan-card">
+          <span class="plan-tag">Standard</span>
+          <h3>Windows runner</h3>
+          <p class="price"><strong data-price="windows">$29</strong> <span>per month</span></p>
+          <ul class="plan-list">
+            <li><strong>Unlimited build minutes</strong></li>
+            <li>4 vCPU, 8 GB RAM, 100 GB SSD</li>
+            <li>Windows Server licence included, for <code>runs-on: windows</code></li>
+          </ul>
+          <a class="btn" href="mailto:anikethtsts@gmail.com?subject=RunnerDeck%20Windows%20runner">Ask about Windows</a>
+        </div>
+        <div class="plan-card wide">
+          <span class="plan-tag">Coming soon</span>
+          <h3>macOS runner</h3>
+          <p class="plan-desc">For jobs that need <code>runs-on: macos</code>, such as building and testing iOS and macOS apps. It is not available yet, and there is no price or date to share. Tell us what you would build or test on macOS and we will email you when it opens.</p>
+          <a class="btn" href="mailto:anikethtsts@gmail.com?subject=RunnerDeck%20macOS%20runner&amp;body=What%20you%20would%20build%20or%20test%20on%20macOS%3A%0AHow%20many%20runners%3A%0A">Tell me when it is ready</a>
+        </div>
+      </div>
+    </div>
+
+    <aside class="pricing-side" id="locations" aria-labelledby="locations-title">
+      <h2 id="locations-title">Servers in four countries</h2>
+      <p class="section-lede">Managed runners are available in India, the United States, Germany and Singapore.</p>
+      <svg id="globe" class="globe" viewBox="0 0 400 400" role="img" aria-label="A globe with pins on India, the United States, Germany and Singapore"></svg>
+      <ul class="locations">
+        <li><button type="button" class="btn" data-location="in" aria-pressed="true">India</button></li>
+        <li><button type="button" class="btn" data-location="us" aria-pressed="false">United States</button></li>
+        <li><button type="button" class="btn" data-location="de" aria-pressed="false">Germany</button></li>
+        <li><button type="button" class="btn" data-location="sg" aria-pressed="false">Singapore</button></li>
+      </ul>
+      <p class="map-credit">Drag the globe to turn it.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="alt" id="free-trial-section">
+  <div class="wrap prose">
+    <h2 id="free-trial">One week free, on a Linux runner</h2>
+    <p>Try it before you pay. The trial runs on a machine we host, so you can see exactly what it is:</p>
+    <ul>
+      <li><strong>Machine:</strong> Intel Core i7-1165G7 (4 cores, 8 threads), 31 GB RAM, 1 TB NVMe SSD, Linux.</li>
+      <li><strong>Your share:</strong> 10 runners, in your own isolated virtual machine with 4 vCPU and 8 GB RAM shared between them.</li>
+      <li><strong>Length:</strong> 7 days from the day it is set up. No card needed.</li>
+    </ul>
+    <p>What to know before you start:</p>
+    <ul>
+      <li>By invitation, and for private repositories only. Never use a self-hosted runner for a public repository that takes pull requests from forks.</li>
+      <li>Linux only. A Windows trial is not available yet; ask and we will say when it is.</li>
+      <li>At the end we remove the runner and delete the virtual machine, unless you choose to continue on a paid plan.</li>
+    </ul>
+    <div class="cta-row">
+      <a class="btn btn-brand" href="mailto:anikethtsts@gmail.com?subject=RunnerDeck%20free%20trial&amp;body=GitHub%20organisation%20or%20repository%3A%0APrivate%20repositories%20only%20(yes%2Fno)%3A%0AWhat%20your%20jobs%20need%3A%0A">Ask for the free trial</a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap prose">
+    <h2>What Community does today</h2>
+    <p>One RunnerDeck install manages the runners on <strong>one machine</strong>, for one or several organisations and repositories. Everything it knows is kept on that machine: settings in files, and a small SQLite file for the history chart and crash records. It has no account, no telemetry and no server of ours in the middle.</p>
+    <p>That is on purpose. It is why you can install it with one command and nothing else has to run. It also means that a second machine has its own, separate dashboard.</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>What Enterprise would add</h2>
+    <p class="section-lede">A single view of every host. Everything below is planned and can change.</p>
+    <div style="max-width: 860px; margin: 0 auto; overflow-x: auto;">
+      <table class="compare">
+        <caption class="sr-only">Community compared with planned Enterprise</caption>
+        <thead>
+          <tr><th scope="col"></th><th scope="col">Community (today)</th><th scope="col">Enterprise (planned)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Scope</td><td>The runners on one machine</td><td>The runners on many hosts in one dashboard</td></tr>
+          <tr><td>Where the data lives</td><td>Files and SQLite on that machine</td><td>A central server with a database</td></tr>
+          <tr><td>Where it runs</td><td>Your machine</td><td>Hosted for you (the Cloud idea), or on a server of your own</td></tr>
+          <tr><td>History</td><td>A rolling window per machine</td><td>Longer history across a whole fleet</td></tr>
+          <tr><td>How hosts connect</td><td>Not needed</td><td>Each host would report to the central server. How is still open.</td></tr>
+          <tr><td>Cost</td><td>Free, open source</td><td>Paid</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap prose">
+    <h2>Why a different product and not a setting</h2>
+    <p>Showing many hosts in one place needs a central server, and a central server needs a database that many hosts write to at the same time. SQLite on one machine suits Community because only one process writes to it. A shared database would need to be installed, secured, backed up and upgraded.</p>
+    <p>That would take away the thing that makes Community easy to adopt, so we would keep the two apart. Community keeps its simple storage. Enterprise would be built around a database from the start, and run for you if you would rather not look after it.</p>
+
+    <h2>What stays free</h2>
+    <ul>
+      <li>The single-host dashboard, the command line, the API, the Terraform modules and the alerts stay in the open-source edition.</li>
+      <li>Community features are not moved behind a paywall.</li>
+    </ul>
+
+    <h2>Tell us what you would need</h2>
+    <p>Early access is by conversation, not a signup form. The most useful things to tell us:</p>
+    <ul>
+      <li>How many machines or cloud VMs run your runners, and on which operating systems?</li>
+      <li>Would you want it hosted for you, or on a server you control?</li>
+      <li>How long do you want to keep history?</li>
+      <li>What can you not do today with one dashboard per machine?</li>
+    </ul>
+    <div class="cta-row">
+      <a class="btn btn-brand" href="mailto:anikethtsts@gmail.com?subject=RunnerDeck%20Enterprise&amp;body=Machines%20and%20operating%20systems%3A%0AHosted%20or%20self-hosted%3A%0AHistory%20you%20need%3A%0AWhat%20Community%20cannot%20do%20for%20you%20today%3A%0A">Tell us what you need</a>
+      <a class="btn" href="index.html">Back to Community</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav>
+      <a href="index.html">Home</a>
+      <span class="sep">&middot;</span>
+      <a href="enterprise.html">Enterprise</a>
+      <span class="sep">&middot;</span>
+      <a href="calculator.html">Cost calculator</a>
+      <span class="sep">&middot;</span>
+      <a href="https://github.com/AnikethTS/RunnerDeck" target="_blank" rel="noopener noreferrer">RunnerDeck on GitHub</a>
+      <span class="sep">&middot;</span>
+      <a href="https://github.com/AnikethTS/RunnerDeck/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="currency.js"></script>
+<script src="globe-data.js"></script>
+<script src="globe.js"></script>
+</body>
+</html>

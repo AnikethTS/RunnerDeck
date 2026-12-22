@@ -6,13 +6,30 @@ follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- Zip and source installs start the dashboard with `runnerdeck --open`, matching the installer and the packaged command. `runnerdeck run` also works when the zip left `run.sh` without an executable bit, and an update keeps that bit.
+- A [runner cost calculator](docs/calculator.html) on the docs site compares what hosted runners cost with your own machine, in two steps. It opens with a worked example based on GitHub's list prices (change it or press Clear all), and it makes no network requests.
+- The Enterprise page has a macOS section marked coming soon, with no price or date, and a link to ask to be told when it opens.
+- Every managed runner plan on the Enterprise page says it has unlimited build minutes and is never billed per minute.
+- The Enterprise pricing lists the Small plans first, then Standard, then macOS.
+- Picking a country on the Enterprise globe turns it to that country, zooms in with an eased animation, holds for a moment and zooms back out. Grabbing the globe while it is zoomed in lets go of the zoom. With reduced motion it only turns.
+- The globe on the Enterprise page keeps turning by itself again about two seconds after you let go of it, and five seconds after you pick a country.
+- The Enterprise page also lists a Small tier of 2 vCPU, 4 GB RAM and 50 GB SSD for Linux and Windows runners, next to the Standard 4 vCPU, 8 GB RAM and 100 GB SSD.
+- The plan prices on the Enterprise page can be switched between US dollars, euros, Indian rupees and Singapore dollars. Each currency has its own fixed price, not a live conversion.
+- The Enterprise page shows a world globe with country outlines and the countries that have servers highlighted: India, the United States, Germany and Singapore. Drag it, or use the buttons to turn it to a country. The outlines are Natural Earth data (public domain) embedded in the page, so it loads nothing from outside.
+- The Enterprise page lists early-access prices for managed Linux ($14.99 a month) and Windows ($29 a month) runners, and a one-week free Linux trial with 10 runners that says what machine it runs on.
+- An [Enterprise page](docs/enterprise.html) explains the planned central dashboard for many hosts and why it needs a server and a database, so it would be a separate product. Community stays free.
 
 ### Changed
 
+- The git pre-commit hook that ran the PHP checks on every commit is gone, and `composer install` no longer sets `core.hooksPath`. Run `composer run cs`, `stan` and `test` before you push; CI runs them anyway.
+- The docs home page is cleaner and shorter: a refreshed demo image built from the current dashboard screenshots (`tools/site/build-demo.sh`), captioned screenshots, fewer and shorter feature cards, a simpler platform table, and a new Terraform section for the AWS, Google Cloud and Azure modules.
+- **Try Enterprise** in the dashboard header and on the docs site opens the Enterprise page instead of an email. The page has the contact link. The Cloud card on the home page links to it too.
 - Dev tooling, CI, and the container image move to current releases: PHPStan 2.4.1, ESLint 10.17.0, Playwright 1.66.1, `minimatch` 11.0.21, `setup-php` 2.41.0, PHP 8.5.14 in CI, PHP 8.3.38 on the 8.3 jobs, and PHP 8.6.1 in the image. PHPUnit stays on 10.5 so the suite still runs on PHP 8.1. Infection stays on 0.29.8 because 0.29.9 depends on an unstable `thecodingmachine/safe` branch. `fast-uri` stays on 3.1.9, the newest 3.x release the linters accept. `cross-spawn` stays on 7.1.2.
+
+### Fixed
+
+- Zip and source installs start the dashboard with `runnerdeck --open`, matching the installer and the packaged command. `runnerdeck run` also works when the zip left `run.sh` without an executable bit, and an update keeps that bit.
 
 ### Security
 

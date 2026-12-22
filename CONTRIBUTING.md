@@ -14,9 +14,7 @@ now — the project's policy on AI-assisted contributions.
 3. Install dev tooling: `composer install` (run it inside `app/`) and `npm install`. `app/composer.lock`
    and `package-lock.json` are committed, so this installs the exact versions
    CI uses — if you add/update a dev dependency, commit the updated lock file
-   alongside it. This pulls in PHPUnit, phpstan, and phpcs, and wires up the
-   pre-commit hook (`.githooks/pre-commit`) that runs all three before every
-   commit. Nothing about *running* RunnerDeck
+   alongside it. This pulls in PHPUnit, phpstan, and phpcs. Nothing about *running* RunnerDeck
    itself needs Composer — this step is purely for contributors.
 4. Confirm your setup: `cd app && composer run test && composer run stan && composer run cs`.
    All three should pass on a clean checkout.
@@ -36,7 +34,7 @@ now — the project's policy on AI-assisted contributions.
   there for the pattern. Helps a future reader understand why that
   particular case is being checked.
 - From `app/`, run `composer run test`, `composer run stan`, and `composer run cs`
-  locally (or just commit — the pre-commit hook runs them for you) before
+  locally before
   opening a PR. CI runs the same checks plus a boot smoke test on Linux and
   macOS, so failures there will block merge either way.
 - Write your commit messages and PR description around *why*, not just

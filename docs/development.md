@@ -14,12 +14,7 @@ composer run cs-fix        # phpcbf, auto-fixes what it can
 composer audit             # known CVEs in dependencies
 ```
 
-The PHP app, its Composer files and its unit tests live in `app/`, so run Composer commands from there. `composer install` also points git at `.githooks/` (a plain shell
-pre-commit hook, no Node/Husky involved), so every commit runs `phpcs`,
-`phpstan`, and the test suite before it's allowed through. If you already
-had `vendor/` installed before this hook existed, wire it up once with
-`composer run hooks-install`. A commit made without dev tooling installed
-skips the checks with a warning rather than blocking you.
+The PHP app, its Composer files and its unit tests live in `app/`, so run Composer commands from there. There is no git hook: run `composer run cs`, `composer run stan` and `composer run test` yourself before you push. CI runs the same checks.
 
 The JS/CSS side has its own dev-only tooling, the same "never a runtime
 dependency" deal as Composer above — `run.sh` doesn't need `node_modules/`
@@ -288,8 +283,8 @@ runnerdeck/
   desktop/          Go desktop shell: tray, window, supervisor (see Packaging)
   packaging/        installer scripts and inputs shared by every package target
   tools/package/    the build tool for every release artifact and its smoke tests
+  tools/site/       builds the country outlines (`docs/globe-data.js`) for the globe on the Enterprise page
   tools/ci/         CI-only scripts (distro PHPUnit, smoke status, pinned gh install)
-  .githooks/        pre-commit hook (cs/stan/test), wired up by `composer install`
   deploy/           php-fpm, Caddy/nginx, IP allowlist/mTLS; systemd/launchd
   bin/install-service.sh  print or install a systemd unit / launchd agent for run.sh
   run.sh            local php -S entry (also starts watch-auto-restart)
