@@ -74,9 +74,6 @@ final class Autoscale
     {
         $out = [];
         while (count(RunnerPool::discover(0)) < Config::autoscaleMin()) {
-            if (count(RunnerPool::discover(0)) >= Config::autoscaleMax()) {
-                break;
-            }
             $added = self::addSlot(null);
             $out[] = $added;
             if (empty($added['ok'])) {
@@ -131,40 +128,44 @@ final class Autoscale
     private static function shrink(): array
     {
         $out = [];
-        $slots = RunnerPool::discover(0);
-        $ids = array_keys($slots);
-        usort($ids, static function (string $a, string $b): int {
-            $aBase = $a === 'runner-base' ? 0 : 1;
-            $bBase = $b === 'runner-base' ? 0 : 1;
-            if ($aBase !== $bBase) {
-                return $aBase <=> $bBase;
-            }
-            return ((int) substr($a, 7)) <=> ((int) substr($b, 7));
-        });
-        $ids = array_reverse($ids);
-        foreach ($ids as $id) {
-            if (count(RunnerPool::discover(0)) <= Config::autoscaleMin()) {
-                break;
-            }
-            $info = RunnerPool::discover(0)[$id] ?? null;
-            if ($info === null) {
-                continue;
-            }
-            if ($info->configured) {
-                $busy = Api::checkNotBusy($info->agentName, false);
-                if ($busy !== null) {
+        while (count(RunnerPool::discover(0)) > Config::autoscaleMin()) {
+            $slots = RunnerPool::discover(0);
+            $ids = array_keys($slots);
+            usort($ids, static function (string $a, string $b): int {
+                $aBase = $a === 'runner-base' ? 0 : 1;
+                $bBase = $b === 'runner-base' ? 0 : 1;
+                if ($aBase !== $bBase) {
+                    return $aBase <=> $bBase;
+                }
+                return ((int) substr($a, 7)) <=> ((int) substr($b, 7));
+            });
+            $ids = array_reverse($ids);
+            $deletedOne = false;
+            foreach ($ids as $id) {
+                $info = $slots[$id];
+                if ($info->configured) {
+                    $busy = Api::checkNotBusy($info->agentName, false);
+                    if ($busy !== null) {
+                        continue;
+                    }
+                } elseif ($info->localRunning) {
                     continue;
                 }
-            } elseif ($info->localRunning) {
-                continue;
+                $deleted = ProcessControl::deleteRunner($info);
+                $ok = !empty($deleted['ok']);
+                $message = (string) ($deleted['message'] ?? '');
+                if ($ok) {
+                    AppLog::info('autoscale.delete', $id . ' deleted after a quiet queue', ['runner' => $id]);
+                    $deletedOne = true;
+                }
+                $out[] = ['ok' => $ok, 'message' => $message];
+                if ($ok) {
+                    break;
+                }
             }
-            $deleted = ProcessControl::deleteRunner($info);
-            $ok = !empty($deleted['ok']);
-            $message = (string) ($deleted['message'] ?? '');
-            if ($ok) {
-                AppLog::info('autoscale.delete', $id . ' deleted after a quiet queue', ['runner' => $id]);
+            if (!$deletedOne) {
+                break;
             }
-            $out[] = ['ok' => $ok, 'message' => $message];
         }
         return $out;
     }

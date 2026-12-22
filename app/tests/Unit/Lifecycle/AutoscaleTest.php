@@ -167,6 +167,32 @@ final class AutoscaleTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testShrinkStopsWhenEveryExtraSlotIsBusy(): void
+    {
+        mkdir($this->root . '/pool/runner-2', 0755, true);
+        file_put_contents($this->root . '/pool/runner-1/.runner', json_encode(['agentName' => 'acme-1']));
+        file_put_contents($this->root . '/pool/runner-2/.runner', json_encode(['agentName' => 'acme-2']));
+        GithubClient::fakeFetch(static fn (): array => [
+            'acme-1' => [
+                'id' => 1, 'status' => 'online', 'busy' => true, 'labels' => [], 'os' => 'Linux',
+            ],
+            'acme-2' => [
+                'id' => 2, 'status' => 'online', 'busy' => true, 'labels' => [], 'os' => 'Linux',
+            ],
+        ]);
+        $this->writeQueue(0, 0);
+        $now = 1_700_000_000;
+        Autoscale::fakeNow(static function () use (&$now): int {
+            return $now;
+        });
+        Autoscale::tick();
+        $now += 10 * 60;
+        $this->assertSame([], Autoscale::tick());
+        $this->assertDirectoryExists($this->root . '/pool/runner-1');
+        $this->assertDirectoryExists($this->root . '/pool/runner-2');
+    }
+
+    #[RunInSeparateProcess]
     public function testLowDiskRefusesToAddASlot(): void
     {
         HostPressure::fakeDisk(fn () => [100 * 1024 * 1024, 100 * 1024 * 1024 * 1024]);
@@ -209,6 +235,30 @@ final class AutoscaleTest extends TestCase
         $grown = Autoscale::tick();
         $this->assertNotSame([], $grown);
         $this->assertDirectoryExists($this->root . '/pool/runner-4');
+    }
+
+    #[RunInSeparateProcess]
+    public function testGrowStopsStartingWhenRunningSlotsReachMax(): void
+    {
+        putenv('RUNNERDECK_AUTOSCALE_MAX=2');
+        mkdir($this->root . '/pool/runner-2', 0755, true);
+        mkdir($this->root . '/pool/runner-3', 0755, true);
+        foreach (['runner-1' => 'acme-1', 'runner-2' => 'acme-2', 'runner-3' => 'acme-3'] as $id => $name) {
+            file_put_contents($this->root . '/pool/' . $id . '/.runner', json_encode(['agentName' => $name]));
+        }
+        file_put_contents($this->root . '/pool/runner-1/runner.pid', "1111\n");
+        file_put_contents($this->root . '/pool/runner-2/runner.pid', "2222\n");
+        $this->writeQueue(1, 90);
+        $started = [];
+        Shell::fake(static function (array $cmd) use (&$started): array {
+            if (($cmd[0] ?? '') === 'bash') {
+                $started[] = $cmd;
+            }
+            return ['code' => 0, 'stdout' => "4242\n", 'stderr' => ''];
+        });
+        $this->assertSame([], Autoscale::tick());
+        $this->assertSame([], $started);
+        $this->assertFileDoesNotExist($this->root . '/pool/runner-3/runner.pid');
     }
 
     #[RunInSeparateProcess]
