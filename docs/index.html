@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>RunnerDeck</title>
-<meta name="description" content="Dashboard for self-hosted GitHub Actions runners on macOS, Windows, and Linux, and on AWS EC2, Google Cloud (GCP), or Azure. Start, stop, and watch an on-demand runner pool. Plain PHP." />
+<meta name="description" content="Dashboard for self-hosted GitHub Actions runners on Linux, macOS and Windows, with Docker and Terraform modules for AWS, Google Cloud and Azure. Start, stop and watch a runner pool. Plain PHP." />
 <link rel="icon" href="logo.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -253,6 +253,20 @@
 
   .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.6s ease, transform 0.6s ease; }
   .reveal.in { opacity: 1; transform: none; }
+
+  .hero-shot { margin: 44px auto 0; max-width: 960px; height: auto; }
+  figure { margin: 0; }
+  figcaption { font-family: var(--sans); color: var(--text-muted); font-size: 13px; text-align: center; margin-top: 8px; }
+  .check-list { list-style: none; max-width: 760px; margin: 28px auto 20px; padding: 0; display: grid; gap: 10px; font-family: var(--sans); font-size: 14.5px; color: var(--text-secondary); }
+  .check-list li { padding-left: 24px; position: relative; }
+  .check-list li::before { content: "\2713"; position: absolute; left: 0; color: var(--status-text); font-weight: 700; }
+  #terraform .quickstart, #quickstart .quickstart { max-width: 760px; margin-left: auto; margin-right: auto; }
+  .note { font-family: var(--sans); color: var(--text-muted); font-size: 13.5px; text-align: center; margin: 16px 0 0; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  header.top .wrap { flex-wrap: wrap; gap: 10px; }
+  .btn-quiet { border-color: transparent; background: transparent; box-shadow: none; }
+  @media (max-width: 640px) { .btn-quiet { display: none; } }
 </style>
 </head>
 <body>
@@ -265,6 +279,8 @@
       <span class="edition-tag">Community</span>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+    <a class="btn btn-quiet" href="#terraform">Terraform</a>
+    <a class="btn btn-quiet" href="#quickstart">Quickstart</a>
     <a class="btn btn-brand" href="enterprise.html">Try Enterprise</a>
     <a class="btn" href="https://github.com/AnikethTS/RunnerDeck" target="_blank" rel="noopener noreferrer">
       <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
@@ -276,183 +292,227 @@
 
 <section class="hero">
   <div class="wrap">
-    <span class="lede-eyebrow"><span class="status-dot"></span> macOS &middot; AWS EC2 &middot; Google Cloud &middot; Azure</span>
+    <span class="lede-eyebrow"><span class="status-dot"></span> Linux &middot; macOS &middot; Windows &middot; Docker &middot; Terraform</span>
     <h1>A dashboard for your<br />self-hosted GitHub Actions runners</h1>
     <p class="lede">
-      See their real GitHub-reported status, see whether the local process is
-      actually running, tail logs live, and start/stop/restart a whole pool,
-      one at a time or all at once. The same dashboard on a Mac, an AWS EC2
-      instance (including EC2 Mac), a Google Cloud VM, or an Azure VM.
+      See each runner's real GitHub status next to whether its process is
+      actually running. Tail logs live, and start, stop or restart the whole
+      pool. Run it on your own machine, or put it on an AWS, Google Cloud or
+      Azure VM with the Terraform modules in the repository.
     </p>
     <div class="ctas">
-      <a class="btn btn-brand" href="https://github.com/AnikethTS/RunnerDeck/blob/main/docs/getting-started.md#first-time-setup" target="_blank" rel="noopener noreferrer">Get started</a>
+      <a class="btn btn-brand" href="#quickstart">Get started</a>
       <a class="btn" href="https://github.com/AnikethTS/RunnerDeck" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
       <a class="btn" href="https://github.com/AnikethTS/RunnerDeck/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
     </div>
-    <p class="sub">Plain PHP, no framework, no build step, no Composer dependencies. A bit of vanilla JS. That's it.</p>
+    <p class="sub">Plain PHP and a little vanilla JavaScript. No framework, no build step, no Composer dependencies.</p>
 
-    <img class="shot reveal" style="margin-top:44px;" src="screenshots/demo.gif" alt="Screen recording of the RunnerDeck dashboard with a live runner pool" />
+    <img class="shot reveal hero-shot" src="screenshots/demo.gif" width="960" height="600" alt="The RunnerDeck dashboard, live log viewer, Add Runner dialog and Settings page, shown in turn" />
+  </div>
+</section>
+
+<section class="alt" id="tour">
+  <div class="wrap">
+    <h2 class="reveal">A look around</h2>
+    <p class="section-lede reveal">Every screen is the real dashboard, in dark mode. There is a light mode too.</p>
     <div class="shot-grid">
-      <img class="shot reveal" src="screenshots/dashboard.png?v=dark" alt="RunnerDeck dashboard in dark mode, showing stat cards, CPU/RAM history charts, and a table of runners" />
-      <img class="shot reveal" src="screenshots/live-log.png?v=dark" alt="Live log viewer in dark mode with search highlighting matching lines" />
-      <img class="shot reveal" src="screenshots/add-runner.png?v=dark" alt="The Add Runner dialog in dark mode" />
-      <img class="shot reveal" src="screenshots/settings.png?v=dark" alt="The Settings page in dark mode — GitHub, Pool, Alerts, Access, and Host as tabs" />
+      <figure class="reveal">
+        <img class="shot" src="screenshots/dashboard.png?v=dark" loading="lazy" alt="The dashboard: stat cards, CPU and RAM history charts, and a table of runners" />
+        <figcaption>Dashboard: pool status, history and every runner</figcaption>
+      </figure>
+      <figure class="reveal">
+        <img class="shot" src="screenshots/live-log.png?v=dark" loading="lazy" alt="The live log viewer with search highlighting matching lines" />
+        <figcaption>Live logs, with search and download</figcaption>
+      </figure>
+      <figure class="reveal">
+        <img class="shot" src="screenshots/add-runner.png?v=dark" loading="lazy" alt="The Add Runner dialog" />
+        <figcaption>Add a runner with its own name and labels</figcaption>
+      </figure>
+      <figure class="reveal">
+        <img class="shot" src="screenshots/settings.png?v=dark" loading="lazy" alt="The Settings page, with GitHub, Pool, Alerts, Access and Host as tabs" />
+        <figcaption>Settings in tabs: GitHub, Pool, Alerts, Access, Host</figcaption>
+      </figure>
     </div>
   </div>
 </section>
 
-<section class="alt">
+<section id="features">
   <div class="wrap">
-    <h2 class="reveal">What it actually does</h2>
+    <h2 class="reveal">What it does</h2>
     <p class="section-lede reveal">No agent, no cloud service, no telemetry. It reads the same files and calls the same GitHub API your terminal would.</p>
     <div class="feature-grid">
       <div class="feature-card reveal">
-        <h3>Real local process state</h3>
-        <p>Reads each runner's <code>.runner</code> config and <code>runner.pid</code> directly, with a live scan as a fallback: <code>/proc</code> on Linux, <code>ps</code>/<code>lsof</code> on macOS, CIM on Windows. A runner never goes silently "invisible" just because its pidfile went stale.</p>
+        <h3>The real process state</h3>
+        <p>Reads each runner's <code>.runner</code> file and <code>runner.pid</code>, then checks the machine if the pidfile is stale. A running runner never shows as missing.</p>
       </div>
       <div class="feature-card reveal">
-        <h3>Zero manual pre-setup</h3>
-        <p>Starting an unconfigured slot downloads the official runner package for your OS/arch, checksum-verifies it, requests a fresh registration token, and runs <code>config.sh</code>. The same flow you'd do by hand, done for you.</p>
+        <h3>Set up with one click</h3>
+        <p>Starting a new slot downloads the official runner for your OS, checks its checksum, gets a fresh registration token and runs <code>config.sh</code> for you.</p>
       </div>
       <div class="feature-card reveal">
-        <h3>Fails closed, not open</h3>
-        <p>Before any Stop, Rename, or Delete, it checks GitHub's <code>busy</code> flag and asks for confirmation if the runner is mid-job, or if that status can't be verified at all.</p>
+        <h3>Safe by default</h3>
+        <p>Before Stop, Rename or Delete it checks whether the runner is mid-job on GitHub. If it cannot tell, it asks you first.</p>
       </div>
       <div class="feature-card reveal">
         <h3>Add, rename, delete</h3>
-        <p>Give a runner its own GitHub-registered name, rename it later (deregisters and re-registers cleanly), or delete it permanently. Binaries, config, and logs included.</p>
+        <p>Give each runner its own name, rename it later (it re-registers cleanly), or delete it with its binaries, config and logs.</p>
       </div>
       <div class="feature-card reveal">
-        <h3>Live CPU/RAM, honestly</h3>
-        <p>Per-runner usage via <code>ps</code>, plus a rolling one-hour pool-wide history chart backed by a small local SQLite file. No fabricated trends. If there's no data, it says so.</p>
+        <h3>Honest CPU and RAM</h3>
+        <p>Per-runner usage, plus a one-hour pool history kept in a small local SQLite file. With no data, it says so.</p>
       </div>
       <div class="feature-card reveal">
-        <h3>Org or single-repo scope</h3>
-        <p>Manage runners across a GitHub org you admin, or scope everything to one repo you own. No org access required, configurable straight from the UI with a first-run setup screen.</p>
+        <h3>Org or one repository</h3>
+        <p>Manage runners across an organisation you admin, or just one repository you own. A first-run screen sets it up.</p>
       </div>
       <div class="feature-card reveal">
-        <h3>Optional login for remote access</h3>
-        <p>Localhost-only with no login by default. Want to reach it from another device? <code>app/bin/setup-totp.php</code> adds an authenticator-app code gate — put a TLS-terminating reverse proxy in front and you're covered.</p>
+        <h3>Crash protection and alerts</h3>
+        <p>Crashed runners restart, backing off instead of looping forever. A webhook (Slack and Discord detected for you) tells you even with no tab open.</p>
       </div>
       <div class="feature-card reveal">
-        <h3>Crash-loop protection, with a heads-up</h3>
-        <p>Auto-restart brings a crashed runner back up, backing off after a few failed attempts instead of retrying forever. An optional webhook — Slack and Discord URLs detected automatically — tells you the moment it happens, even with no dashboard tab open.</p>
+        <h3>Login for remote access</h3>
+        <p>Localhost only by default. For other devices, add an authenticator-app code with <code>app/bin/setup-totp.php</code> behind a TLS reverse proxy.</p>
       </div>
       <div class="feature-card reveal">
-        <h3>History, crashes, outbox, bundles</h3>
-        <p>Host CPU/RAM history, per-runner crash counts, a webhook outbox that retries and then tells you it gave up, and a daily host bundle you can download if the machine dies. Same local files the dashboard already keeps.</p>
-      </div>
-      <div class="feature-card reveal">
-        <h3>Settings that fit on a laptop</h3>
-        <p>GitHub, Pool, Alerts, Access, and Host are tabs, not one long scroll. Hover help on Drain, Pause AR, and the rest. The shell stays lined up from the sticky header down to a phone-width table.</p>
+        <h3>History and backups</h3>
+        <p>Crash counts, a webhook outbox that retries and then says it gave up, and a daily bundle of host state you can download.</p>
       </div>
     </div>
   </div>
 </section>
 
-<section>
+<section class="alt" id="platforms">
   <div class="wrap">
-    <h2 class="reveal">Runs on what you're already on</h2>
-    <p class="section-lede reveal">Modern versions of Linux, macOS, and Windows, not every version ever shipped. See <a href="https://github.com/AnikethTS/RunnerDeck/blob/main/docs/getting-started.md#platform-support">Getting started</a> for the exact version floors.</p>
+    <h2 class="reveal">Runs on what you already have</h2>
+    <p class="section-lede reveal">Current versions of Linux, macOS and Windows. The <a href="https://github.com/AnikethTS/RunnerDeck/blob/main/docs/getting-started.md#platform-support">getting started guide</a> lists the exact version floors and what CI covers.</p>
     <table class="platform-table reveal">
       <thead>
-        <tr><th>Platform</th><th>Support</th><th>Notes</th></tr>
+        <tr><th>Platform</th><th>How</th><th>Notes</th></tr>
       </thead>
       <tbody>
         <tr>
           <td>Linux</td>
           <td class="support">Native</td>
-          <td>PHP 8.1+ with <code>posix</code>/<code>pcntl</code> (Fedora/RHEL: install <code>php-process</code>). CI runs PHPUnit on Ubuntu latest and 22.04 (x64 + arm), distro <code>apt</code> PHP on Ubuntu 22.04 and Debian 12, distro <code>dnf</code> PHP on Fedora, Rocky 9, and RHEL UBI 9, plus an Alpine/musl boot smoke.</td>
+          <td>PHP 8.1+ with <code>posix</code> and <code>pcntl</code> (Fedora and RHEL: <code>php-process</code>). Tested on Ubuntu, Debian, Fedora, Rocky, RHEL UBI and Alpine.</td>
         </tr>
         <tr>
           <td>macOS</td>
           <td class="support">Native</td>
-          <td>Process liveness falls back to <code>ps</code>/<code>lsof</code> (no <code>/proc</code> on Darwin). CI unit-tests PHP 8.1 and 8.5 on macOS 15, 8.5 on macOS latest, and 8.5 on Intel (<code>macos-15-intel</code>). Homebrew sets the real macOS version floor.</td>
+          <td>Apple silicon and Intel. Homebrew sets the version floor. Process checks use <code>ps</code> and <code>lsof</code>.</td>
         </tr>
         <tr>
           <td>Windows</td>
           <td class="support">Native</td>
-          <td><code>run.ps1</code> runs natively and manages Windows runners (<code>config.cmd</code>/<code>run.cmd</code>), so <code>runs-on: windows</code> jobs work. Needs PHP 8.1+ on <code>PATH</code> and <code>gh</code>; processes are controlled with PowerShell and <code>taskkill</code>, so <code>posix</code>/<code>pcntl</code> are not needed. Stop asks the runner to exit first and only force-kills it if needed, the built-in server is single-threaded, and CI runs the Windows tests plus a real PowerShell/<code>taskkill</code> smoke on <code>windows-latest</code> and <code>windows-2022</code> (not the full suite). WSL2 is optional: only <code>run.ps1 -Wsl</code> needs it, to manage Linux runners from a Windows PC.</td>
+          <td><code>run.ps1</code> manages Windows runners, so <code>runs-on: windows</code> jobs work. Needs PHP 8.1+ and <code>gh</code> on <code>PATH</code>. WSL2 is optional, only to manage Linux runners from a Windows PC.</td>
         </tr>
         <tr>
           <td>Docker</td>
-          <td class="support">docker compose up</td>
-          <td>Alternative to installing PHP at all — <code>docker compose up --build</code>. CI builds the image and boots it on every push.</td>
+          <td class="support">Compose</td>
+          <td>No PHP install needed: <code>docker compose up --build</code>. CI builds the image and boots it on every push.</td>
         </tr>
         <tr>
-          <td>AWS EC2</td>
-          <td class="support">On the instance</td>
-          <td>Linux and Windows VMs, plus EC2 Mac for macOS runners. Port 8090 stays closed. <a href="cloud.md">EC2, Google Cloud, and Azure</a>.</td>
-        </tr>
-        <tr>
-          <td>Google Cloud</td>
-          <td class="support">Compute Engine</td>
-          <td>Linux and Windows VMs. macOS stays on a Mac or EC2 Mac. <a href="cloud.md">EC2, Google Cloud, and Azure</a>.</td>
-        </tr>
-        <tr>
-          <td>Azure</td>
-          <td class="support">Virtual machine</td>
-          <td>Linux and Windows VMs. SSH from you, port 8090 closed. <a href="cloud.md">EC2, Google Cloud, and Azure</a>.</td>
+          <td>AWS, Google Cloud, Azure</td>
+          <td class="support">Terraform</td>
+          <td>One Ubuntu 22.04 VM per cloud, SSH only, port 8090 closed. See <a href="#terraform">Terraform</a> below. macOS runners stay on a Mac or EC2 Mac.</td>
         </tr>
       </tbody>
     </table>
   </div>
 </section>
 
-<section>
+<section id="terraform">
   <div class="wrap">
-    <h2 class="reveal">Community &amp; Cloud</h2>
-    <p class="section-lede reveal">RunnerDeck itself is free and stays that way. Cloud is for teams who'd rather not run the dashboard themselves.</p>
+    <h2 class="reveal">Put it on a cloud VM with Terraform</h2>
+    <p class="section-lede reveal">The repository's <code>terraform/</code> folder has a module each for AWS, Google Cloud and Azure. Each one creates a single Ubuntu 22.04 VM that is ready for RunnerDeck.</p>
+    <div class="feature-grid">
+      <div class="feature-card reveal">
+        <h3>AWS EC2</h3>
+        <p><code>terraform/aws</code>. Needs an existing key pair name. EC2 Mac hosts for macOS runners are not created by the module.</p>
+      </div>
+      <div class="feature-card reveal">
+        <h3>Google Cloud</h3>
+        <p><code>terraform/gcp</code>. Makes its own VPC and subnet, and a service account with no roles, so the VM can't reach your project.</p>
+      </div>
+      <div class="feature-card reveal">
+        <h3>Azure</h3>
+        <p><code>terraform/azure</code>. Needs your SSH public key. Creates the VM with an IPv4 public address.</p>
+      </div>
+    </div>
+    <ul class="check-list reveal">
+      <li><strong>Closed by default.</strong> SSH is limited to the address range you pass as <code>ssh_cidr</code>. Port 8090 is never opened: you reach the dashboard through an SSH tunnel.</li>
+      <li><strong>No cloud permissions.</strong> The VM has no IAM instance profile or roles, and no GitHub token is written onto it.</li>
+      <li><strong>Ready to use.</strong> Cloud-init installs PHP, <code>unzip</code> and <code>curl</code>. Signing in to GitHub and registering a runner happen once you connect.</li>
+    </ul>
+    <pre class="quickstart reveal"><span class="cmt"># from a clone of the repository (aws, gcp or azure)</span>
+cd terraform/aws
+terraform init
+terraform apply
+
+<span class="cmt"># prints the SSH tunnel; then open http://127.0.0.1:8090/</span>
+terraform output ssh_tunnel</pre>
+    <p class="note reveal">Full steps are in the <a href="https://github.com/AnikethTS/RunnerDeck/blob/main/terraform/README.md" target="_blank" rel="noopener noreferrer">Terraform README</a> and the <a href="cloud.md">cloud guide</a>.</p>
+  </div>
+</section>
+
+<section class="alt" id="editions">
+  <div class="wrap">
+    <h2 class="reveal">Community and managed</h2>
+    <p class="section-lede reveal">RunnerDeck is free and stays that way. If you would rather not run the machine yourself, we can run it for you.</p>
     <div class="plan-grid">
       <div class="plan-card reveal">
         <span class="plan-tag">Free &middot; open source</span>
         <h3>Community Edition</h3>
-        <p class="plan-desc">What's on this page. Self-hosted and local-only, MIT licensed. It runs on your own machine and talks to your own GitHub account — nothing leaves it.</p>
+        <p class="plan-desc">Self-hosted and MIT licensed. It runs on your own machine and talks only to your own GitHub account.</p>
         <ul class="plan-list">
-          <li>Full runner lifecycle: add, start, stop, rename, delete</li>
-          <li>Live CPU/RAM, crash history, webhook outbox, host bundles</li>
-          <li>Org or single-repo scope, GitHub App or <code>gh</code> login</li>
-          <li>No telemetry, no account required</li>
+          <li>The full runner lifecycle: add, start, stop, rename, delete</li>
+          <li>Live CPU and RAM, crash history, webhook outbox, host bundles</li>
+          <li>Org or single-repository scope, GitHub App or <code>gh</code> login</li>
+          <li>No telemetry and no account</li>
         </ul>
-        <a class="btn" href="https://github.com/AnikethTS/RunnerDeck/blob/main/docs/getting-started.md#first-time-setup" target="_blank" rel="noopener noreferrer">Get started</a>
+        <a class="btn" href="#quickstart">Get started</a>
       </div>
       <div class="plan-card plan-card-brand reveal">
-        <span class="plan-tag plan-tag-brand">Paid &middot; cloud-hosted</span>
-        <h3>Cloud</h3>
-        <p class="plan-desc">A hosted version of RunnerDeck for teams managing runners across multiple machines, with nothing to install or keep running yourself.</p>
+        <span class="plan-tag plan-tag-brand">Early access</span>
+        <h3>Managed runners and Enterprise</h3>
+        <p class="plan-desc">We set up and run Linux or Windows runners for you, and a dashboard for many hosts is planned.</p>
         <ul class="plan-list">
-          <li>Managed, always-on dashboard — no server to babysit</li>
-          <li>Multi-machine, multi-org runner fleets in one view</li>
-          <li>Early access is by direct conversation, not a signup form</li>
+          <li>Unlimited build minutes, never billed per minute</li>
+          <li>Servers in India, the United States, Germany and Singapore</li>
+          <li>One week free to try on Linux</li>
+          <li>Prices in four currencies on the Enterprise page</li>
         </ul>
-        <a class="btn btn-brand" href="enterprise.html">What Enterprise would add</a>
+        <a class="btn btn-brand" href="enterprise.html">See plans and pricing</a>
       </div>
     </div>
   </div>
 </section>
 
-<section class="alt">
+<section id="quickstart">
   <div class="wrap">
     <h2 class="reveal">Quickstart</h2>
-    <p class="section-lede reveal">No <code>.env</code> required to get started. The dashboard walks you through setup on first load.</p>
-    <pre class="quickstart reveal"><span class="cmt"># Linux and macOS: the installer from the latest release (curl, unzip, and php)</span>
+    <p class="section-lede reveal">No <code>.env</code> file is needed. The dashboard walks you through setup the first time you open it.</p>
+    <pre class="quickstart reveal"><span class="cmt"># Linux and macOS: the installer from the latest release (needs curl, unzip and php)</span>
 curl -fsSL https://github.com/AnikethTS/RunnerDeck/releases/latest/download/install.sh | sh
 runnerdeck --open           <span class="cmt"># http://127.0.0.1:8090/</span>
 
-<span class="cmt"># macOS with Homebrew:</span>
+<span class="cmt"># macOS with Homebrew</span>
 brew tap anikethts/runnerdeck
 brew trust anikethts/runnerdeck
 brew install anikethts/runnerdeck/runnerdeck
 runnerdeck --open
 
-<span class="cmt"># or, no PHP install needed:</span>
+<span class="cmt"># no PHP install: Docker</span>
 docker compose up --build
 
-<span class="cmt"># prefer a terminal? after installing the package:</span>
+<span class="cmt"># no local machine: a cloud VM with Terraform (see above)</span>
+cd terraform/aws &amp;&amp; terraform init &amp;&amp; terraform apply
+
+<span class="cmt"># prefer a terminal? after installing the package</span>
 runnerdeck setup --repo you/repo
 runnerdeck add --label gpu
 runnerdeck status
 runnerdeck update</pre>
+    <p class="note reveal">Windows: see <a href="https://github.com/AnikethTS/RunnerDeck/blob/main/docs/getting-started.md" target="_blank" rel="noopener noreferrer">getting started</a> for <code>run.ps1</code>.</p>
   </div>
 </section>
 

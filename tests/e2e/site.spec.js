@@ -88,6 +88,37 @@ test.describe('runner cost calculator', () => {
   });
 });
 
+test.describe('home page', () => {
+  test('mentions Terraform and the three clouds', async ({ page }) => {
+    await page.goto(docs('index.html'));
+    const section = page.locator('#terraform');
+    await expect(section.getByRole('heading', { name: 'Put it on a cloud VM with Terraform' })).toBeVisible();
+    for (const dir of ['terraform/aws', 'terraform/gcp', 'terraform/azure']) {
+      await expect(section).toContainText(dir);
+    }
+    await expect(section).toContainText('Port 8090 is never opened');
+    await expect(page.locator('.hero')).toContainText('Terraform');
+    await expect(page.locator('#quickstart')).toContainText('terraform apply');
+  });
+
+  test('uses the current demo and the four screenshots', async ({ page }) => {
+    await page.goto(docs('index.html'));
+    await expect(page.locator('img.hero-shot')).toHaveAttribute('src', 'screenshots/demo.gif');
+    await expect(page.locator('#tour figure')).toHaveCount(4);
+    for (const image of await page.locator('img').all()) {
+      await expect(image).toHaveAttribute('alt', /.+/);
+    }
+  });
+
+  test('links to the Enterprise page and has no horizontal scroll on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(docs('index.html'));
+    await expect(page.getByRole('link', { name: 'See plans and pricing' })).toHaveAttribute('href', 'enterprise.html');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
 test.describe('Enterprise page', () => {
   test('switches the plan prices between currencies', async ({ page }) => {
     const outside = [];
@@ -195,3 +226,20 @@ for (const scheme of ['light', 'dark']) {
     });
   }
 }
+
+test('the globe starts turning again after you let go of it', async ({ page }) => {
+  await page.goto(docs('enterprise.html'));
+  const globe = page.locator('#globe');
+  const box = await globe.boundingBox();
+  const snapshot = () => globe.evaluate((el) => el.innerHTML.length + ':' + el.innerHTML.slice(0, 4000));
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const stopped = await snapshot();
+  await page.waitForTimeout(300);
+  expect(await snapshot()).toBe(stopped);
+  // About two seconds after release it carries on by itself.
+  await expect.poll(snapshot, { timeout: 6000 }).not.toBe(stopped);
+});

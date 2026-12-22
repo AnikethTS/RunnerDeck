@@ -54,6 +54,15 @@
   var turn = LOCATIONS[0].lon;
   var selected = LOCATIONS[0];
   var paused = false;
+  var resumeTimer = null;
+  // Stop turning while someone is using the globe, then carry on a moment later.
+  function pauseFor(ms) {
+    paused = true;
+    window.clearTimeout(resumeTimer);
+    if (ms) {
+      resumeTimer = window.setTimeout(function () { paused = false; }, ms);
+    }
+  }
 
   // The view: x to the right, y up, z toward the viewer.
   function basis() {
@@ -235,7 +244,7 @@
     b.addEventListener('click', function () {
       var place = LOCATIONS.filter(function (l) { return l.id === b.getAttribute('data-location'); })[0];
       if (place) {
-        paused = true;
+        pauseFor(5000);
         choose(place);
       }
     });
@@ -245,7 +254,7 @@
   var dragFrom = null;
   svg.addEventListener('pointerdown', function (e) {
     dragFrom = e.clientX;
-    paused = true;
+    pauseFor(0);
     if (svg.setPointerCapture) { svg.setPointerCapture(e.pointerId); }
   });
   svg.addEventListener('pointermove', function (e) {
@@ -255,7 +264,10 @@
     draw();
   });
   ['pointerup', 'pointercancel'].forEach(function (name) {
-    svg.addEventListener(name, function () { dragFrom = null; });
+    svg.addEventListener(name, function () {
+      if (dragFrom !== null) { pauseFor(2000); }
+      dragFrom = null;
+    });
   });
 
   draw();
