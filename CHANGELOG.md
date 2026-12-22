@@ -11,6 +11,8 @@ follows [SemVer](https://semver.org/).
 - A [runner cost calculator](docs/calculator.html) on the docs site compares what hosted runners cost with your own machine, in two steps. It opens with a worked example based on GitHub's list prices (change it or press Clear all), and it makes no network requests.
 - The Enterprise page has a macOS section marked coming soon, with no price or date, and a link to ask to be told when it opens.
 - Every managed runner plan on the Enterprise page says it has unlimited build minutes and is never billed per minute.
+- The Enterprise pricing lists the Small plans first, then Standard, then macOS.
+- Picking a country on the Enterprise globe turns it to that country, zooms in with an eased animation, holds for a moment and zooms back out. Grabbing the globe while it is zoomed in lets go of the zoom. With reduced motion it only turns.
 - The globe on the Enterprise page keeps turning by itself again about two seconds after you let go of it, and five seconds after you pick a country.
 - The Enterprise page also lists a Small tier of 2 vCPU, 4 GB RAM and 50 GB SSD for Linux and Windows runners, next to the Standard 4 vCPU, 8 GB RAM and 100 GB SSD.
 - The plan prices on the Enterprise page can be switched between US dollars, euros, Indian rupees and Singapore dollars. Each currency has its own fixed price, not a live conversion.

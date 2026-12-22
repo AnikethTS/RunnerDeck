@@ -347,3 +347,4 @@
   .pricing-main .plan-grid { max-width: none; margin: 0; }
   .pricing-main .plan-card { padding: 20px; gap: 10px; }
   .pricing-main .plan-card.wide { grid-column: 1 / -1; }
+  .globe-ping { fill: none; stroke: var(--brand-fill); stroke-width: 2; opacity: 0.7; }

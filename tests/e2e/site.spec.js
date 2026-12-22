@@ -243,3 +243,27 @@ test('the globe starts turning again after you let go of it', async ({ page }) =
   // About two seconds after release it carries on by itself.
   await expect.poll(snapshot, { timeout: 6000 }).not.toBe(stopped);
 });
+
+test('choosing a country zooms the globe in on it and then back out', async ({ page }) => {
+  await page.goto(docs('enterprise.html'));
+  const land = page.locator('#globe .globe-hot');
+  // Size of the highlighted country on screen: the bounding box of its outline.
+  const span = () => land.evaluate((node) => {
+    const box = node.getBBox();
+    return Math.max(box.width, box.height);
+  });
+  await page.getByRole('button', { name: 'Germany' }).click();
+  const before = await span();
+  // Mid-air it is already larger, and at the top it fills much more of the globe.
+  await expect.poll(span, { timeout: 4000 }).toBeGreaterThan(before * 2.5);
+  await expect(page.locator('#globe .globe-label', { hasText: 'Germany' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Germany' })).toHaveAttribute('aria-pressed', 'true');
+  // After the hold it zooms back out.
+  await expect.poll(async () => (await span()) < before * 1.6, { timeout: 8000 }).toBe(true);
+});
+
+test('the Small plans come first, then Standard, then macOS', async ({ page }) => {
+  await page.goto(docs('enterprise.html'));
+  const names = await page.locator('.plan-card h3').allTextContents();
+  expect(names).toEqual(['Small Linux runner', 'Small Windows runner', 'Linux runner', 'Windows runner', 'macOS runner']);
+});
