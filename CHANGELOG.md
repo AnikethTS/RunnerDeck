@@ -6,6 +6,8 @@ follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-22
+
 ### Added
 
 - [GitHub App setup](docs/github-app.md) walks through creating the app, the minimum permissions for org and repo scope, finding the installation ID, storing and rotating the key, Docker, and a passing `runnerdeck doctor`.

@@ -123,7 +123,7 @@ so this is always available as an override.
 
 ## Upgrading and rolling back
 
-`runnerdeck update` only moves to the latest release. To go back, install that older release yourself. The example below returns to `v2.3.0`. Settings, runner slots, and backups stay in the data directory; the program files are what change.
+`runnerdeck update` only moves to the latest release. To go back, install that older release yourself. The example below returns to `v2.4.0`. Settings, runner slots, and backups stay in the data directory; the program files are what change.
 
 See the installed version:
 
@@ -142,10 +142,10 @@ not checked and carries on. Set `RUNNERDECK_REQUIRE_ATTESTATION=1` to make that
 case a failure instead. `RUNNERDECK_GH_BIN` points the script at a `gh` that is
 not on `PATH`.
 
-`install.sh` always installs the latest release, including the copy published on an older release. For `v2.3.0`, download that release's zip, check it, and copy it over the install folder:
+`install.sh` always installs the latest release, including the copy published on an older release. For `v2.4.0`, download that release's zip, check it, and copy it over the install folder:
 
 ```bash
-tag=v2.3.0
+tag=v2.4.0
 tmp=$(mktemp -d)
 base="https://github.com/AnikethTS/RunnerDeck/releases/download/${tag}"
 curl -fsSL -o "$tmp/runnerdeck-${tag}.zip" "${base}/runnerdeck-${tag}.zip"
@@ -165,22 +165,22 @@ runnerdeck version
 ### Debian package
 
 ```bash
-gh release download v2.3.0 --repo AnikethTS/RunnerDeck \
-  --pattern 'RunnerDeck-2.3.0-linux-all.deb' \
+gh release download v2.4.0 --repo AnikethTS/RunnerDeck \
+  --pattern 'RunnerDeck-2.4.0-linux-all.deb' \
   --pattern 'SHA256SUMS-linux-all'
 sha256sum -c SHA256SUMS-linux-all
-sudo apt-get install -y --allow-downgrades ./RunnerDeck-2.3.0-linux-all.deb
+sudo apt-get install -y --allow-downgrades ./RunnerDeck-2.4.0-linux-all.deb
 ```
 
 Settings and runners stay in `~/.local/share/runnerdeck`.
 
 ### Homebrew
 
-The `v2.3.0` release attaches `runnerdeck.rb`, and that formula's `url` is the same zip as above.
+The `v2.4.0` release attaches `runnerdeck.rb`, and that formula's `url` is the same zip as above.
 
 ```bash
 curl -fsSL -o runnerdeck.rb \
-  https://github.com/AnikethTS/RunnerDeck/releases/download/v2.3.0/runnerdeck.rb
+  https://github.com/AnikethTS/RunnerDeck/releases/download/v2.4.0/runnerdeck.rb
 brew uninstall --formula runnerdeck
 brew install --formula ./runnerdeck.rb
 ```
@@ -190,23 +190,23 @@ The formula installs into the Homebrew cellar. Settings and runners stay in `~/.
 ### Windows installer
 
 ```powershell
-gh release download v2.3.0 --repo AnikethTS/RunnerDeck `
-  --pattern RunnerDeck-2.3.0-windows-x64-setup.exe `
+gh release download v2.4.0 --repo AnikethTS/RunnerDeck `
+  --pattern RunnerDeck-2.4.0-windows-x64-setup.exe `
   --pattern SHA256SUMS-windows-x64
 ```
 
-Check the SHA-256 against `SHA256SUMS-windows-x64`, then run `RunnerDeck-2.3.0-windows-x64-setup.exe`. Settings, history, and runners stay in `%LOCALAPPDATA%\RunnerDeck`. Uninstall asks before it deletes that folder; installing the older wizard does not.
+Check the SHA-256 against `SHA256SUMS-windows-x64`, then run `RunnerDeck-2.4.0-windows-x64-setup.exe`. Settings, history, and runners stay in `%LOCALAPPDATA%\RunnerDeck`. Uninstall asks before it deletes that folder; installing the older wizard does not.
 
 ### Docker
 
-Pin the image tag, then pull it. `v2.3.0` is published as `ghcr.io/anikethts/runnerdeck:v2.3.0` (`2.3.0` without the `v` is not a tag). In `docker-compose.yml`:
+Pin the image tag, then pull it. `v2.4.0` is published as `ghcr.io/anikethts/runnerdeck:v2.4.0` (`2.4.0` without the `v` is not a tag). In `docker-compose.yml`:
 
 ```yaml
-image: ghcr.io/anikethts/runnerdeck:v2.3.0
+image: ghcr.io/anikethts/runnerdeck:v2.4.0
 ```
 
 ```bash
-docker pull ghcr.io/anikethts/runnerdeck:v2.3.0
+docker pull ghcr.io/anikethts/runnerdeck:v2.4.0
 docker compose up -d
 ```
 
@@ -215,8 +215,8 @@ The pool, settings, and history stay in `../runnerdeck-data` (or `RUNNERDECK_DAT
 ### Source checkout
 
 ```bash
-git fetch origin tag v2.3.0
-git checkout v2.3.0
+git fetch origin tag v2.4.0
+git checkout v2.4.0
 ```
 
 `storage/` is gitignored, so this checkout does not remove it.
