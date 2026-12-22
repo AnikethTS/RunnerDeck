@@ -25,10 +25,7 @@
         "test": "phpunit",
         "stan": "phpstan analyse",
         "cs": "phpcs",
-        "cs-fix": "phpcbf",
-        "hooks-install": "git config core.hooksPath .githooks",
-        "post-install-cmd": "@hooks-install",
-        "post-update-cmd": "@hooks-install"
+        "cs-fix": "phpcbf"
     },
     "config": {
         "sort-packages": true,
