@@ -76,7 +76,11 @@ final class LayoutTest extends TestCase
         $this->assertStringContainsString('class="edition-tag"', $html);
         $this->assertStringContainsString('class="btn btn-sm topbar-enterprise"', $html);
         $this->assertStringContainsString('>Try Enterprise</a>', $html);
-        $this->assertStringContainsString('subject=RunnerDeck%20Enterprise', $html);
+        $this->assertStringContainsString(
+            'href="https://anikethts.github.io/RunnerDeck/enterprise.html" target="_blank" rel="noopener noreferrer"',
+            $html,
+        );
+        $this->assertStringNotContainsString('mailto:', $html);
         $this->assertStringContainsString('id="update-available"', $html);
         $this->assertStringContainsString('update-badge-icon', $html);
         $this->assertStringContainsString('update-badge-label', $html);

@@ -40,6 +40,8 @@ Debian package and Docker are in [Quick start](#quick-start).
 
 - **Stop paying per minute.** Jobs run on a Mac mini, an old PC or a VM you
   already pay for. macOS and Windows minutes are where hosted runners cost the most.
+  Work out your own numbers with the
+  [cost calculator](https://anikethts.github.io/RunnerDeck/calculator.html).
 - **Know what is really running.** Self-hosted runners die quietly. RunnerDeck
   compares what GitHub reports with what is running on the machine and flags
   the two when they disagree.

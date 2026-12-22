@@ -288,6 +288,7 @@ runnerdeck/
   desktop/          Go desktop shell: tray, window, supervisor (see Packaging)
   packaging/        installer scripts and inputs shared by every package target
   tools/package/    the build tool for every release artifact and its smoke tests
+  tools/site/       builds the country outlines (`docs/globe-data.js`) for the globe on the Enterprise page
   tools/ci/         CI-only scripts (distro PHPUnit, smoke status, pinned gh install)
   .githooks/        pre-commit hook (cs/stan/test), wired up by `composer install`
   deploy/           php-fpm, Caddy/nginx, IP allowlist/mTLS; systemd/launchd

@@ -1,0 +1,278 @@
+// A globe with the country outlines and a pin for each place a server is
+// available. It draws with plain SVG from the data in globe-data.js, loads
+// nothing from outside and stores nothing. Add a place by adding a line to
+// LOCATIONS and a button in enterprise.html. `country` is the ISO 3166-1
+// numeric code the outline data uses.
+(function () {
+  'use strict';
+
+  var LOCATIONS = [
+    { id: 'in', name: 'India', country: '356', lat: 20.6, lon: 78.9 },
+    { id: 'us', name: 'United States', country: '840', lat: 39.8, lon: -98.6 },
+    { id: 'de', name: 'Germany', country: '276', lat: 51.2, lon: 10.4 },
+    { id: 'sg', name: 'Singapore', country: '702', lat: 1.35, lon: 103.8 },
+  ];
+
+  var SVG = 'http://www.w3.org/2000/svg';
+  var CX = 200;
+  var CY = 200;
+  var R = 170;
+  var TILT = 22 * Math.PI / 180;
+  var RAD = Math.PI / 180;
+
+  var svg = document.getElementById('globe');
+  if (!svg) {
+    return;
+  }
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-location]'));
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var data = window.RunnerDeckLand || { scale: 10, countries: {} };
+
+  function vector(lat, lon) {
+    var phi = lat * RAD;
+    var lam = lon * RAD;
+    return [Math.cos(phi) * Math.cos(lam), Math.cos(phi) * Math.sin(lam), Math.sin(phi)];
+  }
+
+  // Each outline is stored as steps from the previous point. Turn them into
+  // unit vectors once, because every frame only rotates them.
+  var shapes = [];
+  Object.keys(data.countries).forEach(function (code) {
+    data.countries[code].forEach(function (flat) {
+      var x = 0;
+      var y = 0;
+      var points = [];
+      for (var i = 0; i < flat.length; i += 2) {
+        x += flat[i];
+        y += flat[i + 1];
+        points.push(vector(y / data.scale, x / data.scale));
+      }
+      shapes.push({ code: code, points: points });
+    });
+  });
+
+  var turn = LOCATIONS[0].lon;
+  var selected = LOCATIONS[0];
+  var paused = false;
+
+  // The view: x to the right, y up, z toward the viewer.
+  function basis() {
+    var lam = turn * RAD;
+    return {
+      right: [-Math.sin(lam), Math.cos(lam), 0],
+      up: [-Math.sin(TILT) * Math.cos(lam), -Math.sin(TILT) * Math.sin(lam), Math.cos(TILT)],
+      eye: [Math.cos(TILT) * Math.cos(lam), Math.cos(TILT) * Math.sin(lam), Math.sin(TILT)],
+    };
+  }
+
+  function dot(a, b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+
+  function toView(p, b) {
+    return [dot(p, b.right), dot(p, b.up), dot(p, b.eye)];
+  }
+
+  function screen(p) {
+    return (CX + R * p[0]).toFixed(1) + ' ' + (CY - R * p[1]).toFixed(1);
+  }
+
+  // Points along the edge of the globe from one crossing to the other, the
+  // short way round.
+  function limb(from, to, out) {
+    var a = Math.atan2(from[1], from[0]);
+    var d = Math.atan2(to[1], to[0]) - a;
+    while (d > Math.PI) { d -= 2 * Math.PI; }
+    while (d < -Math.PI) { d += 2 * Math.PI; }
+    var steps = Math.max(1, Math.ceil(Math.abs(d) / (6 * RAD)));
+    for (var i = 1; i < steps; i++) {
+      var t = a + d * i / steps;
+      out.push([Math.cos(t), Math.sin(t), 0]);
+    }
+  }
+
+  function crossing(a, b) {
+    var t = a[2] / (a[2] - b[2]);
+    var p = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), 0];
+    var len = Math.sqrt(p[0] * p[0] + p[1] * p[1]) || 1;
+    return [p[0] / len, p[1] / len, 0];
+  }
+
+  // The part of one outline that faces us, as an SVG path, or '' if none does.
+  function outline(points, b) {
+    var view = points.map(function (p) { return toView(p, b); });
+    var seen = 0;
+    view.forEach(function (p) { if (p[2] > 0) { seen++; } });
+    if (seen === 0) {
+      return '';
+    }
+    var out = [];
+    if (seen === view.length) {
+      out = view;
+    } else {
+      var exit = null;
+      var firstEntry = null;
+      for (var i = 0; i < view.length; i++) {
+        var a = view[i];
+        var n = view[(i + 1) % view.length];
+        if (a[2] > 0) {
+          out.push(a);
+        }
+        if ((a[2] > 0) !== (n[2] > 0)) {
+          var c = crossing(a, n);
+          if (a[2] > 0) {
+            out.push(c);
+            exit = c;
+          } else {
+            if (exit) {
+              limb(exit, c, out);
+            } else {
+              firstEntry = c;
+            }
+            out.push(c);
+          }
+        }
+      }
+      if (exit && firstEntry) {
+        limb(exit, firstEntry, out);
+      }
+    }
+    return 'M' + out.map(screen).join('L') + 'Z';
+  }
+
+  function graticule(b) {
+    var d = '';
+    function trace(list) {
+      var pen = false;
+      list.forEach(function (p) {
+        if (p[2] > 0) {
+          d += (pen ? 'L' : 'M') + screen(p);
+          pen = true;
+        } else {
+          pen = false;
+        }
+      });
+    }
+    var lat;
+    var lon;
+    for (lat = -60; lat <= 60; lat += 30) {
+      var ring = [];
+      for (lon = -180; lon <= 180; lon += 6) {
+        ring.push(toView(vector(lat, lon), b));
+      }
+      trace(ring);
+    }
+    for (lon = -180; lon < 180; lon += 30) {
+      var line = [];
+      for (lat = -90; lat <= 90; lat += 6) {
+        line.push(toView(vector(lat, lon), b));
+      }
+      trace(line);
+    }
+    return d;
+  }
+
+  function el(name, attrs) {
+    var node = document.createElementNS(SVG, name);
+    Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    return node;
+  }
+
+  var hot = {};
+  LOCATIONS.forEach(function (l) { hot[l.country] = true; });
+
+  var disc = el('circle', { cx: CX, cy: CY, r: R, 'class': 'globe-disc' });
+  var grid = el('path', { 'class': 'globe-grid', fill: 'none' });
+  var land = el('path', { 'class': 'globe-land' });
+  var served = el('path', { 'class': 'globe-hot' });
+  var rim = el('circle', { cx: CX, cy: CY, r: R, 'class': 'globe-rim', fill: 'none' });
+  var pins = el('g', {});
+  [disc, grid, land, served, rim, pins].forEach(function (n) { svg.appendChild(n); });
+
+  function draw() {
+    var b = basis();
+    var plain = '';
+    var marked = '';
+    shapes.forEach(function (s) {
+      var d = outline(s.points, b);
+      if (d !== '') {
+        if (hot[s.code]) { marked += d; } else { plain += d; }
+      }
+    });
+    grid.setAttribute('d', graticule(b));
+    land.setAttribute('d', plain);
+    served.setAttribute('d', marked);
+
+    pins.textContent = '';
+    LOCATIONS.forEach(function (place) {
+      var p = toView(vector(place.lat, place.lon), b);
+      if (p[2] <= 0.05) {
+        return;
+      }
+      var on = place === selected;
+      var group = el('g', { 'class': 'globe-pin' + (on ? ' on' : '') });
+      var at = screen(p).split(' ');
+      group.appendChild(el('circle', { cx: at[0], cy: at[1], r: on ? 7 : 5, 'class': 'globe-dot' }));
+      if (p[2] > 0.3) {
+        var label = el('text', { x: (parseFloat(at[0]) + 11).toFixed(1), y: (parseFloat(at[1]) + 4).toFixed(1), 'class': 'globe-label' });
+        label.textContent = place.name;
+        group.appendChild(label);
+      }
+      pins.appendChild(group);
+    });
+  }
+
+  function choose(place) {
+    selected = place;
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-location') === place.id ? 'true' : 'false');
+    });
+    turn = place.lon;
+    draw();
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var place = LOCATIONS.filter(function (l) { return l.id === b.getAttribute('data-location'); })[0];
+      if (place) {
+        paused = true;
+        choose(place);
+      }
+    });
+  });
+
+  // Drag to turn it.
+  var dragFrom = null;
+  svg.addEventListener('pointerdown', function (e) {
+    dragFrom = e.clientX;
+    paused = true;
+    if (svg.setPointerCapture) { svg.setPointerCapture(e.pointerId); }
+  });
+  svg.addEventListener('pointermove', function (e) {
+    if (dragFrom === null) { return; }
+    turn = (turn - (e.clientX - dragFrom) * 0.4 + 360) % 360;
+    dragFrom = e.clientX;
+    draw();
+  });
+  ['pointerup', 'pointercancel'].forEach(function (name) {
+    svg.addEventListener(name, function () { dragFrom = null; });
+  });
+
+  draw();
+  if (!reduced && window.requestAnimationFrame) {
+    var last = null;
+    var frame = function (now) {
+      if (last !== null && !paused && document.visibilityState === 'visible' && now - last > 30) {
+        turn = (turn + (now - last) * 0.006) % 360;
+        draw();
+        last = now;
+      } else if (last === null || paused) {
+        last = now;
+      }
+      window.requestAnimationFrame(frame);
+    };
+    window.requestAnimationFrame(frame);
+  }
+
+  window.RunnerDeckGlobe = { locations: LOCATIONS };
+})();

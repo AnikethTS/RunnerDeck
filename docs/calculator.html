@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Runner cost calculator · RunnerDeck</title>
+<meta name="description" content="Compare what GitHub-hosted runners cost you each month with the cost of your own machine. An example is filled in, and nothing leaves your browser." />
+<link rel="icon" href="logo.png" />
+<link rel="stylesheet" href="site.css" />
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap" style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+    <a class="brand-row" href="index.html" style="text-decoration:none; color:inherit;">
+      <img src="logo.png" alt="" />
+      <span>RunnerDeck</span>
+      <span class="edition-tag">Community</span>
+    </a>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+    <a class="btn" href="index.html">Home</a>
+    <a class="btn" href="https://github.com/AnikethTS/RunnerDeck" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="page-head">
+  <div class="wrap">
+    <h1>Runner cost calculator</h1>
+    <p>Would running your own machine cost less than GitHub-hosted runners? Two short steps, with an example already filled in. Change any box to use your own numbers. Nothing leaves your browser.</p>
+  </div>
+</section>
+
+<section style="padding-top: 8px;">
+  <div class="wrap calc">
+    <p class="callout">These are <strong>example numbers</strong> for a busy team on the GitHub Team plan. Type over any of them, or press <strong>Clear all</strong> to start from empty.</p>
+    <div class="cta-row" style="margin: 0 0 22px;">
+      <button type="button" class="btn" id="use-example">Use example numbers</button>
+      <button type="button" class="btn" id="clear-all">Clear all</button>
+    </div>
+
+    <form id="calc-form" novalidate>
+      <fieldset>
+        <legend>Step 1: what GitHub-hosted runners cost you now</legend>
+        <p class="hint">Your minutes are under <strong>Settings, then Billing</strong> on GitHub. The prices below are GitHub's list prices for standard runners in US dollars, from
+          <a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions" target="_blank" rel="noopener noreferrer">GitHub's billing page</a> in December 2026. Check it for today's prices.</p>
+        <div class="grid" style="margin-bottom: 12px;">
+          <span class="row-name">Linux</span>
+          <label>Minutes per month <input id="minutes-linux" name="minutes-linux" type="number" min="0" step="any" inputmode="decimal" value="12000" /></label>
+          <label>Price per minute <input id="rate-linux" name="rate-linux" type="number" min="0" step="any" inputmode="decimal" value="0.006" /></label>
+        </div>
+        <div class="grid" style="margin-bottom: 12px;">
+          <span class="row-name">Windows</span>
+          <label>Minutes per month <input id="minutes-windows" name="minutes-windows" type="number" min="0" step="any" inputmode="decimal" value="2000" /></label>
+          <label>Price per minute <input id="rate-windows" name="rate-windows" type="number" min="0" step="any" inputmode="decimal" value="0.01" /></label>
+        </div>
+        <div class="grid" style="margin-bottom: 12px;">
+          <span class="row-name">macOS</span>
+          <label>Minutes per month <input id="minutes-macos" name="minutes-macos" type="number" min="0" step="any" inputmode="decimal" value="0" /></label>
+          <label>Price per minute <input id="rate-macos" name="rate-macos" type="number" min="0" step="any" inputmode="decimal" value="0.062" /></label>
+        </div>
+        <div class="grid">
+          <label style="grid-column: span 2;">Free usage your GitHub plan already includes, as money
+            <input id="credit" name="credit" type="number" min="0" step="any" inputmode="decimal" value="18" />
+            <span class="hint" style="margin: 0;">GitHub Team includes $18 a month and GitHub Free $12. It is a money amount, not a number of minutes.</span></label>
+          <label>Currency symbol <input id="currency" name="currency" type="text" maxlength="4" autocomplete="off" value="$" /></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Step 2: what your own machine costs</legend>
+        <p class="hint">Per month: a VM's bill, or a computer's price spread over the years you will use it, plus electricity. A Linux or Windows machine cannot run macOS jobs, so leave macOS minutes at 0 unless you own a Mac.</p>
+        <label>Monthly cost of your machine <input id="own" name="own" type="number" min="0" step="any" inputmode="decimal" value="30" /></label>
+      </fieldset>
+    </form>
+
+    <div class="result" id="result" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="assumptions">
+      <h2>What this does not count</h2>
+      <ul>
+        <li>Your time to set up and look after the machine. RunnerDeck keeps that small, but it is not zero.</li>
+        <li>Per-minute rounding on each job, and larger hosted runners, which cost more per minute.</li>
+        <li>Any charge GitHub makes for using self-hosted runners. Check its billing page.</li>
+        <li>Jobs that need more machines than you own, or spikes above one machine's capacity.</li>
+        <li>That self-hosted runners should only serve private repositories or a trusted organisation. See
+          <a href="https://github.com/AnikethTS/RunnerDeck/blob/main/docs/security-and-safety.md#which-repositories-are-safe" target="_blank" rel="noopener noreferrer">Which repositories are safe</a>.</li>
+      </ul>
+      <p>This page makes no network requests and keeps nothing you type.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav>
+      <a href="index.html">Home</a>
+      <span class="sep">&middot;</span>
+      <a href="enterprise.html">Enterprise</a>
+      <span class="sep">&middot;</span>
+      <a href="calculator.html">Cost calculator</a>
+      <span class="sep">&middot;</span>
+      <a href="https://github.com/AnikethTS/RunnerDeck" target="_blank" rel="noopener noreferrer">RunnerDeck on GitHub</a>
+      <span class="sep">&middot;</span>
+      <a href="https://github.com/AnikethTS/RunnerDeck/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="calculator.js"></script>
+</body>
+</html>

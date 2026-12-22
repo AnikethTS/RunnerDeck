@@ -185,7 +185,8 @@ final class Layout
         echo "      </svg>\n";
         echo "    </button>\n";
         echo '    <a class="btn btn-sm topbar-enterprise"'
-            . ' href="mailto:anikethtsts@gmail.com?subject=RunnerDeck%20Enterprise"'
+            . ' href="https://anikethts.github.io/RunnerDeck/enterprise.html"'
+            . ' target="_blank" rel="noopener noreferrer"'
             . '>Try Enterprise</a>' . "\n";
         echo "    </div>\n";
         echo "    </div>\n";
