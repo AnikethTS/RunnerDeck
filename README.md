@@ -4,39 +4,70 @@
 
 # RunnerDeck
 
-**One dashboard for every self-hosted GitHub Actions runner on your Mac, Windows, or Linux machine, and on AWS EC2, Google Cloud, or Azure.**
+**Run GitHub Actions on machines you already own, and see, start and fix every runner from one dashboard.**
+
+Free and open source. No Kubernetes, no build step. Linux, macOS and Windows,
+or a VM on AWS, Google Cloud or Azure.
 
 [![CI](https://github.com/AnikethTS/RunnerDeck/actions/workflows/ci.yml/badge.svg)](https://github.com/AnikethTS/RunnerDeck/actions/workflows/ci.yml)
-[![Packaging](https://img.shields.io/github/actions/workflow/status/AnikethTS/RunnerDeck/release.yml?label=Packaging)](https://github.com/AnikethTS/RunnerDeck/actions/workflows/release.yml)
-[![codecov](https://codecov.io/gh/AnikethTS/RunnerDeck/graph/badge.svg)](https://codecov.io/gh/AnikethTS/RunnerDeck)
-[![Downloads](https://img.shields.io/github/downloads/AnikethTS/RunnerDeck/total?label=Downloads)](https://github.com/AnikethTS/RunnerDeck/releases)
 [![Release](https://img.shields.io/github/v/release/AnikethTS/RunnerDeck)](https://github.com/AnikethTS/RunnerDeck/releases/latest)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/AnikethTS/RunnerDeck/badge)](https://scorecard.dev/viewer/?uri=github.com/AnikethTS/RunnerDeck)
+[![codecov](https://codecov.io/gh/AnikethTS/RunnerDeck/graph/badge.svg)](https://codecov.io/gh/AnikethTS/RunnerDeck)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php&logoColor=white)](app/composer.json)
-[![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)](app/public/assets/js)
-[![SQLite](https://img.shields.io/badge/SQLite-optional-003B57?logo=sqlite&logoColor=white)](docs/how-it-works.md)
-[![Docker](https://img.shields.io/badge/Docker-optional-2496ED?logo=docker&logoColor=white)](docs/docker.md)
+[**Install in one line**](#try-it-in-a-minute) ·
+[Docs](#docs) ·
+[Compare](#how-it-compares) ·
+[Releases](https://github.com/AnikethTS/RunnerDeck/releases)
 
-[![AWS](https://img.shields.io/badge/AWS-EC2-FF9900?logo=amazonwebservices&logoColor=white)](docs/cloud.md)
-[![Google Cloud](https://img.shields.io/badge/Google_Cloud-GCP-4285F4?logo=googlecloud&logoColor=white)](docs/cloud.md)
-[![Azure](https://img.shields.io/badge/Azure-VM-0078D4?logo=microsoftazure&logoColor=white)](docs/cloud.md)
-[![Terraform](https://img.shields.io/badge/Terraform-modules-844FBA?logo=terraform&logoColor=white)](terraform/README.md)
-[![Linux](https://img.shields.io/badge/Linux-native-FCC624?logo=linux&logoColor=black)](docs/getting-started.md#platform-support)
-[![Windows](https://img.shields.io/badge/Windows-native-0078D6)](docs/getting-started.md#platform-support)
-[![macOS](https://img.shields.io/badge/macOS-native-000000?logo=apple&logoColor=white)](docs/getting-started.md#platform-support)
-
-![Dashboard in use](.github/screenshots/demo.gif)
+![The RunnerDeck dashboard: runner status, CPU and memory, and Start, Stop and Drain buttons](.github/screenshots/dashboard.png?v=dark)
 
 </div>
 
-See which runners are online, busy, or quietly dead. Tail their logs live.
-Start, stop, or restart them — one at a time or all together — from a
-button instead of a pidfile and an SSH session.
+## Try it in a minute
 
-No framework, no build step, no dependencies to run it. Just PHP and a
-little vanilla JS.
+Linux and macOS (needs `curl`, `unzip` and `php`):
+
+```bash
+curl -fsSL https://github.com/AnikethTS/RunnerDeck/releases/latest/download/install.sh | sh
+runnerdeck --open
+```
+
+Then pick your org or repo and click **Start all**. Windows installer, Homebrew,
+Debian package and Docker are in [Quick start](#quick-start).
+
+## Why RunnerDeck
+
+- **Stop paying per minute.** Jobs run on a Mac mini, an old PC or a VM you
+  already pay for. macOS and Windows minutes are where hosted runners cost the most.
+- **Know what is really running.** Self-hosted runners die quietly. RunnerDeck
+  compares what GitHub reports with what is running on the machine and flags
+  the two when they disagree.
+- **Operate a fleet from a button.** Add, start, stop, drain, upgrade and delete
+  runners, tail their logs live, and get an alert when one crash-loops, without
+  SSH and pidfiles.
+- **No cluster to run.** One small PHP app and an optional SQLite file. No
+  Kubernetes, no controller, no database server.
+
+## How it compares
+
+| | GitHub-hosted runners | **RunnerDeck** | actions-runner-controller |
+|---|---|---|---|
+| Where jobs run | GitHub's cloud VMs | Your Mac, PC, server or cloud VM | Pods in a Kubernetes cluster |
+| Cost | Per-minute billing past the free allowance | The hardware or VM you already have; the software is free (MIT) | Your cluster; the software is free |
+| Needs Kubernetes | No | **No** | Yes |
+| Setup | None | One command, then a dashboard | Install and operate a cluster and controller |
+| Runner health, CPU and memory, live logs | GitHub shows online or offline | **Built in** | No built-in dashboard |
+| Start, stop, drain, upgrade runners | Not needed | **Buttons, CLI and API** | Through Kubernetes |
+| Autoscaling | Yes | Optional, per host, up to a cap you set | Yes, its main feature |
+| Best for | Public repositories, or no spare hardware | A few machines, macOS and Windows jobs, private repositories | Large elastic fleets already on Kubernetes |
+
+**When RunnerDeck is not the right tool:** use GitHub-hosted runners if you have
+no machine to spare, or for public repositories that take pull requests from
+forks (a self-hosted runner runs that code on your machine, see
+[Which repositories are safe](docs/security-and-safety.md#which-repositories-are-safe)).
+Use actions-runner-controller if you need hundreds of short-lived runners and
+already run Kubernetes.
 
 ## Runs natively on
 
@@ -172,16 +203,28 @@ of a script incantation.
 
 ## What it does
 
-- Checks each runner two ways — what GitHub reports, and what's actually
-  running on this machine — and flags the two when they disagree.
-- Adds, starts, stops, renames, and deletes runners for you, checksums and
-  all. No more downloading the runner package and running `config.sh` by hand.
-- Shows live CPU/RAM per runner and for the whole machine, plus a rolling
-  history chart.
-- Can auto-restart a runner that crashes, with crash-loop protection so it
-  doesn't retry forever.
-- Has a full JSON API behind the UI, documented in [API.md](API.md), if
-  you'd rather script it.
+- Checks each runner two ways, what GitHub reports and what is actually
+  running on this machine, and flags the two when they disagree.
+- Adds, starts, stops, drains, renames, upgrades and deletes runners for you,
+  checksums and all. No more downloading the runner package and running
+  `config.sh` by hand.
+- Shows live CPU and RAM per runner and for the whole machine, a rolling
+  history chart, and a history of the jobs each runner finished.
+- Restarts a runner that crashes, with crash-loop protection so it does not
+  retry forever, and alerts you by Slack, Discord, ntfy, Telegram, email or a
+  signed webhook.
+- Can grow and shrink the pool from the job queue, pause runners outside work
+  hours, and drain everything before a reboot.
+- Manages runners for more than one org or repository from one install.
+- Protects the dashboard with TOTP and passkeys, and exposes Prometheus
+  metrics with a ready-made Grafana dashboard.
+- Backs up and moves its state with an optionally encrypted host bundle.
+- Ships Terraform modules for a VM on AWS, Google Cloud and Azure.
+- Has a full JSON API behind the UI, documented in [API.md](API.md), if you
+  would rather script it.
+- Is built to be trusted: releases carry a checksum, an SBOM and a signed
+  build-provenance attestation, and the container image is scanned before and
+  after it is published.
 
 Curious exactly how any of that works under the hood? See
 [How it works](docs/how-it-works.md) for the full behavior reference.
@@ -207,6 +250,21 @@ Curious exactly how any of that works under the hood? See
 - [API.md](API.md) — the JSON API this UI is itself a client of
 - [CONTRIBUTING.md](CONTRIBUTING.md) — how to send a PR
 - [SECURITY.md](SECURITY.md) — how to report a vulnerability
+
+## Built with
+
+[![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php&logoColor=white)](app/composer.json)
+[![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)](app/public/assets/js)
+[![SQLite](https://img.shields.io/badge/SQLite-optional-003B57?logo=sqlite&logoColor=white)](docs/how-it-works.md)
+[![Docker](https://img.shields.io/badge/Docker-optional-2496ED?logo=docker&logoColor=white)](docs/docker.md)
+
+[![AWS](https://img.shields.io/badge/AWS-EC2-FF9900?logo=amazonwebservices&logoColor=white)](docs/cloud.md)
+[![Google Cloud](https://img.shields.io/badge/Google_Cloud-GCP-4285F4?logo=googlecloud&logoColor=white)](docs/cloud.md)
+[![Azure](https://img.shields.io/badge/Azure-VM-0078D4?logo=microsoftazure&logoColor=white)](docs/cloud.md)
+[![Terraform](https://img.shields.io/badge/Terraform-modules-844FBA?logo=terraform&logoColor=white)](terraform/README.md)
+[![Linux](https://img.shields.io/badge/Linux-native-FCC624?logo=linux&logoColor=black)](docs/getting-started.md#platform-support)
+[![Windows](https://img.shields.io/badge/Windows-native-0078D6)](docs/getting-started.md#platform-support)
+[![macOS](https://img.shields.io/badge/macOS-native-000000?logo=apple&logoColor=white)](docs/getting-started.md#platform-support)
 
 ## Contributors
 
