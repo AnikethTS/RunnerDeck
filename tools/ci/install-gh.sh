@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
-GH_VERSION=2.105.0
-GH_SHA256=79e7ab5db738c48777b696e374f8b428f0647debfb424f44d2f426370407fe2f
+GH_VERSION=2.108.0
+GH_SHA256=09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e
 DEST="${1:-/usr/local/bin/gh}"
 
 tmp="$(mktemp -d)"
