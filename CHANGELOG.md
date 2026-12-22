@@ -6,6 +6,14 @@ follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Dev tooling, CI, and the container image move to current releases: PHPStan 2.4.1, ESLint 10.17.0, Playwright 1.66.1, `minimatch` 11.0.21, `setup-php` 2.41.0, PHP 8.5.14 in CI, PHP 8.3.38 on the 8.3 jobs, and PHP 8.6.1 in the image. PHPUnit stays on 10.5 so the suite still runs on PHP 8.1. Infection stays on 0.29.8 because 0.29.9 depends on an unstable `thecodingmachine/safe` branch. `fast-uri` stays on 3.1.9, the newest 3.x release the linters accept. `cross-spawn` stays on 7.1.2.
+
+### Security
+
+- The image rebuilds GitHub CLI 2.108.0 with `golang.org/x/net` v0.65.0.
+
 ## [2.5.0] - 2026-12-22
 
 ### Added

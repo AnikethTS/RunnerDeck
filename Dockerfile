@@ -1,6 +1,6 @@
 # gh is cross-compiled on the build machine, so an arm64 image does not run Go
 # under emulation.
-FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS gh
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS gh
 ARG TARGETOS
 ARG TARGETARCH
 RUN apk add --no-cache git curl ca-certificates
@@ -9,7 +9,7 @@ RUN GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" sh /tmp/build-gh.sh /out/gh
 
 # Debian, not Alpine. GitHub's runner is a glibc .NET program: config.sh
 # fails on Alpine looking for ld-linux-x86-64.so.2 and libicu.
-FROM php:8.6.0-cli-bookworm@sha256:2f60422782f43c2c09507de56c8e9085aebcde8c8316b32332520383802115c4
+FROM php:8.6.1-cli-bookworm@sha256:3afec3b5a1050347a82a9eeaafe48c707a1e877c4413f6d2867120e58b209df8
 
 # Security updates are taken from Debian as they are published. APT_REFRESH
 # changes on every CI and release build, so this layer is not reused from

@@ -1,11 +1,11 @@
 #!/bin/sh
 # Rebuild the pinned GitHub CLI with a patched golang.org/x/net.
-# gh 2.105.0 still vendors an older x/net. Trivy fails the release image on
-# CVE-2026-97044 and CVE-2026-97047, which are fixed in v0.64.0.
+# gh 2.108.0 vendors golang.org/x/net v0.64.0. Rebuild with v0.65.0 so the
+# image stays on the current x/net release.
 set -eu
-GH_VERSION=2.105.0
-GH_SRC_SHA256=3a8fddd2ca0f7c96983a251d3971a84ef042b230b26ca696e5e6ed811cd0ed8d
-XNET_VERSION=v0.64.0
+GH_VERSION=2.108.0
+GH_SRC_SHA256=930990fcedc2df8f434a0552c84619465bae4934713c04a5dc8286e5027d7b99
+XNET_VERSION=v0.65.0
 DEST="${1:-/usr/local/bin/gh}"
 # GOOS and GOARCH name the machine gh is built for. They are cleared while the
 # build script itself compiles, because that has to run here, then handed to it.
@@ -25,11 +25,11 @@ cd "$tmp/cli-${GH_VERSION}"
 go get "golang.org/x/net@${XNET_VERSION}"
 go mod tidy
 mkdir -p "$(dirname "$DEST")"
-# Publish time of v2.105.0, so the embedded version string stays stable.
+# Publish time of v2.108.0, so the embedded version string stays stable.
 go build -o "$tmp/build-gh" script/build.go
 [ -z "$target_os" ] || export GOOS="$target_os"
 [ -z "$target_arch" ] || export GOARCH="$target_arch"
-GH_VERSION="v${GH_VERSION}" SOURCE_DATE_EPOCH=1794961115 CGO_ENABLED=0 \
+GH_VERSION="v${GH_VERSION}" SOURCE_DATE_EPOCH=1797457537 CGO_ENABLED=0 \
   "$tmp/build-gh"
 cp bin/gh "$DEST"
 chmod 0755 "$DEST"
