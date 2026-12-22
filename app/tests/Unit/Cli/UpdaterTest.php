@@ -750,6 +750,12 @@ final class UpdaterTest extends TestCase
         mkdir($dest, 0755, true);
         $this->assertTrue(Updater::copyOver($src, $dest));
         $this->assertSame('<?php ', (string) file_get_contents($dest . '/app/cli.php'));
+        file_put_contents($src . '/run.sh', "#!/bin/sh\n");
+        chmod($src . '/run.sh', 0755);
+        file_put_contents($dest . '/run.sh', "old\n");
+        chmod($dest . '/run.sh', 0644);
+        $this->assertTrue(Updater::copyOver($src, $dest));
+        $this->assertTrue(is_executable($dest . '/run.sh'));
 
         $this->assertFalse(Updater::copyOver($src . '/app/cli.php', $dest));
 

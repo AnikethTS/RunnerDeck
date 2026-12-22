@@ -34,6 +34,8 @@ cat >"$fixture/runnerdeck-$tag/runnerdeck" <<'STUB'
 : >"${RUNNERDECK_DIR}/ran-install"
 STUB
 chmod +x "$fixture/runnerdeck-$tag/runnerdeck"
+printf '#!/bin/sh\n' >"$fixture/runnerdeck-$tag/run.sh"
+chmod 0644 "$fixture/runnerdeck-$tag/run.sh"
 (cd "$fixture" && zip -qr "runnerdeck-$tag.zip" "runnerdeck-$tag")
 # The release's checksum file lists the SBOMs too, which the installer never
 # downloads, so the fixture has to list files that are not there.
@@ -98,10 +100,12 @@ run() {
 }
 
 installed() { [ -f "$work/dest-$1/ran-install" ]; }
+executable() { [ -x "$work/dest-$1/run.sh" ]; }
 said() { grep -qF -- "$1" "$work/out.txt" || { cat "$work/out.txt" >&2; fail "$2: output lacks: $1"; }; }
 
 run verified 0
 installed verified || fail "verified: the install did not run"
+executable verified || fail "verified: run.sh is not executable"
 said "Build attestation verified for AnikethTS/RunnerDeck." verified
 grep -qF -- "attestation verify" "$work/gh.log" || fail "verified: gh attestation verify was not called"
 grep -qF -- "--repo AnikethTS/RunnerDeck" "$work/gh.log" || fail "verified: the repo was not pinned"

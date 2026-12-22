@@ -133,7 +133,7 @@ src="$tmp/unpacked/runnerdeck-${tag}"
 # Copy over the top of any existing install so local data is never deleted.
 mkdir -p "$DEST"
 cp -R "$src/." "$DEST/"
-chmod +x "$DEST/runnerdeck"
+chmod +x "$DEST/runnerdeck" "$DEST/run.sh"
 
 cd "$DEST"
 # --force so an upgrade or a move of the folder replaces a stale link.

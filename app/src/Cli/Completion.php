@@ -33,7 +33,7 @@ final class Completion
 
     private const FLAGS = [
         '--all', '--force', '--dry-run', '--json', '--yes', '--quiet', '--no-color', '--timeout', '--help',
-        '--secrets', '--passphrase',
+        '--secrets', '--passphrase', '--open',
     ];
 
     private const LIST_COMMANDS = ['list', 'ls', 'status'];
