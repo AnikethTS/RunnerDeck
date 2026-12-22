@@ -351,6 +351,7 @@ final class Updater
                 return $this->problem('could not copy the new release into ' . $root);
             }
             @chmod($root . '/runnerdeck', 0755);
+            @chmod($root . '/run.sh', 0755);
 
             return $this->tty([$root . '/runnerdeck', 'install', '--force']);
         } finally {
@@ -388,6 +389,10 @@ final class Updater
             }
             if (!@copy($from, $to)) {
                 return false;
+            }
+            $mode = @fileperms($from);
+            if ($mode !== false) {
+                @chmod($to, $mode & 0777);
             }
         }
 
