@@ -838,7 +838,7 @@ jobs:
           retention-days: 7
 
   package-linux:
-    name: Package · Linux deb and rpm
+    name: Package · Linux deb
     needs: plan
     if: needs.plan.outputs.package == 'true'
     runs-on: ubuntu-latest
