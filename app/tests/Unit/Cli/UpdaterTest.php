@@ -46,6 +46,29 @@ final class UpdaterTest extends TestCase
         $this->assertSame('rpm', Updater::detectMethod('/srv/rd', self::NO_FACTS, 'rpm'));
     }
 
+    public function testRpmOwnershipIsAskedOfTheRpmDatabaseOnlyForThePackagePath(): void
+    {
+        $fakeRpm = $this->tmp() . '/rpm';
+        file_put_contents($fakeRpm, '');
+        $asked = [];
+        $answer = 0;
+        Shell::fake(function (array $cmd) use (&$asked, &$answer): array {
+            $asked[] = $cmd;
+            return ['code' => $answer, 'stdout' => '', 'stderr' => ''];
+        });
+
+        $this->assertTrue(Updater::ownedByRpm('/usr/share/runnerdeck', $fakeRpm));
+        $this->assertSame([$fakeRpm, '-qf', '/usr/share/runnerdeck/VERSION'], $asked[0]);
+
+        $answer = 1;
+        $this->assertFalse(Updater::ownedByRpm('/usr/share/runnerdeck', $fakeRpm));
+        $this->assertFalse(Updater::ownedByRpm('/usr/share/runnerdeck', $this->tmp() . '/no-rpm'));
+        $count = count($asked);
+        $answer = 0;
+        $this->assertFalse(Updater::ownedByRpm('/home/u/runnerdeck', $fakeRpm));
+        $this->assertCount($count, $asked);
+    }
+
     public function testWindowsAndDockerWinOverThePath(): void
     {
         $windows = ['windows' => true] + self::NO_FACTS;

@@ -75,13 +75,13 @@ final class Updater
      * package database. A Debian machine that happens to have rpm installed
      * answers no, because rpm does not own the file.
      */
-    private static function ownedByRpm(string $root): bool
+    public static function ownedByRpm(string $root, string $rpm = '/usr/bin/rpm'): bool
     {
-        if (!str_starts_with(str_replace('\\', '/', $root), '/usr/share/runnerdeck') || !is_file('/usr/bin/rpm')) {
+        if (!str_starts_with(str_replace('\\', '/', $root), '/usr/share/runnerdeck') || !is_file($rpm)) {
             return false;
         }
 
-        return Shell::exec(['/usr/bin/rpm', '-qf', $root . '/VERSION'], 10)['code'] === 0;
+        return Shell::exec([$rpm, '-qf', $root . '/VERSION'], 10)['code'] === 0;
     }
 
     public static function checksumMatches(string $file, string $sums): bool
