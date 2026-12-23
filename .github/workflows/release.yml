@@ -285,7 +285,7 @@ jobs:
             dist/RunnerDeck-windows-x64.sigstore.json
 
   linux-package:
-    name: Build and publish the Debian package and Homebrew formula
+    name: Build and publish the Debian package, the RPM and the Homebrew formula
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -303,10 +303,13 @@ jobs:
           name: release-source
           path: ${{ runner.temp }}/release-source
 
-      - name: Build the Debian package and the Homebrew formula
+      - name: Install rpmbuild
+        run: sudo apt-get install -y --no-install-recommends rpm
+
+      - name: Build the Debian package, the RPM and the Homebrew formula
         run: |
           python3 tools/package/test_package.py
-          python3 tools/package/build.py --target linux-deb --target brew-formula \
+          python3 tools/package/build.py --target linux-deb --target linux-rpm --target brew-formula \
             --source-zip "${RUNNER_TEMP}/release-source/runnerdeck-${RELEASE_TAG}.zip" --tag "${RELEASE_TAG}"
 
       - name: Check the formula is valid Ruby
@@ -315,6 +318,12 @@ jobs:
       - name: Install, run and remove the package
         run: python3 tools/package/smoke_linux.py dist
 
+      - name: Install, run and remove the RPM in a Fedora container
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo \
+            fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c \
+            bash -c 'dnf -y install python3 man-db && python3 tools/package/smoke_linux.py dist --rpm' # fedora:latest
+
       - name: Attest build provenance
         id: attest
         if: github.ref_type == 'tag'
@@ -322,6 +331,7 @@ jobs:
         with:
           subject-path: |
             dist/RunnerDeck-*-linux-all.deb
+            dist/RunnerDeck-*-linux-all.rpm
             dist/runnerdeck.rb
 
       - name: Save the package and the formula for the release
@@ -335,6 +345,7 @@ jobs:
           name: release-linux
           path: |
             dist/RunnerDeck-*-linux-all.deb
+            dist/RunnerDeck-*-linux-all.rpm
             dist/SHA256SUMS-linux-all
             dist/runnerdeck.rb
             dist/RunnerDeck-linux-all.sigstore.json
@@ -366,7 +377,7 @@ jobs:
             SHA256SUMS-linux-all
             runnerdeck.rb
           )
-          ls dist/RunnerDeck-*-windows-x64-setup.exe dist/RunnerDeck-*-linux-all.deb > /dev/null
+          ls dist/RunnerDeck-*-windows-x64-setup.exe dist/RunnerDeck-*-linux-all.deb dist/RunnerDeck-*-linux-all.rpm > /dev/null
           if [ "${GITHUB_REF_TYPE}" = tag ]; then
             expected+=(
               "runnerdeck-${RELEASE_TAG}.zip.sigstore.json"

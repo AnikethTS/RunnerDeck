@@ -38,6 +38,14 @@ final class UpdaterTest extends TestCase
         $this->assertSame('unknown', Updater::detectMethod('/srv/rd', self::NO_FACTS));
     }
 
+    public function testAnRpmOwnedInstallIsToldApartFromADebOne(): void
+    {
+        $this->assertSame('rpm', Updater::detectMethod('/usr/share/runnerdeck', ['rpm' => true] + self::NO_FACTS));
+        $this->assertSame('deb', Updater::detectMethod('/usr/share/runnerdeck', ['rpm' => false] + self::NO_FACTS));
+        $this->assertSame('unknown', Updater::detectMethod('/srv/rd', ['rpm' => true] + self::NO_FACTS));
+        $this->assertSame('rpm', Updater::detectMethod('/srv/rd', self::NO_FACTS, 'rpm'));
+    }
+
     public function testWindowsAndDockerWinOverThePath(): void
     {
         $windows = ['windows' => true] + self::NO_FACTS;
@@ -56,6 +64,10 @@ final class UpdaterTest extends TestCase
         $this->assertSame(
             ['asset' => 'RunnerDeck-1.2.3-linux-all.deb', 'sums' => 'SHA256SUMS-linux-all'],
             Updater::assetsFor('deb', '1.2.3')
+        );
+        $this->assertSame(
+            ['asset' => 'RunnerDeck-1.2.3-linux-all.rpm', 'sums' => 'SHA256SUMS-linux-all'],
+            Updater::assetsFor('rpm', '1.2.3')
         );
         $this->assertSame(
             ['asset' => 'RunnerDeck-1.2.3-windows-x64-setup.exe', 'sums' => 'SHA256SUMS-windows-x64'],
@@ -386,6 +398,61 @@ final class UpdaterTest extends TestCase
         $this->assertStringContainsString('Checksum matches.', $out);
         $this->assertSame(['sudo', 'apt-get', 'install', '-y'], array_slice($this->ran[0], 0, 4));
         $this->assertStringEndsWith('RunnerDeck-99.0.0-linux-all.deb', $this->ran[0][4]);
+    }
+
+    public function testRpmIsDownloadedVerifiedThenInstalledWithDnf(): void
+    {
+        $this->latest('99.0.0', function (array $cmd): void {
+            $dir = $cmd[array_search('--dir', $cmd, true) + 1];
+            file_put_contents("$dir/RunnerDeck-99.0.0-linux-all.rpm", 'rpm-bytes');
+            file_put_contents(
+                "$dir/SHA256SUMS-linux-all",
+                hash('sha256', 'rpm-bytes') . "  RunnerDeck-99.0.0-linux-all.rpm\n"
+                . str_repeat('0', 64) . "  RunnerDeck-99.0.0-linux-all.deb\n"
+            );
+        });
+        [$code, $out] = $this->update(['yes' => true], 'rpm');
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('Checksum matches.', $out);
+        $this->assertStringContainsString('then installs it with sudo dnf', $out);
+        $this->assertSame(['sudo', 'dnf', 'install', '-y'], array_slice($this->ran[0], 0, 4));
+        $this->assertStringEndsWith('RunnerDeck-99.0.0-linux-all.rpm', $this->ran[0][4]);
+    }
+
+    public function testRpmChecksumMismatchInstallsNothing(): void
+    {
+        $this->latest('99.0.0', function (array $cmd): void {
+            $dir = $cmd[array_search('--dir', $cmd, true) + 1];
+            file_put_contents("$dir/RunnerDeck-99.0.0-linux-all.rpm", 'tampered');
+            file_put_contents(
+                "$dir/SHA256SUMS-linux-all",
+                hash('sha256', 'rpm-bytes') . "  RunnerDeck-99.0.0-linux-all.rpm\n"
+            );
+        });
+        [$code, , $err] = $this->update(['yes' => true], 'rpm');
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('nothing was installed', $err);
+        $this->assertSame([], $this->ran);
+    }
+
+    public function testAReleaseWithOnlyADebStillSaysTheRpmIsMissing(): void
+    {
+        Shell::fake(function (array $cmd): array {
+            $joined = implode(' ', $cmd);
+            if (str_contains($joined, 'releases/latest')) {
+                return ['code' => 0, 'stdout' => '{"tag_name":"v99.0.0"}', 'stderr' => ''];
+            }
+            if (str_contains($joined, 'releases?per_page')) {
+                return ['code' => 0, 'stdout' => json_encode([
+                    ['tag' => 'v99.0.0', 'assets' => ['RunnerDeck-99.0.0-linux-all.deb', 'SHA256SUMS-linux-all']],
+                ]), 'stderr' => ''];
+            }
+            return ['code' => 0, 'stdout' => '', 'stderr' => ''];
+        });
+        [$code, $out] = $this->update(['yes' => true], 'rpm');
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('does not include the RPM package yet', $out);
+        $this->assertSame([], $this->ran);
     }
 
     public function testALocalAssetFolderIsCopiedAndDoesNotDownloadTheRelease(): void

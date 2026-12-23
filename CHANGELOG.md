@@ -8,6 +8,8 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- Releases now attach an RPM, `RunnerDeck-<version>-linux-all.rpm`, for Fedora, RHEL, Rocky and Alma, with the same launcher, man page, desktop entry and systemd user unit as the Debian package. It is built reproducibly, tested by installing and removing it in Fedora (and checked on Rocky Linux 9), listed in `SHA256SUMS-linux-all` and covered by the build attestation. `runnerdeck update` recognises an RPM install and updates it with `sudo dnf install`. See [getting started](docs/getting-started.md#rpm-package-fedora-rhel-rocky-alma).
+
 - A [runner cost calculator](docs/calculator.html) on the docs site compares what hosted runners cost with your own machine, in two steps. It opens with a worked example based on GitHub's list prices (change it or press Clear all), and it makes no network requests.
 - The Enterprise page has a macOS section marked coming soon, with no price or date, and a link to ask to be told when it opens.
 - Every managed runner plan on the Enterprise page says it has unlimited build minutes and is never billed per minute.

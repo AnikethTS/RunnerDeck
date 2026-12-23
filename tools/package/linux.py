@@ -3,6 +3,8 @@ import hashlib
 import io
 import os
 import shutil
+import subprocess
+import sys
 import tarfile
 import tempfile
 from pathlib import Path
@@ -12,8 +14,22 @@ from common import ROOT, Context, artifact_name, launcher_script, stage_unix
 PLATFORM = "linux-all"
 INSTALL_DIR = "usr/share/runnerdeck"
 PACKAGE = "runnerdeck"
+LICENSE_PATH = f"usr/share/licenses/{PACKAGE}/LICENSE"
 MAINTAINER = "AnikethTS <AnikethTS@users.noreply.github.com>"
 DEPENDS = "bash, curl, tar, php-cli, php-curl, php-mbstring, php-sqlite3"
+# Package names on Fedora, RHEL, Rocky and Alma. The php-process package
+# carries the posix and pcntl extensions; php-pdo carries pdo_sqlite.
+RPM_REQUIRES = [
+    "bash",
+    "curl",
+    "tar",
+    "php-cli >= 8.1",
+    "php-curl",
+    "php-mbstring",
+    "php-pdo",
+    "php-process",
+]
+SUMMARY = "Dashboard for a pool of self-hosted GitHub Actions runners"
 DESCRIPTION = (
     "Dashboard for a pool of self-hosted GitHub Actions runners\n"
     " RunnerDeck runs on your own machine, starts and stops the runners in the\n"
@@ -133,4 +149,94 @@ def build_deb(ctx: Context) -> list[Path]:
     return [target]
 
 
-TARGETS = {"linux-deb": build_deb}
+def rpm_version(version: str) -> str:
+    """RPM versions cannot contain a hyphen; a pre-release sorts before the release with a tilde."""
+    return version.replace("-", "~")
+
+
+def spec_file(version: str, files: list[tuple[str, bytes, int]]) -> str:
+    plain = DESCRIPTION.replace("\n ", "\n")
+    lines = [
+        f"Name: {PACKAGE}",
+        f"Version: {rpm_version(version)}",
+        "Release: 1",
+        f"Summary: {SUMMARY}",
+        "License: MIT",
+        "URL: https://github.com/AnikethTS/RunnerDeck",
+        f"Packager: {MAINTAINER}",
+        "BuildArch: noarch",
+        "AutoReqProv: no",
+        *[f"Requires: {item}" for item in RPM_REQUIRES],
+        "Recommends: gh",
+        "",
+        "# The files are copied in already built. Leave them exactly as they are.",
+        "%global __os_install_post %{nil}",
+        "%global debug_package %{nil}",
+        "",
+        "%description",
+        plain,
+        "",
+        "%files",
+        "%defattr(-,root,root,-)",
+        f"%dir /{INSTALL_DIR}",
+    ]
+    for name in directories(files):
+        if name.startswith(INSTALL_DIR + "/"):
+            lines.append(f"%dir /{name}")
+    for name, _, mode in files:
+        if name == LICENSE_PATH:
+            lines.append(f"%license %attr({mode:o},root,root) /{name}")
+        else:
+            lines.append(f"%attr({mode:o},root,root) /{name}")
+    return "\n".join(lines) + "\n"
+
+
+def build_rpm(ctx: Context) -> list[Path]:
+    if shutil.which("rpmbuild") is None:
+        sys.exit("rpmbuild is not installed (Debian and Ubuntu: apt-get install rpm; Fedora: dnf install rpm-build)")
+    files = []
+    for name, data, mode in collect(ctx.version):
+        if name == "usr/share/doc/runnerdeck/copyright":
+            name = LICENSE_PATH
+        files.append((name, data, mode))
+    with tempfile.TemporaryDirectory() as tmp:
+        top = Path(tmp)
+        root = top / "buildroot"
+        for name, data, mode in files:
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            target.chmod(mode)
+        stamp = mtime()
+        for path in [root, *root.rglob("*")]:
+            os.utime(path, (stamp, stamp))
+        spec = top / f"{PACKAGE}.spec"
+        spec_text = spec_file(ctx.version, files)
+        spec.write_text(spec_text, encoding="utf-8")
+        env = dict(os.environ, SOURCE_DATE_EPOCH=str(stamp), TZ="UTC", LC_ALL="C")
+        built_ok = subprocess.run(
+            [
+                "rpmbuild", "-bb", "--noclean", "--buildroot", str(root),
+                "--define", f"_topdir {top}",
+                "--define", f"_rpmdir {top / 'rpms'}",
+                "--define", "_binary_payload w9.gzdio",
+                "--define", "_buildhost runnerdeck",
+                "--define", "use_source_date_epoch_as_buildtime 1",
+                "--define", "clamp_mtime_to_source_date_epoch 1",
+                str(spec),
+            ],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        if built_ok.returncode != 0:
+            sys.exit(f"rpmbuild failed:\n{built_ok.stdout}{built_ok.stderr}")
+        built = sorted((top / "rpms").rglob("*.rpm"))
+        if len(built) != 1:
+            sys.exit(f"expected one rpm from rpmbuild, found {len(built)}")
+        target = ctx.out / artifact_name(ctx.version, PLATFORM, ".rpm")
+        shutil.copyfile(built[0], target)
+    return [target]
+
+
+TARGETS = {"linux-deb": build_deb, "linux-rpm": build_rpm}

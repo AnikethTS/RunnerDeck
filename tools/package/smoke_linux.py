@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -65,19 +66,40 @@ def check_command_line(env: dict, version: str) -> None:
     page = Path("/usr/share/man/man1/runnerdeck.1.gz")
     if not page.exists():
         fail("the man page was not installed")
-    rendered = subprocess.run(["man", "-l", str(page)], capture_output=True, text=True, env=dict(env, MANWIDTH="100"))
-    if rendered.returncode == 0 and "rolling-restart" not in rendered.stdout:
+    rendered = None
+    if shutil.which("man"):
+        rendered = subprocess.run(["man", "-l", str(page)], capture_output=True, text=True, env=dict(env, MANWIDTH="100"))
+    if rendered is not None and rendered.returncode == 0 and "rolling-restart" not in rendered.stdout:
         fail("the man page does not describe rolling-restart")
     print("ok  the command line works from the installed package: list, config, completion, man page")
+
+
+def as_root(*command: str) -> list[str]:
+    """Run as root: directly in a container, through sudo on a CI runner."""
+    return list(command) if os.geteuid() == 0 else ["sudo", *command]
+
+
+def install_command(package: Path) -> list[str]:
+    if package.suffix == ".rpm":
+        # Container images set tsflags=nodocs, which would skip the man page.
+        return as_root("dnf", "install", "-y", "--setopt=tsflags=", str(package.resolve()))
+    return as_root("apt-get", "install", "-y", str(package.resolve()))
+
+
+def remove_command(package: Path) -> list[str]:
+    if package.suffix == ".rpm":
+        return as_root("dnf", "remove", "-y", "runnerdeck")
+    return as_root("apt-get", "remove", "-y", "runnerdeck")
 
 
 def main() -> None:
     target = next((a for a in sys.argv[1:] if not a.startswith("--")), "dist")
     path = Path(target)
-    deb = sorted(path.glob("RunnerDeck-*-linux-all.deb"))[-1] if path.is_dir() else path
+    kind = "rpm" if "--rpm" in sys.argv else "deb"
+    package = sorted(path.glob(f"RunnerDeck-*-linux-all.{kind}"))[-1] if path.is_dir() else path
     version = (ROOT / "VERSION").read_text().strip()
 
-    subprocess.run(["sudo", "apt-get", "install", "-y", str(deb.resolve())], check=True)
+    subprocess.run(install_command(package), check=True)
     try:
         shown = subprocess.run(["runnerdeck", "--version"], capture_output=True, text=True, timeout=30)
         if shown.stdout.strip() != f"RunnerDeck {version}":
@@ -116,11 +138,11 @@ def main() -> None:
             fail("the server kept running after it was stopped")
         print("ok  the server stops with the launcher")
     finally:
-        subprocess.run(["sudo", "apt-get", "remove", "-y", "runnerdeck"], check=True)
+        subprocess.run(remove_command(package), check=True)
     if Path("/usr/bin/runnerdeck").exists() or Path("/usr/share/runnerdeck").exists():
         fail("uninstalling left files behind")
     print("ok  uninstalling removes the app")
-    print("Linux package smoke test passed")
+    print(f"Linux {package.suffix[1:]} package smoke test passed")
 
 
 if __name__ == "__main__":
