@@ -23,11 +23,23 @@ def changelog_section(changelog: str, version: str) -> str:
     return section
 
 
+def previous_version(changelog: str, version: str) -> str | None:
+    versions = re.findall(r"^## \[(\d[^\]]*)\]", changelog, re.MULTILINE)
+    return next(iter(versions[versions.index(version) + 1:]), None)
+
+
 def release_notes(changelog: str, version: str) -> str:
     tag = f"v{version}"
     # A release page does not resolve links relative to the repository root.
-    section = re.sub(r"\]\((?!https?:)", f"]({REPO_URL}/blob/{tag}/", changelog_section(changelog, version))
-    return f"{section}\n\n{VERIFY.format(tag=tag)}\n"
+    # Anchors and links with a scheme, such as https: or mailto:, stay as they are.
+    section = re.sub(
+        r"\]\((?!#|[A-Za-z][A-Za-z0-9+.-]*:)", f"]({REPO_URL}/blob/{tag}/", changelog_section(changelog, version)
+    )
+    notes = f"{section}\n\n{VERIFY.format(tag=tag)}\n"
+    previous = previous_version(changelog, version)
+    if previous is not None:
+        notes += f"\nFull changelog: {REPO_URL}/compare/v{previous}...{tag}\n"
+    return notes
 
 
 def main() -> None:

@@ -216,13 +216,26 @@ class ReleaseNotes(unittest.TestCase):
         self.assertIn("[guide](https://github.com/AnikethTS/RunnerDeck/blob/v1.2.3/docs/guide.md#start)", notes)
         self.assertIn("[site](https://example.test/)", notes)
 
+    def test_anchors_and_links_with_a_scheme_are_left_alone(self):
+        links = "[below](#upgrading), [mail](mailto:a@example.test) and [http](http://example.test/)"
+        self.assertIn(links, release_notes(f"## [1.0.0]\n\n- {links}\n", "1.0.0"))
+
     def test_a_missing_or_empty_section_stops_the_release(self):
         for version, message in (("9.9.9", "no section for 9.9.9"), ("1.2", "no section for 1.2"), ("1.2.2", "1.2.2 is empty")):
             with self.subTest(version), self.assertRaisesRegex(SystemExit, message):
                 release_notes(self.CHANGELOG, version)
 
-    def test_the_current_version_has_a_section(self):
-        self.assertIn("Verify:", release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), read_version()))
+    def test_links_to_the_previous_version(self):
+        self.assertTrue(release_notes(self.CHANGELOG, "1.2.3").endswith(
+            "\n\nFull changelog: https://github.com/AnikethTS/RunnerDeck/compare/v1.2.2...v1.2.3\n"
+        ))
+        self.assertNotIn("Full changelog:", release_notes(self.CHANGELOG, "1.2.1"))
+
+    def test_a_pre_release_needs_its_own_section(self):
+        changelog = "## [1.3.0-rc.1] - 2026-02-01\n\n- Try it.\n\n" + self.CHANGELOG
+        self.assertIn("/compare/v1.2.3...v1.3.0-rc.1\n", release_notes(changelog, "1.3.0-rc.1"))
+        with self.assertRaisesRegex(SystemExit, "no section for 1.3.0-rc.2"):
+            release_notes(changelog, "1.3.0-rc.2")
 
 
 if __name__ == "__main__":

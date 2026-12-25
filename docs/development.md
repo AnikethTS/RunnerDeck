@@ -87,7 +87,8 @@ leaves the Homebrew tap alone. Run it from the release branch before pushing a t
 
 The release notes are the `CHANGELOG.md` section for the tag, plus how to verify the
 download (`tools/package/release_notes.py`). A dry run uses the version in `VERSION`.
-Either one fails early if that section is missing or empty.
+Either one fails early if that section is missing or empty. The version has to match
+exactly, so a pre-release tag such as `v1.3.0-rc.1` needs its own `## [1.3.0-rc.1]` heading.
 
 The `e2e-real-runner` job registers a real ephemeral runner on Linux, macOS and Windows hosted runners, dispatches `tools/ci/e2e-probe-workflow.yml` onto it, and waits for the job to pass. It needs a dedicated, throwaway test repository containing a copy of `tools/ci/e2e-probe-workflow.yml` at `.github/workflows/runnerdeck-e2e.yml` (copied once by hand, so the token never needs the Workflows permission), a repository variable `E2E_REPO` (`owner/repo`), and a secret `E2E_RUNNER_TOKEN`: a fine-grained token limited to that one repo with Administration, Actions and Contents read/write. Keep that repo private and empty of anything else, since a runner executes its workflows. Without the secret or variable the job fails. Pull requests from forks skip it, because they never receive the secret. Fork pull requests never get the secret.
 
