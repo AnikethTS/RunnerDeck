@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import linux
 import macos
 from common import ROOT, Context, artifact_name, launcher_script, read_version
+from release_notes import release_notes
 
 
 def read_ar(data: bytes) -> dict[str, bytes]:
@@ -188,6 +189,53 @@ class HomebrewFormula(unittest.TestCase):
         text = (ROOT / "packaging" / "macos" / "runnerdeck.rb.in").read_text()
         self.assertIn('inreplace bin/"runnerdeck", "@APP_ROOT@", libexec', text)
         self.assertIn("@APP_ROOT@", (ROOT / "packaging" / "common" / "runnerdeck").read_text())
+
+
+class ReleaseNotes(unittest.TestCase):
+    CHANGELOG = (
+        "# Changelog\n\n## [Unreleased]\n\n- Not yet.\n\n"
+        "## [1.2.3] - 2026-01-02\n\n### Added\n\n- A [guide](docs/guide.md#start) and a [site](https://example.test/).\n\n"
+        "## [1.2.2] - 2026-01-01\n\n"
+        "## [1.2.1] - 2025-12-31\n\n- Older.\n"
+    )
+
+    def test_holds_only_the_section_for_the_version_and_the_verify_paragraph(self):
+        notes = release_notes(self.CHANGELOG, "1.2.3")
+        self.assertTrue(notes.startswith("### Added\n\n- A [guide]"))
+        self.assertNotIn("Not yet.", notes)
+        self.assertNotIn("Older.", notes)
+        self.assertNotIn("## [", notes)
+        self.assertIn("\n\nVerify: `sha256sum -c runnerdeck-v1.2.3.zip.sha256`.", notes)
+        self.assertIn("`docker pull ghcr.io/anikethts/runnerdeck:v1.2.3`", notes)
+
+    def test_the_last_section_runs_to_the_end_of_the_file(self):
+        self.assertTrue(release_notes(self.CHANGELOG, "1.2.1").startswith("- Older.\n\nVerify:"))
+
+    def test_relative_links_point_at_the_tag(self):
+        notes = release_notes(self.CHANGELOG, "1.2.3")
+        self.assertIn("[guide](https://github.com/AnikethTS/RunnerDeck/blob/v1.2.3/docs/guide.md#start)", notes)
+        self.assertIn("[site](https://example.test/)", notes)
+
+    def test_anchors_and_links_with_a_scheme_are_left_alone(self):
+        links = "[below](#upgrading), [mail](mailto:a@example.test) and [http](http://example.test/)"
+        self.assertIn(links, release_notes(f"## [1.0.0]\n\n- {links}\n", "1.0.0"))
+
+    def test_a_missing_or_empty_section_stops_the_release(self):
+        for version, message in (("9.9.9", "no section for 9.9.9"), ("1.2", "no section for 1.2"), ("1.2.2", "1.2.2 is empty")):
+            with self.subTest(version), self.assertRaisesRegex(SystemExit, message):
+                release_notes(self.CHANGELOG, version)
+
+    def test_links_to_the_previous_version(self):
+        self.assertTrue(release_notes(self.CHANGELOG, "1.2.3").endswith(
+            "\n\nFull changelog: https://github.com/AnikethTS/RunnerDeck/compare/v1.2.2...v1.2.3\n"
+        ))
+        self.assertNotIn("Full changelog:", release_notes(self.CHANGELOG, "1.2.1"))
+
+    def test_a_pre_release_needs_its_own_section(self):
+        changelog = "## [1.3.0-rc.1] - 2026-02-01\n\n- Try it.\n\n" + self.CHANGELOG
+        self.assertIn("/compare/v1.2.3...v1.3.0-rc.1\n", release_notes(changelog, "1.3.0-rc.1"))
+        with self.assertRaisesRegex(SystemExit, "no section for 1.3.0-rc.2"):
+            release_notes(changelog, "1.3.0-rc.2")
 
 
 if __name__ == "__main__":

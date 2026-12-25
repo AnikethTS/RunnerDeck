@@ -24,6 +24,7 @@ follows [SemVer](https://semver.org/).
 
 ### Changed
 
+- The GitHub release page shows this changelog's section for the version instead of a generated list of pull request titles, followed by how to verify the download and a link to the full diff. The release and its dry run fail if the section is missing.
 - The git pre-commit hook that ran the PHP checks on every commit is gone, and `composer install` no longer sets `core.hooksPath`. Run `composer run cs`, `stan` and `test` before you push; CI runs them anyway.
 - The docs home page is cleaner and shorter: a refreshed demo image built from the current dashboard screenshots (`tools/site/build-demo.sh`), captioned screenshots, fewer and shorter feature cards, a simpler platform table, and a new Terraform section for the AWS, Google Cloud and Azure modules.
 - **Try Enterprise** in the dashboard header and on the docs site opens the Enterprise page instead of an email. The page has the contact link. The Cloud card on the home page links to it too.

@@ -61,6 +61,14 @@ jobs:
             ./ "$STAGE_DIR/"
           (cd "$(dirname "$STAGE_DIR")" && zip -qr "${GITHUB_WORKSPACE}/runnerdeck-${VERSION}.zip" "$(basename "$STAGE_DIR")")
 
+      # Before any image is pushed, so a tag without a changelog section stops here.
+      - name: Take the release notes from the changelog
+        run: |
+          version="${RELEASE_TAG#v}"
+          # A dry run's tag is made up, so it uses the version about to be tagged.
+          [ "${GITHUB_REF_TYPE}" = tag ] || version="$(cat VERSION)"
+          python3 -B tools/package/release_notes.py "$version" > "${RUNNER_TEMP}/release-notes.md"
+
       - name: Generate the source SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
@@ -221,12 +229,14 @@ jobs:
             cp "$ARM64_ATTESTATION_BUNDLE" "runnerdeck-${RELEASE_TAG}-image-arm64.cdx.json.sigstore.json"
           fi
           cp bin/install.sh install.sh
+          cp "${RUNNER_TEMP}/release-notes.md" release-notes.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-source
           path: |
             install.sh
+            release-notes.md
             runnerdeck-${{ env.RELEASE_TAG }}.zip
             runnerdeck-${{ env.RELEASE_TAG }}.zip.sha256
             runnerdeck-${{ env.RELEASE_TAG }}.zip.sigstore.json
@@ -368,6 +378,7 @@ jobs:
         run: |
           expected=(
             install.sh
+            release-notes.md
             "runnerdeck-${RELEASE_TAG}.zip"
             "runnerdeck-${RELEASE_TAG}.zip.sha256"
             "runnerdeck-${RELEASE_TAG}.cdx.json"
@@ -399,12 +410,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # The notes are the release body, not an asset.
+          mv dist/release-notes.md release-notes.md
           # This job has no checkout, so gh cannot find the repository from a .git folder.
           gh release create "${RELEASE_TAG}" dist/* \
             --repo "${GITHUB_REPOSITORY}" \
             --title "${RELEASE_TAG}" \
-            --generate-notes \
-            --notes "Verify: \`sha256sum -c runnerdeck-${RELEASE_TAG}.zip.sha256\`. Verify build provenance: \`gh attestation verify runnerdeck-${RELEASE_TAG}.zip -o AnikethTS\` (or via the attached .sigstore.json bundle). Container: \`docker pull ghcr.io/anikethts/runnerdeck:${RELEASE_TAG}\`."
+            --notes-file release-notes.md
 
   homebrew-tap:
     name: Update the Homebrew tap
