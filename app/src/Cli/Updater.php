@@ -11,7 +11,7 @@ use RunnerDeck\System\Shell;
 final class Updater
 {
     private const REPO = 'AnikethTS/RunnerDeck';
-    private const METHODS = ['brew', 'deb', 'windows', 'git', 'zip', 'docker', 'unknown'];
+    private const METHODS = ['brew', 'deb', 'rpm', 'windows', 'git', 'zip', 'docker', 'unknown'];
     /** Kept when a release zip is copied over an install.sh folder. */
     private const ZIP_KEEP = ['.env', 'storage', 'runners'];
 
@@ -40,7 +40,7 @@ final class Updater
     }
 
     /**
-     * @param array{windows: bool, docker: bool, git: bool} $facts
+     * @param array{windows: bool, docker: bool, git: bool, rpm?: bool} $facts
      */
     public static function detectMethod(string $root, array $facts, ?string $override = null): string
     {
@@ -52,21 +52,36 @@ final class Updater
             $facts['windows'] => 'windows',
             $facts['docker'] => 'docker',
             str_contains($path, '/Cellar/') || str_contains($path, '/linuxbrew/') => 'brew',
-            str_starts_with($path, '/usr/share/runnerdeck') => 'deb',
+            str_starts_with($path, '/usr/share/runnerdeck') => ($facts['rpm'] ?? false) ? 'rpm' : 'deb',
             $facts['git'] => 'git',
             self::isZipInstall($path) => 'zip',
             default => 'unknown',
         };
     }
 
-    /** @return array{windows: bool, docker: bool, git: bool} */
+    /** @return array{windows: bool, docker: bool, git: bool, rpm: bool} */
     public static function factsFor(string $root): array
     {
         return [
             'windows' => PHP_OS_FAMILY === 'Windows',
             'docker' => is_file('/.dockerenv'),
             'git' => is_dir($root . '/.git'),
+            'rpm' => self::ownedByRpm($root),
         ];
+    }
+
+    /**
+     * Debian and RPM packages both install to /usr/share/runnerdeck, so ask the
+     * package database. A Debian machine that happens to have rpm installed
+     * answers no, because rpm does not own the file.
+     */
+    public static function ownedByRpm(string $root, string $rpm = '/usr/bin/rpm'): bool
+    {
+        if (!str_starts_with(str_replace('\\', '/', $root), '/usr/share/runnerdeck') || !is_file($rpm)) {
+            return false;
+        }
+
+        return Shell::exec([$rpm, '-qf', $root . '/VERSION'], 10)['code'] === 0;
     }
 
     public static function checksumMatches(string $file, string $sums): bool
@@ -86,6 +101,7 @@ final class Updater
     {
         return match ($method) {
             'deb' => ['asset' => "RunnerDeck-{$version}-linux-all.deb", 'sums' => 'SHA256SUMS-linux-all'],
+            'rpm' => ['asset' => "RunnerDeck-{$version}-linux-all.rpm", 'sums' => 'SHA256SUMS-linux-all'],
             'windows' => [
                 'asset' => "RunnerDeck-{$version}-windows-x64-setup.exe",
                 'sums' => 'SHA256SUMS-windows-x64',
@@ -185,6 +201,7 @@ final class Updater
     {
         $package = match ($method) {
             'deb' => 'Debian package',
+            'rpm' => 'RPM package',
             'windows' => 'Windows installer',
             'zip' => 'release zip',
             'brew' => 'Homebrew formula',
@@ -272,6 +289,7 @@ final class Updater
         return match ($method) {
             'brew' => 'Runs: brew upgrade anikethts/runnerdeck/runnerdeck',
             'deb' => "Downloads and checks RunnerDeck-{$latest}-linux-all.deb, then installs it with sudo apt.",
+            'rpm' => "Downloads and checks RunnerDeck-{$latest}-linux-all.rpm, then installs it with sudo dnf.",
             'windows' => 'Downloads and checks the Setup wizard, then opens it.',
             'zip' => 'Downloads and checks the release zip, then copies it over this folder.'
                 . ' Settings, runners, and .env stay.',
@@ -286,7 +304,7 @@ final class Updater
                 . "Release notes: https://github.com/" . self::REPO . "/releases/tag/v{$latest}"
             : "Could not tell how this copy was installed. Download v{$latest} from\n"
                 . "https://github.com/" . self::REPO . "/releases/latest, or set RUNNERDECK_INSTALL_METHOD\n"
-                . 'to one of: brew, deb, windows, git, zip.';
+                . 'to one of: brew, deb, rpm, windows, git, zip.';
     }
 
     private function apply(string $method, string $latest, string $root): int
@@ -315,9 +333,11 @@ final class Updater
             if ($file === null) {
                 return 1;
             }
-            return $method === 'deb'
-                ? $this->tty(['sudo', 'apt-get', 'install', '-y', $file])
-                : $this->tty(self::windowsSetupCommand($file));
+            return match ($method) {
+                'deb' => $this->tty(['sudo', 'apt-get', 'install', '-y', $file]),
+                'rpm' => $this->tty(['sudo', 'dnf', 'install', '-y', $file]),
+                default => $this->tty(self::windowsSetupCommand($file)),
+            };
         } finally {
             $this->removeDir($dir);
         }

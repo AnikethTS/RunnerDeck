@@ -1,6 +1,8 @@
 import gzip
 import io
 import re
+import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -35,6 +37,7 @@ class ArtifactNames(unittest.TestCase):
     def test_follows_the_release_convention(self):
         self.assertEqual("RunnerDeck-1.2.3-windows-x64-setup.exe", artifact_name("1.2.3", "windows-x64", "-setup.exe"))
         self.assertEqual("RunnerDeck-1.2.3-linux-all.deb", artifact_name("1.2.3", "linux-all", ".deb"))
+        self.assertEqual("RunnerDeck-1.2.3-linux-all.rpm", artifact_name("1.2.3", "linux-all", ".rpm"))
 
 
 class DebianPackage(unittest.TestCase):
@@ -98,6 +101,77 @@ class DebianPackage(unittest.TestCase):
         script = launcher_script("/usr/share/runnerdeck").decode()
         self.assertNotIn("@APP_ROOT@", script)
         self.assertIn('APP_ROOT="${RUNNERDECK_APP_ROOT:-/usr/share/runnerdeck}"', script)
+
+
+@unittest.skipUnless(shutil.which("rpmbuild") and shutil.which("rpm"), "rpmbuild and rpm are not installed")
+class RpmPackage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        ctx = Context(out=Path(cls.tmp.name), go="go", version=read_version())
+        cls.rpm = linux.build_rpm(ctx)[0]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def query(self, *args: str) -> str:
+        done = subprocess.run(["rpm", "-qp", *args, str(self.rpm)], capture_output=True, text=True, check=True)
+        return done.stdout
+
+    def test_is_named_like_the_other_linux_package(self):
+        self.assertEqual(f"RunnerDeck-{read_version()}-linux-all.rpm", self.rpm.name)
+
+    def test_describes_a_noarch_package(self):
+        self.assertEqual(
+            f"runnerdeck {read_version()} noarch MIT",
+            self.query("--qf", "%{NAME} %{VERSION} %{ARCH} %{LICENSE}").strip(),
+        )
+
+    def test_needs_the_php_packages_the_app_uses(self):
+        needs = self.query("--requires")
+        for name in ("php-cli >= 8.1", "php-process", "php-pdo", "php-mbstring", "php-curl", "curl", "bash"):
+            self.assertIn(name, needs.splitlines())
+        self.assertIn("gh", self.query("--recommends").split())
+
+    def test_installs_the_same_files_as_the_debian_package(self):
+        files = set(self.query("--list").splitlines())
+        for path in (
+            "/usr/bin/runnerdeck",
+            "/usr/share/runnerdeck/run.sh",
+            "/usr/share/runnerdeck/VERSION",
+            "/usr/share/runnerdeck/app/public/index.php",
+            "/usr/share/runnerdeck/app/bin/runnerdeck.php",
+            "/usr/share/man/man1/runnerdeck.1.gz",
+            "/usr/share/applications/runnerdeck.desktop",
+            "/usr/lib/systemd/user/runnerdeck.service",
+            "/usr/share/icons/hicolor/512x512/apps/runnerdeck.png",
+            "/usr/share/licenses/runnerdeck/LICENSE",
+        ):
+            self.assertIn(path, files)
+        self.assertFalse([f for f in files if "/vendor" in f or "/tests" in f or f.endswith(".env")])
+
+    def test_files_belong_to_root_and_the_launcher_is_executable(self):
+        rows = {
+            row.split()[-1]: row.split()
+            for row in self.query("--qf", "[%{FILEMODES:perms} %{FILEUSERNAME} %{FILEGROUPNAME} %{FILENAMES}\n]").splitlines()
+        }
+        self.assertEqual(["-rwxr-xr-x", "root", "root"], rows["/usr/bin/runnerdeck"][:3])
+        self.assertEqual(["-rwxr-xr-x", "root", "root"], rows["/usr/share/runnerdeck/run.sh"][:3])
+        self.assertEqual("-rw-r--r--", rows["/usr/share/runnerdeck/VERSION"][0])
+
+    def test_has_no_install_scripts(self):
+        scripts = subprocess.run(["rpm", "-qp", "--scripts", str(self.rpm)], capture_output=True, text=True, check=True)
+        self.assertEqual("", scripts.stdout.strip())
+
+    def test_building_twice_gives_the_same_bytes(self):
+        with tempfile.TemporaryDirectory() as other:
+            again = linux.build_rpm(Context(out=Path(other), go="go", version=read_version()))[0]
+            self.assertEqual(self.rpm.read_bytes(), again.read_bytes())
+
+    def test_a_prerelease_version_sorts_before_the_release(self):
+        self.assertEqual("2.6.0~rc1", linux.rpm_version("2.6.0-rc1"))
+        self.assertIn("Version: 2.6.0~rc1\n", linux.spec_file("2.6.0-rc1", [("usr/bin/runnerdeck", b"", 0o755)]))
 
 
 class HomebrewFormula(unittest.TestCase):

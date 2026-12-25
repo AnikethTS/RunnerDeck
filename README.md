@@ -147,6 +147,11 @@ opens in its own window (no browser tab) and keeps running as a small icon in th
 `sudo apt install ./RunnerDeck-<version>-linux-all.deb`. Then start it with `runnerdeck --open`.
 Your settings and runners are stored in `~/.local/share/runnerdeck`.
 
+**On Fedora, RHEL, Rocky or Alma:** download `RunnerDeck-<version>-linux-all.rpm` from the
+same page and run `sudo dnf install ./RunnerDeck-<version>-linux-all.rpm`. On RHEL, Rocky and Alma 9,
+enable a newer PHP first with `sudo dnf module enable php:8.2`. See
+[getting started](docs/getting-started.md#rpm-package-fedora-rhel-rocky-alma).
+
 ## Downloads
 
 [![Total downloads](https://img.shields.io/github/downloads/AnikethTS/RunnerDeck/total?label=all%20releases)](https://github.com/AnikethTS/RunnerDeck/releases)

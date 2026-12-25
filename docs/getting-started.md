@@ -168,11 +168,27 @@ runnerdeck version
 gh release download v2.4.0 --repo AnikethTS/RunnerDeck \
   --pattern 'RunnerDeck-2.4.0-linux-all.deb' \
   --pattern 'SHA256SUMS-linux-all'
-sha256sum -c SHA256SUMS-linux-all
+sha256sum -c --ignore-missing SHA256SUMS-linux-all
 sudo apt-get install -y --allow-downgrades ./RunnerDeck-2.4.0-linux-all.deb
 ```
 
-Settings and runners stay in `~/.local/share/runnerdeck`.
+`SHA256SUMS-linux-all` lists both the Debian package and the RPM, so `--ignore-missing` skips the one you did not download. Settings and runners stay in `~/.local/share/runnerdeck`.
+
+### RPM package (Fedora, RHEL, Rocky, Alma)
+
+The RPM is a single noarch package built from the same files as the Debian one: the same `runnerdeck` command, man page, desktop entry, icons and systemd user unit. It needs PHP 8.1 or newer, which `dnf` pulls in with `php-cli`, `php-curl`, `php-mbstring`, `php-pdo` and `php-process`. It recommends `gh`, which Fedora installs for you. It is tested on Fedora and on Rocky Linux 9.
+
+```bash
+gh release download v2.6.0 --repo AnikethTS/RunnerDeck \
+  --pattern 'RunnerDeck-2.6.0-linux-all.rpm' \
+  --pattern 'SHA256SUMS-linux-all'
+sha256sum -c --ignore-missing SHA256SUMS-linux-all
+gh attestation verify RunnerDeck-2.6.0-linux-all.rpm --repo AnikethTS/RunnerDeck
+sudo dnf install -y ./RunnerDeck-2.6.0-linux-all.rpm
+runnerdeck --open
+```
+
+On RHEL, Rocky and Alma 9, PHP 8.1 or newer is a module stream, so enable one first: `sudo dnf module reset php && sudo dnf module enable php:8.2`. Without it, `dnf` stops with `requires php-cli >= 8.1`. The package is not GPG-signed; the SHA-256 and the build attestation are how you check it. Remove it with `sudo dnf remove runnerdeck`.
 
 ### Homebrew
 
