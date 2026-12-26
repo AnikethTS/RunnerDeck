@@ -1,0 +1,179 @@
+name: Verify release
+
+# Tests what was actually published, not a fixture: it downloads install.sh
+# and the container image from the release and runs them. The release
+# workflow calls it after the release is created. Run it by hand from the
+# Actions tab against any release tag to check it again. A failure never
+# deletes or edits the release; it turns this run red and opens an issue.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag, for example v2.5.0
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v2.5.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Installer · ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-latest }
+          - { name: macOS, os: macos-latest }
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check the tag looks like a release tag
+        run: |
+          case "$TAG" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::'$TAG' is not a release tag such as v2.5.0"; exit 1 ;;
+          esac
+
+      - name: Make sure PHP is installed
+        run: command -v php >/dev/null 2>&1 || brew install php
+
+      - name: Run the published install.sh
+        env:
+          # Signed in, so the installer checks the build attestation too, and
+          # told to refuse to install when it cannot.
+          GH_TOKEN: ${{ github.token }}
+          RUNNERDECK_REQUIRE_ATTESTATION: "1"
+          RUNNERDECK_NO_BANNER: "1"
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          export HOME="${work}/home" RUNNERDECK_DIR="${work}/runnerdeck"
+          mkdir -p "$HOME"
+
+          # The asset from this release, fetched the way a user's one-liner does.
+          # It can take a moment after publishing, so retry a few times.
+          for attempt in 1 2 3 4 5; do
+            if curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/install.sh" -o "${work}/install.sh"; then
+              break
+            fi
+            [ "$attempt" -lt 5 ] || { echo "::error::install.sh is not attached to ${TAG}"; exit 1; }
+            sleep 10
+          done
+
+          # install.sh installs the latest release. Normally that is this one.
+          latest="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
+          if [ "$latest" != "$TAG" ]; then
+            echo "::warning::${TAG} is not the latest release (${latest} is), so the installer will install ${latest}."
+          fi
+
+          sh "${work}/install.sh"
+
+          shown="$("${RUNNERDECK_DIR}/runnerdeck" --version)"
+          if [ "$shown" != "RunnerDeck ${latest#v}" ]; then
+            echo "::error::runnerdeck --version printed '${shown}', expected 'RunnerDeck ${latest#v}'"
+            exit 1
+          fi
+          echo "ok  ${shown}"
+          "${HOME}/.local/bin/runnerdeck" --version >/dev/null
+          echo "ok  the runnerdeck command was linked into ~/.local/bin"
+
+  image:
+    name: Image · ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-latest }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    env:
+      TAG: ${{ inputs.tag }}
+      IMAGE: ghcr.io/anikethts/runnerdeck
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - name: Check the tag looks like a release tag
+        run: |
+          case "$TAG" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::'$TAG' is not a release tag such as v2.5.0"; exit 1 ;;
+          esac
+
+      - name: Pull the published image
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if docker pull "${IMAGE}:${TAG}"; then
+              break
+            fi
+            [ "$attempt" -lt 5 ] || { echo "::error::could not pull ${IMAGE}:${TAG}"; exit 1; }
+            sleep 10
+          done
+          got="$(docker image inspect --format '{{.Architecture}}' "${IMAGE}:${TAG}")"
+          [ "$got" = "$ARCH" ] || { echo "::error::pulled a ${got} image on ${ARCH}"; exit 1; }
+          version="$(docker run --rm --entrypoint cat "${IMAGE}:${TAG}" /app/VERSION)"
+          [ "$version" = "${TAG#v}" ] || { echo "::error::the image holds version ${version}, expected ${TAG#v}"; exit 1; }
+          echo "ok  ${IMAGE}:${TAG} is ${got}, version ${version}"
+
+      - name: Start it and ask for /health.php
+        run: |
+          set -euo pipefail
+          data="$(mktemp -d)"
+          sudo chown 1000:1000 "$data"
+          docker run -d --name runnerdeck-published \
+            --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp \
+            -v "${data}:/data" -p 127.0.0.1:8090:8090 \
+            -e RUNNERDECK_ORG=release-check \
+            -e RUNNERDECK_AUTH_TOTP_SECRET=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ \
+            "${IMAGE}:${TAG}"
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8090/health.php >/dev/null 2>&1; then
+              echo "ok  /health.php answers"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::the published image never answered /health.php"
+          docker logs runnerdeck-published || true
+          exit 1
+
+      - name: Clean up
+        if: always()
+        run: docker rm -f runnerdeck-published >/dev/null 2>&1 || true
+
+  alert:
+    name: Alert · open an issue
+    needs: [installer, image]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open an issue, once per release
+        run: |
+          set -euo pipefail
+          title="Release ${TAG} failed its post-publish check"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')"
+          body="The published release ${TAG} failed the check that installs it and starts its image: ${RUN_URL}
+
+          The release itself was left as it is. Look at which job failed (the installer on Linux or macOS, or the amd64 or arm64 image), fix it, and publish a patch release if users are affected. Run the **Verify release** workflow from the Actions tab to check again."
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Failed again: ${RUN_URL}"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
