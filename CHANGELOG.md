@@ -8,6 +8,8 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- After each release is published, a new check installs it the way a user would: it runs the release's own `install.sh` on Linux and macOS (build attestation required) and pulls and starts the container image on amd64 and arm64. A failure leaves the release alone and opens an issue. The same check can be run by hand from **Actions → Verify release**.
+
 - An [`ADOPTERS.md`](ADOPTERS.md) list of who runs RunnerDeck, an issue form to add yourself (or a one-row pull request), and a link from the README. Entries are only added by the people who use it, and can be removed on request.
 
 - Releases now attach an RPM, `RunnerDeck-<version>-linux-all.rpm`, for Fedora, RHEL, Rocky and Alma, with the same launcher, man page, desktop entry and systemd user unit as the Debian package. It is built reproducibly, tested by installing and removing it in Fedora (and checked on Rocky Linux 9), listed in `SHA256SUMS-linux-all` and covered by the build attestation. `runnerdeck update` recognises an RPM install and updates it with `sudo dnf install`. See [getting started](docs/getting-started.md#rpm-package-fedora-rhel-rocky-alma).

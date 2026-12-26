@@ -418,6 +418,20 @@ jobs:
             --title "${RELEASE_TAG}" \
             --notes-file release-notes.md
 
+  # Tests what was just published: installs it with the release's own
+  # install.sh and starts its image on amd64 and arm64. A failure leaves the
+  # release alone, turns this run red and opens an issue.
+  verify-published:
+    name: Check the published release
+    if: github.ref_type == 'tag'
+    needs: publish
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/verify-release.yml
+    with:
+      tag: ${{ github.ref_name }}
+
   homebrew-tap:
     name: Update the Homebrew tap
     if: github.ref_type == 'tag'
