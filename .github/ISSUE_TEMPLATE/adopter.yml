@@ -1,0 +1,70 @@
+name: Add me to the adopters list
+description: Tell us you use RunnerDeck. A maintainer adds a row to ADOPTERS.md for you.
+title: "Adopter: "
+labels: [adopters]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. Your answers become one row in [ADOPTERS.md](https://github.com/AnikethTS/RunnerDeck/blob/main/ADOPTERS.md).
+        Everything except the name and platform is optional. Please keep email addresses and
+        internal hostnames out of this form: it is public.
+
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: A person, a team or a company, as you want it to read on the list.
+    validations:
+      required: true
+
+  - type: input
+    id: link
+    attributes:
+      label: Link (optional)
+      description: A website or GitHub profile to link your name to.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where do you run it?
+      multiple: true
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Docker
+        - AWS EC2
+        - Google Cloud
+        - Azure
+        - Something else
+    validations:
+      required: true
+
+  - type: input
+    id: runners
+    attributes:
+      label: How many runners? (optional)
+      description: A rough number is fine, for example "6" or "about 20".
+
+  - type: input
+    id: since
+    attributes:
+      label: Using it since (optional)
+      description: A month and year, for example "March 2026".
+
+  - type: textarea
+    id: quote
+    attributes:
+      label: In your words (optional)
+      description: One or two sentences about what it does for you. We publish exactly what you write here.
+
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Before you send
+      options:
+        - label: I use RunnerDeck myself, or I speak for the team that does.
+          required: true
+        - label: I am happy for this to be shown publicly in ADOPTERS.md. I can ask to have it removed at any time.
+          required: true

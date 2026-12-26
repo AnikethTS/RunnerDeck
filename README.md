@@ -273,6 +273,12 @@ Curious exactly how any of that works under the hood? See
 [![Windows](https://img.shields.io/badge/Windows-native-0078D6)](docs/getting-started.md#platform-support)
 [![macOS](https://img.shields.io/badge/macOS-native-000000?logo=apple&logoColor=white)](docs/getting-started.md#platform-support)
 
+## Who uses it
+
+RunnerDeck sends no telemetry, so the only way to know who runs it is for you to say so.
+The [adopters list](ADOPTERS.md) is people and teams who did. Using it?
+[Add yourself](https://github.com/AnikethTS/RunnerDeck/issues/new?template=adopter.yml) in a couple of minutes.
+
 ## Contributors
 
 <a href="https://github.com/AnikethTS/RunnerDeck/graphs/contributors">
