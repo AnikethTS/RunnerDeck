@@ -8,6 +8,8 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- A [`MAINTAINERS.md`](MAINTAINERS.md) guide: what maintainers do, how to become one, and the release steps in order. `.github/CODEOWNERS` now lists the safety-critical code, workflows and packaging by path, and `CONTRIBUTING.md` links to the guide.
+
 - After each release is published, a new check installs it the way a user would: it runs the release's own `install.sh` on Linux and macOS (build attestation required) and pulls and starts the container image on amd64 and arm64. A failure leaves the release alone and opens an issue. The same check can be run by hand from **Actions → Verify release**.
 
 - An [`ADOPTERS.md`](ADOPTERS.md) list of who runs RunnerDeck, an issue form to add yourself (or a one-row pull request), and a link from the README. Entries are only added by the people who use it, and can be removed on request.

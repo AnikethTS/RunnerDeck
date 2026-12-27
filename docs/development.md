@@ -84,6 +84,7 @@ archive, image, scan, Windows installer and Debian package and hands them to the
 publish job, which checks that every asset arrived. It builds under the made-up tag
 `v0.0.0-dryrun` and pushes no image, creates no attestation or release, and
 leaves the Homebrew tap alone. Run it from the release branch before pushing a tag.
+The step-by-step release checklist is in [MAINTAINERS.md](../MAINTAINERS.md#cutting-a-release).
 
 The release notes are the `CHANGELOG.md` section for the tag, plus how to verify the
 download (`tools/package/release_notes.py`). A dry run uses the version in `VERSION`.
