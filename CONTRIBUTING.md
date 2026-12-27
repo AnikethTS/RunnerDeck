@@ -98,6 +98,12 @@ and you're accountable for what you submit.** Specifically:
   dependencies. See [Scope](#scope) above; out-of-scope changes get sent
   back regardless of how they were written.
 
+## Maintainers
+
+[MAINTAINERS.md](MAINTAINERS.md) says what maintainers do, how to become one and
+how a release is cut. `.github/CODEOWNERS` decides who GitHub asks to review
+which paths.
+
 ## Code of conduct
 
 Be respectful, assume good faith, and keep disagreements about the code, not

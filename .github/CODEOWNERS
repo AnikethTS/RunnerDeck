@@ -1,1 +1,26 @@
-* @AnikethTS
+# GitHub asks the owners below to review any pull request that touches a path.
+# The last matching line wins. Add a maintainer after their name for the paths
+# they look after; see MAINTAINERS.md.
+
+# Everything not listed below.
+*                       @AnikethTS
+
+# Code that starts, stops and deletes runners, and the login gate.
+/app/src/Pool/          @AnikethTS
+/app/src/System/        @AnikethTS
+/app/src/Security/       @AnikethTS
+/app/src/Lifecycle/      @AnikethTS
+
+# Workflows, the installer and the packaging: they run with write access or
+# reach users' machines.
+/.github/               @AnikethTS
+/bin/install.sh         @AnikethTS
+/tools/package/         @AnikethTS
+/packaging/             @AnikethTS
+/desktop/               @AnikethTS
+/Dockerfile             @AnikethTS
+
+# The release notes and the security policy.
+/CHANGELOG.md           @AnikethTS
+/SECURITY.md            @AnikethTS
+/MAINTAINERS.md         @AnikethTS
