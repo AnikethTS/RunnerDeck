@@ -8,6 +8,8 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
+- A weekly and on-demand soak test (`.github/workflows/soak.yml` and `tools/ci/soak.sh`) runs RunnerDeck on PHP 8.1 and 8.5 with fake runners against PHP's built-in server, drives the dashboard, API, and live-log SSE stream at a steady rate, records RSS memory, open file descriptors, history database size (including `-wal` and `-shm`), and `samples` row count, and fails when growth exceeds the thresholds. The results and thresholds are written to the run summary, CSV samples and server logs are uploaded as artifacts, and a failed weekly run opens or comments on a tracking issue.
+
 - A [`MAINTAINERS.md`](MAINTAINERS.md) guide: what maintainers do, how to become one, and the release steps in order. `.github/CODEOWNERS` now lists the safety-critical code, workflows and packaging by path, and `CONTRIBUTING.md` links to the guide.
 
 - After each release is published, a new check installs it the way a user would: it runs the release's own `install.sh` on Linux and macOS (build attestation required) and pulls and starts the container image on amd64 and arm64. A failure leaves the release alone and opens an issue. The same check can be run by hand from **Actions → Verify release**.

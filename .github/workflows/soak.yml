@@ -1,0 +1,89 @@
+name: Soak test
+
+# Unit and e2e tests check behavior, not leaks over time. This runs RunnerDeck
+# with fake runners for a few hours, drives the dashboard, API, and live-log
+# stream at a steady rate, and fails if memory, open file descriptors, or the
+# history database keep growing.
+on:
+  schedule:
+    - cron: "23 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      duration_minutes:
+        description: "How long to run the soak loop (minutes)"
+        required: false
+        type: number
+        default: 180
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  soak:
+    name: Soak · Built-in server (PHP ${{ matrix.php-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ["8.1", "8.5.14"]
+    env:
+      SOAK_DURATION_MINUTES: ${{ inputs.duration_minutes || 180 }}
+      SOAK_MAX_RSS_GROWTH_KB: "25600"
+      SOAK_MAX_FD_GROWTH: "10"
+      SOAK_MAX_DB_GROWTH_BYTES: "1048576"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: curl, json, mbstring, pdo_sqlite
+
+      - name: Run soak test
+        env:
+          SOAK_OUT_DIR: ${{ runner.temp }}/soak-results
+        run: bash tools/ci/soak.sh
+
+      - name: Upload soak artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: soak-results-php-${{ matrix.php-version }}
+          path: |
+            ${{ runner.temp }}/soak-results/soak-samples.csv
+            ${{ runner.temp }}/soak-results/php-server.log
+          if-no-files-found: warn
+
+  alert:
+    name: Alert · open an issue
+    needs: [soak]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open an issue on scheduled failure
+        run: |
+          set -euo pipefail
+          title="Weekly soak test failed"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')"
+          body="The scheduled soak test failed: ${RUN_URL}
+
+          Check the run summary and uploaded \`soak-samples.csv\` / \`php-server.log\` artifacts for the PHP version that failed."
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Failed again: ${RUN_URL}"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
