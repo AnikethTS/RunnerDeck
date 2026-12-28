@@ -170,25 +170,43 @@ exercise_cycle() {
   hit_url "/api.php?action=system"
   hit_url "/api.php?action=log&runner=runner-1"
 
-  # Exercise the live-log SSE stream and ensure disconnects release resources.
+  # Exercise the live-log SSE stream and ensure it returns HTTP 200 with bytes
+  # before accepting curl's timeout exit code (28) on disconnect.
   if [ "$sse_s" -gt 0 ]; then
     requests=$((requests + 1))
-    local sse_rc=0
-    curl -fsSN --max-time "$sse_s" "${base_url}/log_stream.php?runner=runner-1" -o /dev/null 2>/dev/null || sse_rc=$?
-    # Exit code 28 is curl's expected timeout after reading the stream.
-    if [ "$sse_rc" -ne 0 ] && [ "$sse_rc" -ne 28 ]; then
+    local sse_rc=0 sse_code="000" sse_body="${scratch}/sse.body"
+    sse_code="$(curl -fsSN --max-time "$sse_s" -o "$sse_body" -w '%{http_code}' "${base_url}/log_stream.php?runner=runner-1" 2>/dev/null)" || sse_rc=$?
+    if { [ "$sse_rc" -ne 0 ] && [ "$sse_rc" -ne 28 ]; } || [ "$sse_code" != "200" ] || [ ! -s "$sse_body" ]; then
       errors=$((errors + 1))
-      echo "soak: error sse rc=${sse_rc} /log_stream.php?runner=runner-1" >&2
+      echo "soak: error sse rc=${sse_rc} http=${sse_code} bytes=$(wc -c < "$sse_body" 2>/dev/null | tr -d '[:space:]' || echo 0) /log_stream.php?runner=runner-1" >&2
     fi
+    rm -f "$sse_body"
   fi
 }
 
+median_of() {
+  printf '%s\n' "$@" | sort -n | awk '{ a[NR] = $1 } END { print a[int((NR + 1) / 2)] }'
+}
+
+rss_samples=()
+fd_samples=()
+peak_rss=0
+peak_fds=0
+peak_db=0
+last_db=0
+
 record_sample() {
-  local elapsed_s="$1"
-  last_rss="$(measure_rss_kb)"
-  last_fds="$(measure_open_fds)"
-  last_db="$(measure_db_bytes)"
-  printf '%d,%d,%d,%d,%d,%d\n' "$elapsed_s" "$last_rss" "$last_fds" "$last_db" "$requests" "$errors" >> "$csv_file"
+  local elapsed_s="$1" rss fds db
+  rss="$(measure_rss_kb)"
+  fds="$(measure_open_fds)"
+  db="$(measure_db_bytes)"
+  rss_samples+=("$rss")
+  fd_samples+=("$fds")
+  last_db="$db"
+  [ "$rss" -gt "$peak_rss" ] && peak_rss="$rss"
+  [ "$fds" -gt "$peak_fds" ] && peak_fds="$fds"
+  [ "$db" -gt "$peak_db" ] && peak_db="$db"
+  printf '%d,%d,%d,%d,%d,%d\n' "$elapsed_s" "$rss" "$fds" "$db" "$requests" "$errors" >> "$csv_file"
 }
 
 seed_runners
@@ -212,19 +230,10 @@ start_ts="$(date +%s)"
 duration_s=$((duration_min * 60))
 end_ts=$((start_ts + duration_s))
 
-last_rss=0
-last_fds=0
-last_db=0
 record_sample 0
-
-base_rss="$last_rss"
-base_fds="$last_fds"
 base_db="$last_db"
-peak_rss="$last_rss"
-peak_fds="$last_fds"
-peak_db="$last_db"
 
-echo "soak: baseline rss=${base_rss}KB fds=${base_fds} db=${base_db}B; running for ${duration_min}m"
+echo "soak: initial rss=${rss_samples[0]}KB fds=${fd_samples[0]} db=${base_db}B; running for ${duration_min}m"
 
 loop_n=0
 while [ "$(date +%s)" -lt "$end_ts" ]; do
@@ -235,9 +244,6 @@ while [ "$(date +%s)" -lt "$end_ts" ]; do
   if [ $((loop_n % sample_every)) -eq 0 ]; then
     elapsed=$(($(date +%s) - start_ts))
     record_sample "$elapsed"
-    [ "$last_rss" -gt "$peak_rss" ] && peak_rss="$last_rss"
-    [ "$last_fds" -gt "$peak_fds" ] && peak_fds="$last_fds"
-    [ "$last_db" -gt "$peak_db" ] && peak_db="$last_db"
   fi
 
   if [ "$interval_s" -gt 0 ]; then
@@ -247,12 +253,23 @@ done
 
 elapsed=$(($(date +%s) - start_ts))
 record_sample "$elapsed"
-[ "$last_rss" -gt "$peak_rss" ] && peak_rss="$last_rss"
-[ "$last_fds" -gt "$peak_fds" ] && peak_fds="$last_fds"
-[ "$last_db" -gt "$peak_db" ] && peak_db="$last_db"
 
-rss_growth_kb=$((last_rss - base_rss))
-fd_growth=$((last_fds - base_fds))
+# Compare medians of the first and last windows (up to 3 samples each) so a
+# single GC spike or late worker warm-up does not dominate the delta.
+win=3
+n_samples="${#rss_samples[@]}"
+if [ "$n_samples" -lt "$win" ]; then
+  win="$n_samples"
+fi
+tail_start=$((n_samples - win))
+
+base_rss="$(median_of "${rss_samples[@]:0:win}")"
+final_rss="$(median_of "${rss_samples[@]:tail_start:win}")"
+base_fds="$(median_of "${fd_samples[@]:0:win}")"
+final_fds="$(median_of "${fd_samples[@]:tail_start:win}")"
+
+rss_growth_kb=$((final_rss - base_rss))
+fd_growth=$((final_fds - base_fds))
 
 result="PASS"
 reasons=()
@@ -278,11 +295,12 @@ summary="$(cat <<EOF
 
 - **Duration:** ${elapsed}s (target: ${duration_min}m)
 - **Requests:** ${requests} (errors: ${errors})
+- **Samples:** ${n_samples} (baseline/final median window: ${win})
 
 | Metric | Baseline | Final | Peak | Delta | Threshold |
 |---|---:|---:|---:|---:|---:|
-| RSS (KB) | ${base_rss} | ${last_rss} | ${peak_rss} | ${rss_growth_kb} | <= ${max_rss_growth_kb} growth |
-| Open FDs | ${base_fds} | ${last_fds} | ${peak_fds} | ${fd_growth} | <= ${max_fd_growth} growth |
+| RSS (KB) | ${base_rss} | ${final_rss} | ${peak_rss} | ${rss_growth_kb} | <= ${max_rss_growth_kb} growth |
+| Open FDs | ${base_fds} | ${final_fds} | ${peak_fds} | ${fd_growth} | <= ${max_fd_growth} growth |
 | History DB (B) | ${base_db} | ${last_db} | ${peak_db} | $((last_db - base_db)) | <= ${max_db_bytes} total |
 EOF
 )"
