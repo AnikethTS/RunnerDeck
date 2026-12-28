@@ -15,7 +15,7 @@ port="${SOAK_PORT:-8090}"
 sse_s="${SOAK_SSE_SECONDS:-3}"
 max_rss_growth_kb="${SOAK_MAX_RSS_GROWTH_KB:-25600}"
 max_fd_growth="${SOAK_MAX_FD_GROWTH:-10}"
-max_db_bytes="${SOAK_MAX_DB_BYTES:-5242880}"
+max_db_growth_bytes="${SOAK_MAX_DB_GROWTH_BYTES:-1048576}"
 out_dir="${SOAK_OUT_DIR:-}"
 
 require_int() {
@@ -34,7 +34,7 @@ require_int SOAK_PORT "$port"
 require_int SOAK_SSE_SECONDS "$sse_s"
 require_int SOAK_MAX_RSS_GROWTH_KB "$max_rss_growth_kb"
 require_int SOAK_MAX_FD_GROWTH "$max_fd_growth"
-require_int SOAK_MAX_DB_BYTES "$max_db_bytes"
+require_int SOAK_MAX_DB_GROWTH_BYTES "$max_db_growth_bytes"
 
 if [ "$sample_every" -lt 1 ]; then
   echo "soak: SOAK_SAMPLE_EVERY must be >= 1" >&2
@@ -57,7 +57,6 @@ server_pid=""
 export RUNNERDECK_POOL_DIR="$pool_dir"
 export RUNNERDECK_SETTINGS_FILE="${scratch}/storage/settings.json"
 export RUNNERDECK_HISTORY_FILE="$db_file"
-export RUNNERDECK_LOG_FILE="${scratch}/storage/runnerdeck.log"
 export RUNNERDECK_SCOPE="repo"
 export RUNNERDECK_REPO="acme/widgets"
 export PHP_CLI_SERVER_WORKERS=4
@@ -138,8 +137,28 @@ measure_open_fds() {
 }
 
 measure_db_bytes() {
+  local total=0 f size
+  for f in "$db_file" "${db_file}-wal" "${db_file}-shm"; do
+    if [ -f "$f" ]; then
+      size="$(wc -c < "$f" | tr -d '[:space:]')"
+      total=$((total + ${size:-0}))
+    fi
+  done
+  echo "$total"
+}
+
+measure_db_rows() {
   if [ -f "$db_file" ]; then
-    wc -c < "$db_file" | tr -d '[:space:]'
+    # shellcheck disable=SC2016
+    php -r '
+      try {
+        $pdo = new PDO("sqlite:" . $argv[1]);
+        $r = $pdo->query("SELECT COUNT(*) FROM samples");
+        echo $r === false ? 0 : (int) $r->fetchColumn();
+      } catch (Throwable) {
+        echo 0;
+      }
+    ' -- "$db_file" 2>/dev/null || echo 0
   else
     echo 0
   fi
@@ -193,20 +212,25 @@ fd_samples=()
 peak_rss=0
 peak_fds=0
 peak_db=0
+peak_rows=0
 last_db=0
+last_rows=0
 
 record_sample() {
-  local elapsed_s="$1" rss fds db
+  local elapsed_s="$1" rss fds db rows
   rss="$(measure_rss_kb)"
   fds="$(measure_open_fds)"
   db="$(measure_db_bytes)"
+  rows="$(measure_db_rows)"
   rss_samples+=("$rss")
   fd_samples+=("$fds")
   last_db="$db"
+  last_rows="$rows"
   [ "$rss" -gt "$peak_rss" ] && peak_rss="$rss"
   [ "$fds" -gt "$peak_fds" ] && peak_fds="$fds"
   [ "$db" -gt "$peak_db" ] && peak_db="$db"
-  printf '%d,%d,%d,%d,%d,%d\n' "$elapsed_s" "$rss" "$fds" "$db" "$requests" "$errors" >> "$csv_file"
+  [ "$rows" -gt "$peak_rows" ] && peak_rows="$rows"
+  printf '%d,%d,%d,%d,%d,%d,%d\n' "$elapsed_s" "$rss" "$fds" "$db" "$rows" "$requests" "$errors" >> "$csv_file"
 }
 
 seed_runners
@@ -225,15 +249,16 @@ while [ "$(date +%s)" -lt "$warmup_end" ]; do
   sleep 1
 done
 
-printf 'elapsed_s,rss_kb,open_fds,db_bytes,requests,errors\n' > "$csv_file"
+printf 'elapsed_s,rss_kb,open_fds,db_bytes,db_rows,requests,errors\n' > "$csv_file"
 start_ts="$(date +%s)"
 duration_s=$((duration_min * 60))
 end_ts=$((start_ts + duration_s))
 
 record_sample 0
 base_db="$last_db"
+base_rows="$last_rows"
 
-echo "soak: initial rss=${rss_samples[0]}KB fds=${fd_samples[0]} db=${base_db}B; running for ${duration_min}m"
+echo "soak: initial rss=${rss_samples[0]}KB fds=${fd_samples[0]} db=${base_db}B rows=${base_rows}; running for ${duration_min}m"
 
 loop_n=0
 while [ "$(date +%s)" -lt "$end_ts" ]; do
@@ -270,6 +295,8 @@ final_fds="$(median_of "${fd_samples[@]:tail_start:win}")"
 
 rss_growth_kb=$((final_rss - base_rss))
 fd_growth=$((final_fds - base_fds))
+db_growth_bytes=$((last_db - base_db))
+rows_growth=$((last_rows - base_rows))
 
 result="PASS"
 reasons=()
@@ -281,9 +308,9 @@ if [ "$fd_growth" -gt "$max_fd_growth" ]; then
   result="FAIL"
   reasons+=("open FD growth ${fd_growth} exceeded threshold ${max_fd_growth}")
 fi
-if [ "$last_db" -gt "$max_db_bytes" ]; then
+if [ "$db_growth_bytes" -gt "$max_db_growth_bytes" ]; then
   result="FAIL"
-  reasons+=("history DB size ${last_db} B exceeded threshold ${max_db_bytes} B")
+  reasons+=("history DB growth ${db_growth_bytes} B exceeded threshold ${max_db_growth_bytes} B")
 fi
 if [ "$errors" -gt 0 ]; then
   result="FAIL"
@@ -301,7 +328,8 @@ summary="$(cat <<EOF
 |---|---:|---:|---:|---:|---:|
 | RSS (KB) | ${base_rss} | ${final_rss} | ${peak_rss} | ${rss_growth_kb} | <= ${max_rss_growth_kb} growth |
 | Open FDs | ${base_fds} | ${final_fds} | ${peak_fds} | ${fd_growth} | <= ${max_fd_growth} growth |
-| History DB (B) | ${base_db} | ${last_db} | ${peak_db} | $((last_db - base_db)) | <= ${max_db_bytes} total |
+| History DB (B, incl. WAL/SHM) | ${base_db} | ${last_db} | ${peak_db} | ${db_growth_bytes} | <= ${max_db_growth_bytes} growth |
+| History rows | ${base_rows} | ${last_rows} | ${peak_rows} | ${rows_growth} | informational |
 EOF
 )"
 

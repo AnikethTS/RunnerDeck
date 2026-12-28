@@ -77,22 +77,6 @@ settings against it, so a CVE disclosed after a release still shows up. A
 fixable HIGH or CRITICAL finding fails the run, and the run summary lists the
 image digest and the findings. It can also be started from the Actions tab.
 
-**Soak test** (`.github/workflows/soak.yml`) runs every Sunday and on demand
-from **Actions → Soak test → Run workflow** (with an optional
-`duration_minutes` input, default `180`). It executes `tools/ci/soak.sh` on
-`ubuntu-latest` with fake runners and no GitHub credentials, drives the
-dashboard, API, and live-log SSE stream (`log_stream.php`) at a steady rate,
-and records RSS memory, open file descriptors, and the SQLite history database
-size to `soak-samples.csv` (uploaded as an artifact). The run summary shows
-the baseline, final, peak, delta, and threshold for each metric. Default
-thresholds fail the run if RSS grows by more than 25 MB (`25600` KB), open FDs
-grow by more than `10`, the history DB exceeds 5 MB (`5242880` bytes), or any
-HTTP/SSE request errors. Run a quick check locally on Linux with:
-
-```bash
-SOAK_DURATION_MINUTES=2 bash tools/ci/soak.sh
-```
-
 The same workflow has a **dry run**. It starts from **Actions → Release → Run
 workflow** and on any pull request that changes the workflow, the `Dockerfile`,
 `bin/install.sh`, `tools/package/`, `packaging/` or `desktop/`. It builds the
@@ -119,6 +103,25 @@ download with "checksum mismatch", fails this check. A failure never deletes or 
 the release. It turns the run red and opens an issue called "Release vX failed its
 post-publish check" (a second failure comments on that issue). To check a release
 again, run **Actions → Verify release → Run workflow** with its tag.
+
+**Soak test** (`.github/workflows/soak.yml`) runs every Sunday on PHP 8.1 and
+8.5 and on demand from **Actions → Soak test → Run workflow** (with an optional
+`duration_minutes` input, default `180`). It executes `tools/ci/soak.sh` on
+`ubuntu-latest` with fake runners and no GitHub credentials, drives the
+dashboard, API, and live-log SSE stream (`log_stream.php`) at a steady rate,
+and records RSS memory, open file descriptors, the SQLite history database size
+(including `-wal` and `-shm` files), and the `samples` row count to
+`soak-samples.csv` (uploaded as an artifact per PHP version). The run summary
+shows the baseline, final, peak, delta, and threshold for each metric. Default
+thresholds fail the run if RSS grows by more than 25 MB (`25600` KB), open FDs
+grow by more than `10`, the history DB grows by more than 1 MB (`1048576`
+bytes), or any HTTP/SSE request errors. A failed scheduled run opens (or
+comments on) a "Weekly soak test failed" issue. Run a quick check locally on
+Linux with:
+
+```bash
+SOAK_DURATION_MINUTES=2 bash tools/ci/soak.sh
+```
 
 The `e2e-real-runner` job registers a real ephemeral runner on Linux, macOS and Windows hosted runners, dispatches `tools/ci/e2e-probe-workflow.yml` onto it, and waits for the job to pass. It needs a dedicated, throwaway test repository containing a copy of `tools/ci/e2e-probe-workflow.yml` at `.github/workflows/runnerdeck-e2e.yml` (copied once by hand, so the token never needs the Workflows permission), a repository variable `E2E_REPO` (`owner/repo`), and a secret `E2E_RUNNER_TOKEN`: a fine-grained token limited to that one repo with Administration, Actions and Contents read/write. Keep that repo private and empty of anything else, since a runner executes its workflows. Without the secret or variable the job fails. Pull requests from forks skip it, because they never receive the secret. Fork pull requests never get the secret.
 
