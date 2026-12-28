@@ -77,6 +77,22 @@ settings against it, so a CVE disclosed after a release still shows up. A
 fixable HIGH or CRITICAL finding fails the run, and the run summary lists the
 image digest and the findings. It can also be started from the Actions tab.
 
+**Soak test** (`.github/workflows/soak.yml`) runs every Sunday and on demand
+from **Actions → Soak test → Run workflow** (with an optional
+`duration_minutes` input, default `180`). It executes `tools/ci/soak.sh` on
+`ubuntu-latest` with fake runners and no GitHub credentials, drives the
+dashboard, API, and live-log SSE stream (`log_stream.php`) at a steady rate,
+and records RSS memory, open file descriptors, and the SQLite history database
+size to `soak-samples.csv` (uploaded as an artifact). The run summary shows
+the baseline, final, peak, delta, and threshold for each metric. Default
+thresholds fail the run if RSS grows by more than 25 MB (`25600` KB), open FDs
+grow by more than `10`, the history DB exceeds 5 MB (`5242880` bytes), or any
+HTTP/SSE request errors. Run a quick check locally on Linux with:
+
+```bash
+SOAK_DURATION_MINUTES=2 bash tools/ci/soak.sh
+```
+
 The same workflow has a **dry run**. It starts from **Actions → Release → Run
 workflow** and on any pull request that changes the workflow, the `Dockerfile`,
 `bin/install.sh`, `tools/package/`, `packaging/` or `desktop/`. It builds the
