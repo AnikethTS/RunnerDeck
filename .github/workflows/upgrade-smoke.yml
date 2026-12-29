@@ -1,0 +1,57 @@
+name: Upgrade smoke test
+
+# `update-smoke` checks that `runnerdeck update` installs a newer package. This
+# checks that settings, runner slots, and SQLite history created by the
+# previous release still work in the CLI, dashboard, and API after upgrading.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/src/Configuration/**"
+      - "app/src/Telemetry/**"
+      - "app/src/Pool/RunnerPool.php"
+      - "app/src/Pool/PoolLayout.php"
+      - "app/src/Backup/**"
+      - "tools/ci/upgrade-smoke.sh"
+      - ".github/workflows/upgrade-smoke.yml"
+  schedule:
+    - cron: "37 4 * * *"
+  workflow_dispatch:
+    inputs:
+      from_tag:
+        description: "Previous release tag to upgrade from (defaults to latest v* tag)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  upgrade:
+    name: Upgrade · Previous release (PHP ${{ matrix.php-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ["8.1", "8.5.14"]
+    env:
+      UPGRADE_FROM_TAG: ${{ inputs.from_tag || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: curl, json, mbstring, pdo_sqlite
+
+      - name: Run upgrade smoke test
+        run: bash tools/ci/upgrade-smoke.sh
