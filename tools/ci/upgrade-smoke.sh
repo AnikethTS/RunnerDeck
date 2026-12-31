@@ -25,7 +25,7 @@ for cmd in git php curl jq; do
 done
 
 if [ -z "$from_tag" ]; then
-  from_tag="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+  from_tag="$(git tag --list 'v*' --sort=-v:refname | { grep -v -- '-' || true; } | head -n 1)"
 fi
 [ -n "$from_tag" ] || fail "could not find a previous v* release tag"
 git rev-parse --verify "refs/tags/${from_tag}" >/dev/null 2>&1 || fail "tag not found: ${from_tag}"
@@ -78,15 +78,20 @@ start_server() {
   fail "server at ${docroot} never answered /health.php"
 }
 
-history_rows() {
+history_snapshot() {
   # shellcheck disable=SC2016
   php -r '
     try {
       $pdo = new PDO("sqlite:" . $argv[1]);
-      $r = $pdo->query("SELECT COUNT(*) FROM samples");
-      echo $r === false ? 0 : (int) $r->fetchColumn();
+      $r = $pdo->query("SELECT COUNT(*), COALESCE(MIN(ts), 0) FROM samples");
+      if ($r === false) {
+        echo "0 0";
+      } else {
+        [$count, $minTs] = $r->fetch(PDO::FETCH_NUM);
+        echo ((int) $count) . " " . ((int) $minTs);
+      }
     } catch (Throwable) {
-      echo 0;
+      echo "0 0";
     }
   ' -- "$db_file"
 }
@@ -111,9 +116,10 @@ start_server "${prev_dir}/app/public"
 check_http_200 "/api.php?action=status"
 stop_server
 
-rows_before="$(history_rows)"
+read -r rows_before min_ts_before <<< "$(history_snapshot)"
 [ "$rows_before" -ge 1 ] || fail "${from_tag} did not write any samples rows to ${db_file}"
-pass "${from_tag} wrote ${rows_before} history row(s)"
+[ "$min_ts_before" -gt 0 ] || fail "${from_tag} wrote invalid timestamp ${min_ts_before}"
+pass "${from_tag} wrote ${rows_before} history row(s) (oldest ts=${min_ts_before})"
 
 # 2. Verify the current checkout reads the old settings, slot, and history.
 cfg_json="$(php "${root}/app/bin/runnerdeck.php" config list --json)"
@@ -151,8 +157,9 @@ pass "current history API reads database"
 
 stop_server
 
-rows_after="$(history_rows)"
+read -r rows_after min_ts_after <<< "$(history_snapshot)"
 [ "$rows_after" -ge "$rows_before" ] || fail "history rows dropped from ${rows_before} to ${rows_after}"
-pass "history rows preserved (${rows_before} -> ${rows_after})"
+[ "$min_ts_after" = "$min_ts_before" ] || fail "oldest history timestamp changed from ${min_ts_before} to ${min_ts_after}"
+pass "history rows preserved (${rows_before} -> ${rows_after}, oldest ts=${min_ts_after})"
 
 echo "upgrade-smoke: PASS (${from_tag} -> HEAD)"

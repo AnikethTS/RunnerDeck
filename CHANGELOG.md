@@ -8,7 +8,7 @@ follows [SemVer](https://semver.org/).
 
 ### Added
 
-- An upgrade smoke test (`.github/workflows/upgrade-smoke.yml` and `tools/ci/upgrade-smoke.sh`) runs on PHP 8.1 and 8.5 nightly, on demand, and on pull requests touching settings, storage, or pool-layout code. It seeds settings, a runner slot, and SQLite history using the previous release tag, then verifies the current CLI, dashboard, and API still read all of it.
+- An upgrade smoke test (`.github/workflows/upgrade-smoke.yml` and `tools/ci/upgrade-smoke.sh`) runs on PHP 8.1 and 8.5 nightly, on demand, and on pull requests touching settings, storage, or pool-layout code. It seeds settings, a runner slot, and SQLite history using the latest stable release tag (skipping pre-release tags), verifies the current CLI, dashboard, and API still read all of it (including preserved history row count and oldest timestamp), and opens or comments on a tracking issue if a nightly run fails.
 
 - A weekly and on-demand soak test (`.github/workflows/soak.yml` and `tools/ci/soak.sh`) runs RunnerDeck on PHP 8.1 and 8.5 with fake runners against PHP's built-in server, drives the dashboard, API, and live-log SSE stream at a steady rate, records RSS memory, open file descriptors, history database size (including `-wal` and `-shm`), and `samples` row count, and fails when growth exceeds the thresholds. The results and thresholds are written to the run summary, CSV samples and server logs are uploaded as artifacts, and a failed weekly run opens or comments on a tracking issue.
 

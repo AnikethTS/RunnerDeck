@@ -127,11 +127,13 @@ SOAK_DURATION_MINUTES=2 bash tools/ci/soak.sh
 on demand from **Actions → Upgrade smoke test → Run workflow** (with an
 optional `from_tag` input), and on pull requests that touch settings,
 telemetry, backup, or pool-layout code. It executes `tools/ci/upgrade-smoke.sh`
-on PHP 8.1 and 8.5: it extracts the previous `v*` release tag with
-`git archive`, seeds `settings.json`, a fake `runner-1` slot, and SQLite
-history using that release, then runs the current checkout's CLI, dashboard,
-and API against the same data directory and verifies all settings, slots, and
-history rows are still readable. Run it locally on Linux with:
+on PHP 8.1 and 8.5: it extracts the latest stable `v*` release tag (skipping
+pre-release tags containing `-`) with `git archive`, seeds `settings.json`, a
+fake `runner-1` slot, and SQLite history using that release, then runs the
+current checkout's CLI, dashboard, and API against the same data directory and
+verifies all settings, slots, history row count, and oldest history timestamp
+are still readable. A failed scheduled run opens (or comments on) a "Nightly
+upgrade smoke test failed" issue. Run it locally on Linux with:
 
 ```bash
 bash tools/ci/upgrade-smoke.sh

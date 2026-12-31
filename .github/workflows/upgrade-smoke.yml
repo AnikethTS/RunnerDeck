@@ -55,3 +55,30 @@ jobs:
 
       - name: Run upgrade smoke test
         run: bash tools/ci/upgrade-smoke.sh
+
+  alert:
+    name: Alert · open an issue
+    needs: [upgrade]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open an issue on scheduled failure
+        run: |
+          set -euo pipefail
+          title="Nightly upgrade smoke test failed"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')"
+          body="The nightly upgrade smoke test failed: ${RUN_URL}
+
+          Check which PHP version failed in the run logs."
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Failed again: ${RUN_URL}"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
