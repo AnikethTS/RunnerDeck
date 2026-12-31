@@ -44,6 +44,8 @@ follows [SemVer](https://semver.org/).
 
 ### Security
 
+- The dev-tooling lockfile moves `minimatch` to 11.0.25 and `@isaacs/nonrecursive-glob-match` to 1.1.14, which fixes two moderate advisories (GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g) that failed `npm audit` in CI. Both are only used by the linters, not by RunnerDeck itself.
+
 - The image rebuilds GitHub CLI 2.108.0 with `golang.org/x/net` v0.65.0.
 
 ## [2.5.0] - 2026-12-22
