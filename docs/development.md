@@ -123,6 +123,22 @@ Linux with:
 SOAK_DURATION_MINUTES=2 bash tools/ci/soak.sh
 ```
 
+**Upgrade smoke test** (`.github/workflows/upgrade-smoke.yml`) runs nightly,
+on demand from **Actions → Upgrade smoke test → Run workflow** (with an
+optional `from_tag` input), and on pull requests that touch settings,
+telemetry, backup, or pool-layout code. It executes `tools/ci/upgrade-smoke.sh`
+on PHP 8.1 and 8.5: it extracts the latest stable `v*` release tag (skipping
+pre-release tags containing `-`) with `git archive`, seeds `settings.json`, a
+fake `runner-1` slot, and SQLite history using that release, then runs the
+current checkout's CLI, dashboard, and API against the same data directory and
+verifies all settings, slots, history row count, and oldest history timestamp
+are still readable. A failed scheduled run opens (or comments on) a "Nightly
+upgrade smoke test failed" issue. Run it locally on Linux with:
+
+```bash
+bash tools/ci/upgrade-smoke.sh
+```
+
 The `e2e-real-runner` job registers a real ephemeral runner on Linux, macOS and Windows hosted runners, dispatches `tools/ci/e2e-probe-workflow.yml` onto it, and waits for the job to pass. It needs a dedicated, throwaway test repository containing a copy of `tools/ci/e2e-probe-workflow.yml` at `.github/workflows/runnerdeck-e2e.yml` (copied once by hand, so the token never needs the Workflows permission), a repository variable `E2E_REPO` (`owner/repo`), and a secret `E2E_RUNNER_TOKEN`: a fine-grained token limited to that one repo with Administration, Actions and Contents read/write. Keep that repo private and empty of anything else, since a runner executes its workflows. Without the secret or variable the job fails. Pull requests from forks skip it, because they never receive the secret. Fork pull requests never get the secret.
 
 The `e2e-cli` job (`tools/ci/e2e-cli.sh`) uses the same test repository, variable and secret as `e2e-real-runner`, but drives everything through the `runnerdeck` command line on Ubuntu, macOS and Windows: `setup`, `config set label`, `auth status`, `add`, then `status --json` until GitHub reports the runner idle, `stop` and `start`, a real probe job, `logs`, `rolling-restart`, `rename`, `maintenance on` (a start must be refused) and `off`, `drain`, and `delete`, checking the runner is gone from GitHub. Not covered here: refusing to stop a runner that is running a job (the probe job is too short; the unit tests cover it), and `resize`. `runnerdeck update` is covered by `update-smoke`.
