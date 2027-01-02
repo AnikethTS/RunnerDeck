@@ -11,6 +11,17 @@ A path that does not exist loads no dotenv.
 
 Setting up Slack, Discord, ntfy, or Telegram is in [Alerts](alerts.md).
 
+**The settings file has a version.** `settings.json` starts with `"version": 1`.
+A file from RunnerDeck 2.5.0 or older has none, and is upgraded the first time
+it is read: the old file is kept next to it as `settings.json.v0.bak` and the
+app log says so. If the folder cannot be written, the settings still load and
+nothing is changed on disk. A file written by a newer RunnerDeck is read for
+the settings this version knows, and left alone until you save: then the newer
+file is kept as `settings.json.v<N>.bak` (and the app log says so) before the
+older format is written. A host bundle records the same number as
+`settings_version`, and an import from a newer one is refused with a message
+instead of half applied.
+
 | Variable | Required | Default | Meaning |
 |---|---|---|---|
 | `RUNNERDECK_SCOPE` | no | `org` | `org` to manage org-level runners, or `repo` to scope runners to a single repo instead |

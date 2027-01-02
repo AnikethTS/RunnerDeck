@@ -6,6 +6,7 @@ namespace RunnerDeck\Backup;
 
 use RunnerDeck\Configuration\Config;
 use RunnerDeck\Configuration\Settings;
+use RunnerDeck\Configuration\SettingsMigrations;
 use RunnerDeck\Configuration\SettingsPortable;
 use RunnerDeck\GitHub\AgentRoster;
 use RunnerDeck\Host\HostMode;
@@ -47,6 +48,7 @@ final class HostBundle
         $bundle = [
             'kind' => self::KIND,
             'version' => self::VERSION,
+            'settings_version' => Settings::VERSION,
             'exported_at' => gmdate('c'),
             'settings' => $settings,
             'host_mode' => [
@@ -121,9 +123,18 @@ final class HostBundle
         if ($version !== self::VERSION) {
             return ['ok' => false, 'message' => 'unsupported host bundle version'];
         }
+        // A bundle from before settings had a format number has none, which counts as 0.
+        $settingsVersion = is_int($incoming['settings_version'] ?? null) ? $incoming['settings_version'] : 0;
+        if ($settingsVersion > Settings::VERSION) {
+            return ['ok' => false, 'message' => 'this bundle was made by a newer RunnerDeck (settings format '
+                . $settingsVersion . ', this one reads format ' . Settings::VERSION
+                . '); update RunnerDeck and import it again'];
+        }
 
         $bits = [];
         $settings = is_array($incoming['settings'] ?? null) ? $incoming['settings'] : [];
+        $settings = SettingsMigrations::run($settings, $settingsVersion, Settings::VERSION);
+        unset($settings[Settings::VERSION_KEY]);
         $secrets = is_array($incoming['secrets'] ?? null) ? $incoming['secrets'] : [];
         $webhook = $secrets['RUNNERDECK_CRASH_WEBHOOK_URL'] ?? null;
         if (is_string($webhook) && $webhook !== '') {
