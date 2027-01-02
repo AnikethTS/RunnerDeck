@@ -222,6 +222,43 @@ final class HostBundleTest extends TestCase
         $this->assertFalse($result['ok']);
     }
 
+    #[RunInSeparateProcess]
+    public function testExportRecordsTheSettingsFormat(): void
+    {
+        $this->assertSame(
+            \RunnerDeck\Configuration\Settings::VERSION,
+            \RunnerDeck\Backup\HostBundle::export()['settings_version']
+        );
+    }
+
+    #[RunInSeparateProcess]
+    public function testImportRefusesABundleFromANewerSettingsFormat(): void
+    {
+        $result = \RunnerDeck\Backup\HostBundle::import([
+            'kind' => \RunnerDeck\Backup\HostBundle::KIND,
+            'version' => \RunnerDeck\Backup\HostBundle::VERSION,
+            'settings_version' => \RunnerDeck\Configuration\Settings::VERSION + 1,
+            'settings' => ['RUNNERDECK_ORG' => 'changed'],
+        ]);
+
+        $this->assertFalse($result['ok']);
+        $this->assertStringContainsString('newer RunnerDeck', $result['message']);
+        $this->assertSame('', $this->savedOrg(), 'nothing is written from a bundle we cannot read');
+    }
+
+    #[RunInSeparateProcess]
+    public function testImportAcceptsABundleMadeBeforeSettingsHadAFormat(): void
+    {
+        $result = \RunnerDeck\Backup\HostBundle::import([
+            'kind' => \RunnerDeck\Backup\HostBundle::KIND,
+            'version' => \RunnerDeck\Backup\HostBundle::VERSION,
+            'settings' => ['RUNNERDECK_SCOPE' => 'org', 'RUNNERDECK_ORG' => 'from-old-bundle'],
+        ]);
+
+        $this->assertTrue($result['ok']);
+        $this->assertSame('from-old-bundle', $this->savedOrg());
+    }
+
     /** @return array<mixed, mixed> */
     private function decodedUpload(string $json): array
     {

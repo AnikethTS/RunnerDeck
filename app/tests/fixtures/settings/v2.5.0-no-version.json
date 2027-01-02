@@ -1,0 +1,7 @@
+{
+    "RUNNERDECK_SCOPE": "repo",
+    "RUNNERDECK_REPO": "acme/widgets",
+    "RUNNERDECK_LABEL": "linux-x64",
+    "RUNNERDECK_EXTRA_LABELS": "gpu,docker",
+    "RUNNERDECK_POOL_CAP": "4"
+}

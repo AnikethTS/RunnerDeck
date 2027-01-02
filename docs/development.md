@@ -317,7 +317,7 @@ runnerdeck/
                     (shared --page-gutter / --page-max; 900 / 720 / 520 breakpoints), logo.png
   src/
     bootstrap.php   autoload (`RunnerDeck\` → `app/src/`) + env bootstrap
-    Configuration/  Config (env), Settings (settings.json), SettingsPortable (export/import)
+    Configuration/  Config (env), Settings (settings.json), SettingsMigrations (format upgrades), SettingsPortable (export/import)
     Security/       Auth, TOTP, CSRF, session, client gate, security headers, hosting warnings
     System/         Platform (OS differences), Shell (every external command)
     Logging/        AppLog (redacting application log)

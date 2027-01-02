@@ -4,9 +4,20 @@ declare(strict_types=1);
 
 namespace RunnerDeck\Configuration;
 
+use RunnerDeck\Logging\AppLog;
+
 // Real env vars and .env still win over this; see Config::bootstrapEnv().
 final class Settings
 {
+    /**
+     * The format of settings.json. Files from RunnerDeck 2.5.0 and older have no
+     * "version" and count as 0; SettingsMigrations brings them up to date.
+     */
+    public const VERSION = 1;
+    public const VERSION_KEY = 'version';
+
+    private static bool $warnedNewer = false;
+
     private const KEYS = [
         'RUNNERDECK_SCOPE', 'RUNNERDECK_ORG', 'RUNNERDECK_REPO', 'RUNNERDECK_TARGETS',
         'RUNNERDECK_LABEL', 'RUNNERDECK_EXTRA_LABELS',
@@ -60,6 +71,15 @@ final class Settings
             return [];
         }
 
+        $version = self::versionOf($decoded);
+        if ($version > self::VERSION) {
+            // Read what we understand. save() keeps a copy of the file before it overwrites it.
+            self::warnNewer($version);
+        } elseif ($version < self::VERSION) {
+            $decoded = SettingsMigrations::run($decoded, $version, self::VERSION);
+            self::persistMigrated($path, $decoded, $version);
+        }
+
         $values = [];
         foreach ($decoded as $key => $value) {
             if (is_string($key) && is_string($value) && $value !== '') {
@@ -67,6 +87,61 @@ final class Settings
             }
         }
         return $values;
+    }
+
+    /** @param array<mixed, mixed> $decoded */
+    private static function versionOf(array $decoded): int
+    {
+        $version = $decoded[self::VERSION_KEY] ?? 0;
+        return is_int($version) && $version > 0 ? $version : 0;
+    }
+
+    private static function warnNewer(int $version): void
+    {
+        if (self::$warnedNewer) {
+            return;
+        }
+        self::$warnedNewer = true;
+        AppLog::info(
+            'settings.newer',
+            'settings.json was written by a newer RunnerDeck (format ' . $version . ', this one reads format '
+            . self::VERSION . '). Unknown settings are ignored. Saving keeps a copy first.'
+        );
+    }
+
+    /**
+     * Writes a migrated file once, keeping the old one next to it. A folder we
+     * cannot write to is not an error: the migration runs in memory on every load.
+     *
+     * @param array<string, mixed> $migrated
+     */
+    private static function persistMigrated(string $path, array $migrated, int $from): void
+    {
+        try {
+            self::backUp($path, $from);
+            self::write($migrated);
+        } catch (\Throwable) {
+            return;
+        }
+        AppLog::info(
+            'settings.migrated',
+            'settings.json moved from format ' . $from . ' to ' . self::VERSION
+            . '; the old file is kept as ' . basename(self::backupPath($path, $from))
+        );
+    }
+
+    private static function backupPath(string $path, int $version): string
+    {
+        return $path . '.v' . $version . '.bak';
+    }
+
+    private static function backUp(string $path, int $version): void
+    {
+        $backup = self::backupPath($path, $version);
+        if (!is_file($backup) && !@copy($path, $backup)) {
+            throw new \RuntimeException('failed to back up ' . $path);
+        }
+        @chmod($backup, 0600);
     }
 
     public static function isConfigured(): bool
@@ -96,12 +171,31 @@ final class Settings
             }
         }
 
+        $path = self::path();
+        $onDisk = is_file($path) ? json_decode(file_get_contents($path) ?: '', true) : null;
+        $existing = is_array($onDisk) ? self::versionOf($onDisk) : 0;
+        if ($existing > self::VERSION) {
+            // A newer RunnerDeck wrote this file. Keep it before we replace it with the older format.
+            self::backUp($path, $existing);
+            AppLog::info(
+                'settings.downgrade',
+                'settings.json was written by a newer RunnerDeck (format ' . $existing . '); saved a copy as '
+                . basename(self::backupPath($path, $existing)) . ' before writing format ' . self::VERSION
+            );
+        }
+
+        self::write([self::VERSION_KEY => self::VERSION] + $clean);
+    }
+
+    /** @param array<string, mixed> $data */
+    private static function write(array $data): void
+    {
         $dir = dirname(self::path());
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
             throw new \RuntimeException("failed to create {$dir}");
         }
 
-        $json = json_encode($clean, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         $tmp = self::path() . '.' . getmypid() . '.tmp';
         file_put_contents($tmp, $json);
         chmod($tmp, 0600);
