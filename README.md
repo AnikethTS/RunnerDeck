@@ -190,6 +190,10 @@ onto your PATH. With the portable Windows zip or exe, use
 
 ## Screenshots
 
+A 23-second tour of the dashboard: add a runner, a job starts, a runner crashes and is flagged, and one is drained.
+
+![A recording of the RunnerDeck dashboard: adding a runner, a job starting, a crash alert and a drain](.github/screenshots/demo.gif)
+
 | Dashboard | Live log |
 |---|---|
 | ![Dashboard overview (dark mode)](.github/screenshots/dashboard.png?v=dark) | ![Live log search highlighting matches (dark mode)](.github/screenshots/live-log.png?v=dark) |

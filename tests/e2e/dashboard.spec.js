@@ -2,6 +2,8 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { copyFile, readFile, rm, writeFile } from 'node:fs/promises';
+import { demoQueue, demoStatus } from './demo-pool.js';
+import { fixtureRowHtml, fixtureRunner, fixtureSnapshot } from './fixtures.js';
 
 // This suite drives the real PHP backend (php -S) and the real app.js in a
 // real browser. It does NOT talk to GitHub: `gh` isn't authenticated in CI,
@@ -38,115 +40,6 @@ test.beforeEach(async ({ page }) => {
   }));
 });
 
-function fixtureRunner(overrides = {}) {
-  return {
-    id: 'runner-base',
-    configured: true,
-    agent_name: 'e2e-runner-base',
-    local_running: true,
-    pid: 4242,
-    log_tail: ['Listening for Jobs'],
-    cpu_percent: 12.5,
-    rss_kb: 204800,
-    uptime_seconds: 305,
-    github: { status: 'online', busy: false, labels: ['self-hosted-runnerdeck'], os: 'Linux' },
-    ...overrides,
-  };
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[c]));
-}
-
-function fixtureRowHtml(r) {
-  const id = escapeHtml(r.id);
-  const name = escapeHtml(r.agent_name || '');
-  const version = r.agent_version
-    ? `<span class="agent-version">v${escapeHtml(r.agent_version)}</span>`
-    : '';
-  let github = '<span class="badge badge-muted">unknown</span>';
-  if (r.github) {
-    const st = r.github.status === 'online' ? 'good' : 'critical';
-    github = `<span class="badge badge-${st}">${escapeHtml(r.github.status)}</span> `
-      + `<span class="badge badge-${r.github.busy ? 'warning' : 'good'}">${r.github.busy ? 'busy' : 'idle'}</span>`;
-    if (r.github.os) {
-      github += ` <span class="os-chip">${escapeHtml(r.github.os)}</span>`;
-    }
-    if (r.github.labels && r.github.labels.length) {
-      github += `<div class="label-chips">${r.github.labels.map((l) => `<span class="label-chip">${escapeHtml(l)}</span>`).join('')}</div>`;
-    }
-  }
-  github += '<div class="live-job" hidden></div><div class="last-jobs" hidden></div>';
-  if (r.mismatch_flagged) {
-    github += '<div class="row-flag"><span class="badge badge-warning">local/GitHub status disagree</span></div>';
-  }
-  if (r.stuck_busy_flagged) {
-    github += '<div class="row-flag"><span class="badge badge-critical">GitHub busy, process gone</span></div>';
-  }
-  let local = !r.configured
-    ? '<span class="badge badge-muted">not configured</span>'
-    : r.local_running
-      ? `<span class="badge badge-good">running (pid ${r.pid})</span>`
-      : '<span class="badge badge-critical">stopped</span>';
-  if (r.disk_kb != null) {
-    const text = r.disk_kb >= 1024 ? `${(r.disk_kb / 1024).toFixed(1)} MB disk` : `${r.disk_kb} KB disk`;
-    local += `<span class="resource-usage disk-usage">${text}</span>`;
-  }
-  if (r.crash_flagged) {
-    local += '<div class="row-flag"><span class="badge badge-critical">crashed unexpectedly</span></div>';
-  }
-  if (r.last_job_failed) {
-    const job = r.last_job_name ? `last job failed: ${r.last_job_name}` : 'last job failed';
-    local += `<div class="row-flag"><span class="badge badge-critical">${job}</span></div>`;
-  }
-  if (r.auto_restart_paused) {
-    local += '<div class="row-flag"><span class="badge badge-warning">auto-restart paused</span></div>';
-  }
-  if (r.crash_count_7d) {
-    const text = r.crash_count_7d === 1 ? '1 crash (7d)' : `${r.crash_count_7d} crashes (7d)`;
-    local += `<div class="row-flag"><button type="button" class="crash-history-btn" data-action="crash-history">${text}</button></div>`;
-  }
-  const startDis = r.local_running ? ' disabled' : '';
-  const stopDis = r.local_running ? '' : ' disabled';
-  const drainDis = r.local_running ? '' : ' disabled';
-  const log = escapeHtml((r.log_tail || []).join('\n') || '(no log yet)');
-  return `<tr data-runner="${id}" data-agent-name="${name}">
-    <td class="select-col"><input type="checkbox" class="row-select" data-runner="${id}" /></td>
-    <td><span class="runner-name">${id}</span><span class="agent-name">${name}</span>${version}</td>
-    <td class="runner-target">${escapeHtml(r.target || '')}</td>
-    <td>${github}</td>
-    <td>${local}</td>
-    <td><pre class="log-preview">${log}</pre><button class="log-link" data-action="view-log">View live log</button></td>
-    <td><div class="row-actions">
-      <button class="btn btn-sm btn-good" data-action="start"${startDis}>Start</button>
-      <button class="btn btn-sm btn-critical" data-action="stop"${stopDis} data-help="Stop this slot now. An in-progress job is interrupted.">Stop</button>
-      <button class="btn btn-sm" data-action="drain"${drainDis} data-help="Wait until GitHub shows idle, then stop. Keeps the current job.">Drain</button>
-      <a class="btn btn-sm runner-more" href="runner.php?id=${id}">More</a>
-    </div></td>
-  </tr>`;
-}
-
-function fixtureSnapshot(runners) {
-  const running = runners.filter((r) => r.local_running);
-  return {
-    generated_at: Math.floor(Date.now() / 1000),
-    health: { logged_in: false, org_access_ok: false, message: 'not logged in' },
-    runners,
-    stats: {
-      total: runners.length,
-      running: running.length,
-      avg_cpu_percent: running.length ? 12.5 : null,
-      total_rss_kb: running.length ? 204800 : null,
-      total_disk_kb: runners.some((r) => r.disk_kb != null)
-        ? runners.reduce((sum, r) => sum + (r.disk_kb || 0), 0)
-        : null,
-    },
-    view: { rows_html: runners.map(fixtureRowHtml).join('') },
-  };
-}
-
 async function openPool(page) {
   const menu = page.locator('details.pool-menu');
   if (!(await menu.evaluate((el) => el.open))) {
@@ -168,26 +61,6 @@ async function mockStatus(page, runners, extra = {}) {
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify({ ...fixtureSnapshot(runners), ...extra }),
-  }));
-}
-
-async function mockReadmeStatus(page, runners) {
-  const snap = fixtureSnapshot(runners);
-  snap.health = { logged_in: true, org_access_ok: true, message: '' };
-  snap.system = {
-    cpu_percent: 12.5,
-    cpu_cores: 8,
-    mem_percent: 20,
-    mem_used_kb: 204800,
-    mem_total_kb: 1024000,
-  };
-  snap.view.updated = 'updated 12:00:00 PM';
-  snap.view.banner_text = '';
-  snap.view.banner_hidden = true;
-  await page.route('**/api.php*action=status*', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify(snap),
   }));
 }
 
@@ -1358,9 +1231,10 @@ async function expectReadmeShot(page, name, opts = {}) {
   });
   // Font rounding on Linux can make a full-page shot one pixel taller than the
   // committed still. Clip to that still so the comparison is the same rectangle.
-  const still = await readFile(`.github/screenshots/${name}.png`);
+  // When the stills are being rewritten the page may have changed height, so take it whole.
   const shot = { ...opts };
-  if (opts.fullPage) {
+  if (opts.fullPage && test.info().config.updateSnapshots === 'none') {
+    const still = await readFile(`.github/screenshots/${name}.png`);
     shot.clip = {
       x: 0,
       y: 0,
@@ -1661,24 +1535,43 @@ test('hover tips show only where the label hides a consequence', async ({ page }
   }
 });
 
+// The README pictures show a pool that looks like real use (tests/e2e/demo-pool.js): a job
+// running and a crashed runner. The org name is swapped in the page
+// because the test server's real settings say e2e-org.
+async function mockDemoPool(page) {
+  const status = demoStatus('default');
+  status.view.updated = 'updated 9:30:00 AM';
+  await page.route('**/api.php*action=status*', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(status),
+  }));
+  await page.route('**/api.php*action=queue*', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(demoQueue('default')),
+  }));
+}
+
+async function showAcme(page) {
+  await page.evaluate(() => {
+    document.querySelectorAll('.org-tag').forEach((el) => {
+      el.textContent = el.textContent.replace('e2e-org', 'acme');
+    });
+    document.querySelectorAll('input[type="text"]').forEach((el) => {
+      el.value = el.value.replace('e2e-org', 'acme');
+    });
+  });
+}
+
 test('README dashboard screenshot stays current', async ({ page }) => {
   await enableDarkMode(page);
-  await mockReadmeStatus(page, [
-    fixtureRunner({ id: 'runner-base', agent_name: 'e2e-runner-base' }),
-    fixtureRunner({
-      id: 'runner-1',
-      agent_name: 'e2e-runner-1',
-      local_running: false,
-      pid: null,
-      cpu_percent: null,
-      rss_kb: null,
-      github: { status: 'offline', busy: false, labels: [] },
-    }),
-  ]);
+  await mockDemoPool(page);
   await page.goto('/');
   await page.locator('#btn-refresh').click();
-  await expect(page.locator('tr[data-runner="runner-base"]')).toBeVisible();
+  await expect(page.locator('tr[data-runner="runner-03"] .live-job')).toContainText('deploy (production)');
   await expect(page.locator('#health-banner')).toBeHidden();
+  await showAcme(page);
   await expectReadmeShot(page, 'dashboard', { fullPage: true });
 });
 
@@ -1686,30 +1579,42 @@ test('README settings screenshot stays current', async ({ page }) => {
   await enableDarkMode(page);
   await page.goto('/settings.php');
   await expect(page.getByRole('radio', { name: 'GitHub' })).toBeVisible();
+  await showAcme(page);
   await expectReadmeShot(page, 'settings', { fullPage: true });
 });
 
 test('README add-runner screenshot stays current', async ({ page }) => {
   await enableDarkMode(page);
-  await mockReadmeStatus(page, [fixtureRunner()]);
+  await mockDemoPool(page);
   await page.goto('/');
   await page.locator('#btn-refresh').click();
+  await expect(page.locator('tr[data-runner="runner-04"]')).toBeVisible();
   await page.locator('#btn-add-runner').click();
   await expect(page.locator('#add-runner-modal')).toBeVisible();
+  await page.locator('#add-runner-labels').fill('gpu');
+  await showAcme(page);
   await expectReadmeShot(page, 'add-runner');
 });
 
 test('README live-log screenshot stays current', async ({ page }) => {
   await enableDarkMode(page);
-  await mockReadmeStatus(page, [fixtureRunner()]);
+  await mockDemoPool(page);
   await mockLogStream(page);
   await page.goto('/');
   await page.locator('#btn-refresh').click();
-  await page.locator('tr[data-runner="runner-base"] .log-link').click();
+  await page.locator('tr[data-runner="runner-03"] .log-link').click();
   await expect(page.locator('#log-modal')).toBeVisible();
-  await emitLogLine(page, 'Listening for Jobs');
-  await emitLogLine(page, '2026-10-27 Job succeeded');
-  await expect(page.locator('#log-modal-body')).toContainText('Listening for Jobs');
+  for (const line of [
+    '2026-12-29 09:14:02Z: Listening for Jobs',
+    '2026-12-29 09:27:31Z: Running job: deploy (production)',
+    '2026-12-29 09:27:44Z: Job deploy (production) completed with result: Succeeded',
+    '2026-12-29 09:27:49Z: Listening for Jobs',
+    '2026-12-29 09:28:05Z: Running job: deploy (production)',
+  ]) {
+    await emitLogLine(page, line);
+  }
+  await expect(page.locator('#log-modal-body')).toContainText('Running job: deploy (production)');
+  await showAcme(page);
   await expectReadmeShot(page, 'live-log');
 });
 
