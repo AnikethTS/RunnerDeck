@@ -34,6 +34,17 @@ same Playwright image CI uses
 (`mcr.microsoft.com/playwright:v1.66.1-noble`); host Fedora/macOS fonts
 will otherwise fail the pixel compare.
 
+The pictures show a pool that looks like real use, not the two test runners:
+`tests/e2e/demo-pool.js` holds that pool (a job running, a crashed runner, CPU,
+uptime and disk), and the rows come from the real `DashboardView` through
+`tools/site/demo-view.php`, so the pictures change when the page does. The demo
+GIF is a recording of the same pool: `sh tools/site/record-demo.sh` (needs
+Docker) plays the dashboard through adding a runner, a job starting, a crash and
+a drain in that Playwright image, then `tools/site/build-demo.sh` turns the
+video into `docs/screenshots/demo.gif` (800 px, 8 frames a second, 48 colours,
+about 2 MB) and the same file in `.github/screenshots/`. Change the story in
+`tools/site/record-demo.spec.js`; keep the GIF under about 2.5 MB.
+
 CI prints `[1/N]` as each Playwright and PHPUnit test starts, and stops
 the browser suite after 5 failures. A click that does not land fails in
 5 seconds.
